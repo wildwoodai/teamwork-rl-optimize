@@ -1,0 +1,79 @@
+NOTICE — Research Credits, Sources & Attribution
+
+`teamwork-rl-optimize` is copyright (c) 2026 Wildwood AI and licensed under
+the MIT License (see LICENSE).
+
+All source code (`scripts/dd_campaign.py`, `scripts/test_dd_campaign.py`),
+skill instructions (`SKILL.md`), reference playbooks (`references/*.md`), and
+the Zero-Regression Surrounding-Functionality & UI Parity Protocol with the
+Keep-Gains-Fix-Regressions Repair Loop are original implementations written
+from scratch with zero vendored or copied third-party source code.
+
+The core autonomous optimization architecture, statistical fidelity test,
+co-discovered yardstick framework, bottom-up multi-agent orchestration, and
+clean-room trust boundary are directly inspired by and built upon the
+following published research and engineering work, whom we gratefully credit:
+
+1. Google Research, UC Berkeley, and Stanford University — DuoDiscover
+   - Paper: "DuoDiscover: Scaling Autonomous Discovery Beyond the Evaluation
+     Bottleneck" (arXiv:2610.17184v1 [cs.CL], October 12, 2026)
+   - URL: https://arxiv.org/abs/2610.17184
+   - Authors: Shubham Agarwal, Akshat Gupta, Mike Heddes, Dilara Soylu,
+     Rui Meng, Patrick Tser Jern Kon, Jiefeng Chen, Mert Cemri, Shu Liu,
+     Abe Gonzalez, Akanksha Jain, Bhavana Dalvi Mishra, Linfeng Song,
+     Vilobh Meshram, Xiangru Tang, Jinsung Yoon, Aditya Parameswaran,
+     Ion Stoica, Vahab Mirrokni, Burak Gokturk, Parthasarathy Ranganathan,
+     Tomas Pfister, Nanyun Peng, and Chun-Liang Li.
+   - Ideas credited: Target & per-target proxy ("yardstick") co-discovery,
+     Amdahl's-law headroom estimation (w_T), four empirical yardstick classes
+     (reduced inputs, profiling harness, filtered test subsuite, static cost
+     model), continuous statistical fidelity testing (Appendix A.1 Eq. 1:
+     pooled log-residual noise floor sigma_hat at 95% UCB with 1% separation
+     floor, noise-filtered restricted Kendall's tau >= 0.5, two-direction
+     one-sided permutation test at alpha = 0.05), bottom-up fleet
+     orchestration (spawn/terminate, allocate-by-progress, brief, transfer,
+     combine), and Student-t lower confidence bound (LCB) final selection.
+
+2. The Google Antigravity & Google Research Team — Teamwork Codebase
+   Optimization
+   - Blog Post: "Autonomous Codebase Optimization with Antigravity & Gemini"
+     (December 3, 2026)
+   - URL: https://antigravity.google/blog/autonomous-codebase-optimization-with-teamwork/
+   - Documentation: Google Antigravity `/teamwork` agent teams & Agent Skills
+     (https://antigravity.google/docs/teamwork, https://antigravity.google/docs/skills)
+   - Ideas credited: The Teamwork multi-agent separation of authority
+     (Sentinel, Orchestrator, Parallel Branched Workers, Combiner Worker,
+     read-only On-Demand Critic & On-Demand Analyst, isolated Clean-Room
+     Evaluator as sole writer to an append-only Evaluation Ledger, and
+     independent Victory Auditor release gate), integrity modes
+     (`development`, `demo`, `benchmark`), and real-world findings across
+     DeepSeek-V4 Pallas TPU kernels, Borg cluster scheduling, and DPC4 CPU
+     data-prefetcher optimization.
+
+3. Foundational Reinforcement Learning, Multi-Fidelity Optimization &
+   Statistical Literature (as cited in arXiv:2610.17184)
+   - Reward Model Overoptimization & Goodhart's Law in RL:
+     * L. Gao, J. Schulman, and J. Hilton, "Scaling Laws for Reward Model
+       Overoptimization" (ICML 2023).
+     * J. Skalse, N. H. R. Howe, D. Krasheninnikov, and D. Krueger,
+       "Defining and Characterizing Reward Gaming" (NeurIPS 2022).
+     * J. Karwowski et al., "Goodhart's Law in Reinforcement Learning"
+       (ICLR 2024).
+   - Verbal Reinforcement Learning & Test-Time Discovery:
+     * N. Shinn et al., "Reflexion: Language Agents with Verbal Reinforcement
+       Learning" (NeurIPS 2023).
+     * M. Yuksekgonul et al., "Learning to Discover at Test Time" (ICML 2026);
+       Y. Wang et al., "ThetaEvolve: Test-Time Learning on Open Problems"
+       (ICML 2026).
+   - Multi-Fidelity & Bandit Resource Allocation:
+     * K. Kandasamy et al., "Gaussian Process Bandit Optimisation with
+       Multi-Fidelity Evaluations" (NeurIPS 2016); L. Li et al., "Hyperband"
+       (JMLR 2018).
+   - Statistics & Performance Bounds:
+     * M. G. Kendall, "A New Measure of Rank Correlation" (Biometrika 1938);
+       G. M. Amdahl, "Validity of the Single Processor Approach to Achieving
+       Large Scale Computing Capabilities" (AFIPS 1967).
+
+Disclaimer: This repository is an independent open-source Antigravity skill
+implementation and is not officially affiliated with, endorsed by, or
+sponsored by Google, Google DeepMind, UC Berkeley, or Stanford University.
