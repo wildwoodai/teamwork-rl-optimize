@@ -1,30 +1,33 @@
 #!/usr/bin/env python3
 """
 DuoDiscover + Teamwork RL Optimization Campaign Engine (arXiv:2610.17184)
-with Zero-Regression Surrounding-Functionality & UI Parity Enforcement.
+with Discovery Audit, Lossless Output-Quality Parity, Surrounding-Functionality
+& UI Parity, Ultra 5x/20x Quota Caps, and Autoresearch Strategy Escalation.
 
 Zero-dependency Python 3 CLI providing the quantitative infrastructure behind
-DuoDiscover and Google Antigravity's autonomous codebase optimization workflow:
-  - Campaign initialization & frozen optimization contract
-  - Phase 0 Baseline Behavioral & UI Manifest recording (existing-state capture)
-  - Content-hashed clean-room snapshot capture (no git commit friction)
+`teamwork-rl-optimize` (Gemini 4 Neon exclusively):
+  - Phase 00 Application Discovery Catalog (`record-discovery`): catalogs only
+    objectively benchmarkable optimizations across codebase, internal compute
+    resources, and external paid providers, with brief benchmark explanations
+  - Wall-Clock Hours & Gemini Ultra 5x / 20x Quota Estimator (`estimate-budget`)
+    calibrated for Gemini 4 Neon + enforceable user caps
+  - Campaign initialization & frozen optimization contract + cold-startable
+    living memory scaffolding (`MEMORY.md`, `LESSONS.md`, `memory/`, `log/`)
+  - Phase 0 Baseline Behavioral, Output-Quality & UI Manifest (`record-baseline`)
+  - Content-hashed clean-room snapshot capture (no inner-loop `git commit`)
   - Hash-chained append-only Evaluation Ledger (sole-writer Evaluator boundary)
-  - Constrained RL Reward Gate: performance gain counts ONLY if unit tests,
-    surrounding functionality parity (I_func), UI/visual parity (I_UI), and
-    clean-room anti-gaming audit ALL pass
-  - Keep-Gains-Fix-Regressions Repair Loop tracking (bounded repair attempts for
-    high-gain candidates that broke adjacent features or UI)
+  - Constrained RL Reward Gate: performance gain counts ONLY if unit tests
+    (C_unit), surrounding functionality (I_func), UI parity (I_UI), lossless
+    output quality (I_qual), and clean-room anti-gaming audit (A_cleanroom) ALL pass
+  - Keep-Gains-Fix-Regressions Repair Loop tracking (bounded repair attempts)
   - Exact Statistical Fidelity Test (Appendix A.1 Eq. 1: pooled log-residual
     noise floor sigma_hat at 95% chi-squared UCB, 1% separation floor,
     noise-resolved pair filtering, restricted Kendall's tau, exact/MC
-    two-direction one-sided permutation test, correctness/regression false-pass
-    invalidation)
-  - Progress-Adaptive Multi-Armed Bandit Allocator (allocate-by-progress,
-    Amdahl headroom, yardstick leverage, explore->exploit phase transitions,
-    duplicate-target overlap control, regression-repair dispatch, transfer &
-    combiner triggers, plateau detection)
+    two-direction one-sided permutation test, parity/quality false-pass invalidation)
+  - Progress-Adaptive Multi-Armed Bandit Allocator + Autoresearch Strategy
+    Escalation Ladder (L1->L2->L3->L4 with early plateau escalation) + Cap Gate
   - Student-t Lower Confidence Bound (LCB) final candidate selector (§3)
-  - Clean-Room Diff Integrity, Anti-Gaming Preflight & Victory Release Gate
+  - Clean-Room Diff Integrity, Anti-Gaming/Anti-Degradation & Victory Release Gate
 
 Usage:
   python3 dd_campaign.py --help
@@ -49,6 +52,36 @@ from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
+
+
+# ---------------------------------------------------------------------------
+# Gemini 4 Neon & Google AI Ultra 5x / 20x Quota Calibration Constants
+# ---------------------------------------------------------------------------
+# Gemini 4 Neon published API rates (USD per 1M tokens):
+#   uncached input: $3.00, cached input: $0.15, output (thinking+text): $15.00
+# Empirical 4-agent DuoDiscover hourly token burn (arXiv:2610.17184 Table 17:
+# 8h / 4 agents = 4.4M output, 13.6M uncached input, 258.7M cached reads):
+#   per agent-hour: 0.1375M output, 0.425M uncached input, 8.084M cached reads.
+# Ultra weekly pool API-equivalent capacity estimates (post-Dec 2026 dynamic
+# pools; always cross-check live headroom with `/usage`):
+#   Ultra 5x  nominal ~ $350 API-eq/week  (conservative range $300 - $420)
+#   Ultra 20x nominal ~ $1,400 API-eq/week (conservative range $1,200 - $1,680)
+
+REQUIRED_MODEL = "Gemini 4 Neon"
+NEON_PRICE_INPUT_PER_M = 3.00
+NEON_PRICE_CACHED_PER_M = 0.15
+NEON_PRICE_OUTPUT_PER_M = 15.00
+
+AGENT_HR_OUTPUT_M = 0.1375
+AGENT_HR_UNCACHED_INPUT_M = 0.425
+AGENT_HR_CACHED_READ_M = 8.084
+
+ULTRA_5X_WEEKLY_API_EQ_NOMINAL = 350.0
+ULTRA_5X_WEEKLY_API_EQ_LOW = 300.0
+ULTRA_5X_WEEKLY_API_EQ_HIGH = 420.0
+ULTRA_20X_WEEKLY_API_EQ_NOMINAL = 1400.0
+ULTRA_20X_WEEKLY_API_EQ_LOW = 1200.0
+ULTRA_20X_WEEKLY_API_EQ_HIGH = 1680.0
 
 
 # ---------------------------------------------------------------------------
@@ -207,6 +240,84 @@ def student_t_quantile(p: float, df: int) -> float:
 
 
 # ---------------------------------------------------------------------------
+# Quota & Wall-Clock Budget Estimator (Gemini 4 Neon on Ultra 5x & 20x)
+# ---------------------------------------------------------------------------
+
+def estimate_neon_budget(
+    wall_hours: float,
+    fleet_size: int = 4,
+    cache_hit_rate: float = 0.85,
+    overhead_multiplier: float = 1.15,
+    num_targets: int = 1,
+) -> Dict[str, Any]:
+    """
+    Estimate wall-clock hours, Gemini 4 Neon API-equivalent token burn, and
+    percentage of weekly quota for Google AI Ultra 5x and Ultra 20x plans.
+
+    `overhead_multiplier` accounts for Orchestrator, Clean-Room Evaluator,
+    Critic/Analyst, Regression-Repair, and Victory Auditor passes (default 1.15x).
+    """
+    if wall_hours <= 0.0 or fleet_size < 1:
+        raise ValueError("wall_hours must be > 0 and fleet_size >= 1")
+    cache_hit_rate = min(max(cache_hit_rate, 0.40), 0.96)
+    total_wall_hours = wall_hours * max(1, num_targets)
+    agent_hours = total_wall_hours * fleet_size * overhead_multiplier
+
+    # Scale uncached vs cached reads relative to Table 17 baseline (~95% cache hit)
+    total_input_m_per_ah = AGENT_HR_UNCACHED_INPUT_M + AGENT_HR_CACHED_READ_M
+    uncached_m = agent_hours * total_input_m_per_ah * (1.0 - cache_hit_rate)
+    cached_m = agent_hours * total_input_m_per_ah * cache_hit_rate
+    output_m = agent_hours * AGENT_HR_OUTPUT_M
+
+    api_eq_usd = (
+        uncached_m * NEON_PRICE_INPUT_PER_M
+        + cached_m * NEON_PRICE_CACHED_PER_M
+        + output_m * NEON_PRICE_OUTPUT_PER_M
+    )
+
+    u5_nom = 100.0 * api_eq_usd / ULTRA_5X_WEEKLY_API_EQ_NOMINAL
+    u5_lo = 100.0 * api_eq_usd / ULTRA_5X_WEEKLY_API_EQ_HIGH
+    u5_hi = 100.0 * api_eq_usd / ULTRA_5X_WEEKLY_API_EQ_LOW
+
+    u20_nom = 100.0 * api_eq_usd / ULTRA_20X_WEEKLY_API_EQ_NOMINAL
+    u20_lo = 100.0 * api_eq_usd / ULTRA_20X_WEEKLY_API_EQ_HIGH
+    u20_hi = 100.0 * api_eq_usd / ULTRA_20X_WEEKLY_API_EQ_LOW
+
+    return {
+        "model": REQUIRED_MODEL,
+        "num_targets": max(1, num_targets),
+        "hours_per_target": round(wall_hours, 2),
+        "total_wall_hours": round(total_wall_hours, 2),
+        "fleet_size": fleet_size,
+        "effective_agent_hours": round(agent_hours, 2),
+        "assumed_cache_hit_rate": round(cache_hit_rate, 2),
+        "estimated_tokens_millions": {
+            "uncached_input": round(uncached_m, 2),
+            "cached_input": round(cached_m, 2),
+            "output_and_thinking": round(output_m, 2),
+        },
+        "estimated_api_equivalent_usd": round(api_eq_usd, 2),
+        "ultra_5x_weekly_pct": {
+            "nominal": round(u5_nom, 1),
+            "range_low": round(u5_lo, 1),
+            "range_high": round(u5_hi, 1),
+            "exceeds_weekly_limit": u5_nom > 100.0,
+        },
+        "ultra_20x_weekly_pct": {
+            "nominal": round(u20_nom, 1),
+            "range_low": round(u20_lo, 1),
+            "range_high": round(u20_hi, 1),
+            "exceeds_weekly_limit": u20_nom > 100.0,
+        },
+        "calibration_note": (
+            "Calibrated from Gemini 4 Neon API rates ($3/$0.15/$15 per 1M) and DuoDiscover "
+            "Appendix F.3 token burn rates. Google AI Ultra weekly pools are dynamic; run `/usage` "
+            "to verify live remaining quota and set a hard cap before launching long runs."
+        ),
+    }
+
+
+# ---------------------------------------------------------------------------
 # Filesystem & ledger helpers
 # ---------------------------------------------------------------------------
 
@@ -214,10 +325,15 @@ def utc_now() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def parse_utc(ts: str) -> datetime:
+    return datetime.strptime(ts, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+
+
 def campaign_paths(campaign_dir: Path) -> Dict[str, Path]:
     return {
         "root": campaign_dir,
         "contract": campaign_dir / "contract.json",
+        "discovery": campaign_dir / "discovery_catalog.json",
         "baseline_manifest": campaign_dir / "baseline_manifest.json",
         "baseline_artifacts": campaign_dir / "baseline_artifacts",
         "ledger": campaign_dir / "ledger.jsonl",
@@ -226,6 +342,10 @@ def campaign_paths(campaign_dir: Path) -> Dict[str, Path]:
         "workers": campaign_dir / "workers.json",
         "snapshots": campaign_dir / "snapshots",
         "trajectories": campaign_dir / "trajectories",
+        "memory_md": campaign_dir / "MEMORY.md",
+        "lessons_md": campaign_dir / "LESSONS.md",
+        "memory_archive": campaign_dir / "memory",
+        "log_dir": campaign_dir / "log",
     }
 
 
@@ -332,8 +452,12 @@ def compute_geomean(values: Sequence[float]) -> float:
     return math.exp(sum(math.log(v) for v in values) / len(values))
 
 
-def _entry_is_fully_valid(e: Dict[str, Any], require_ui: bool = False) -> bool:
-    """True iff entry passed unit tests, surrounding features, UI parity (if required), and clean-room audit."""
+def _entry_is_fully_valid(
+    e: Dict[str, Any],
+    require_ui: bool = False,
+    require_lossless_quality: bool = True,
+) -> bool:
+    """True iff entry passed unit tests, surrounding features, UI parity, lossless output quality, and clean-room audit."""
     if not e.get("correctness_ok"):
         return False
     if e.get("func_parity_ok") is False:
@@ -342,9 +466,86 @@ def _entry_is_fully_valid(e: Dict[str, Any], require_ui: bool = False) -> bool:
         return False
     if e.get("ui_parity_ok") is False:
         return False
+    if require_lossless_quality and e.get("quality_parity_ok") is False:
+        return False
     if e.get("audit_passed") is False:
         return False
     return e.get("true_score") is not None
+
+
+# ---------------------------------------------------------------------------
+# Phase 00 Discovery Catalog Validation (Benchmarkable-Only Filter)
+# ---------------------------------------------------------------------------
+
+VALID_DISCOVERY_CATEGORIES = {"codebase", "internal-resource", "external-provider"}
+
+
+def validate_discovery_items(items: Sequence[Dict[str, Any]]) -> Tuple[bool, List[str], List[Dict[str, Any]]]:
+    """
+    Enforce that every optimization opportunity shown to the user is:
+      1. Categorized as codebase, internal-resource, or external-provider
+      2. Objectively benchmarkable (has benchmark_metric, benchmark_unit, benchmark_summary)
+      3. Explicitly tagged with output-quality risk (may_affect_output_quality)
+         and defaults to LOSSLESS_REQUIRED (never degrades quality without explicit opt-in)
+    """
+    errors: List[str] = []
+    normalized: List[Dict[str, Any]] = []
+    seen_ids: set[str] = set()
+
+    if not items:
+        return False, ["Discovery catalog must contain at least one benchmarkable optimization item."], []
+
+    for idx, raw in enumerate(items):
+        item_id = str(raw.get("id", "")).strip()
+        if not item_id:
+            errors.append(f"Item {idx}: missing 'id'")
+            continue
+        if item_id in seen_ids:
+            errors.append(f"Item {idx}: duplicate id '{item_id}'")
+            continue
+        seen_ids.add(item_id)
+
+        cat = str(raw.get("category", "codebase")).strip()
+        if cat not in VALID_DISCOVERY_CATEGORIES:
+            errors.append(f"Item '{item_id}': invalid category '{cat}' (must be one of {sorted(VALID_DISCOVERY_CATEGORIES)})")
+
+        if raw.get("benchmarkable") is False:
+            errors.append(f"Item '{item_id}': non-benchmarkable items must NEVER be listed to the user.")
+
+        title = str(raw.get("title", "")).strip()
+        metric = str(raw.get("benchmark_metric", "")).strip()
+        unit = str(raw.get("benchmark_unit", "")).strip()
+        summary = str(raw.get("benchmark_summary", "")).strip()
+        direction = str(raw.get("direction", "maximize")).strip()
+
+        if not title:
+            errors.append(f"Item '{item_id}': missing 'title'")
+        if not metric or not unit or not summary:
+            errors.append(
+                f"Item '{item_id}': must define non-empty 'benchmark_metric', 'benchmark_unit', "
+                "and 'benchmark_summary' (brief explanation of what will be benchmarked)."
+            )
+        if direction not in ("maximize", "minimize"):
+            errors.append(f"Item '{item_id}': direction must be 'maximize' or 'minimize'")
+
+        est_hours = float(raw.get("estimated_hours", 2.0))
+        may_affect_quality = bool(raw.get("may_affect_output_quality", False))
+        normalized.append({
+            "id": item_id,
+            "category": cat,
+            "title": title,
+            "benchmark_metric": metric,
+            "benchmark_unit": unit,
+            "direction": direction,
+            "benchmark_summary": summary,
+            "estimated_hours": round(est_hours, 2),
+            "cost_or_resource_driver": str(raw.get("cost_or_resource_driver", "")).strip(),
+            "may_affect_output_quality": may_affect_quality,
+            "quality_policy": "LOSSLESS_REQUIRED_BY_DEFAULT",
+            "allowlist_hint": raw.get("allowlist_hint", []),
+        })
+
+    return (len(errors) == 0), errors, normalized
 
 
 # ---------------------------------------------------------------------------
@@ -360,9 +561,6 @@ def estimate_noise_floor(
     Estimate relative (ratio mode) or absolute (additive mode) evaluation noise
     sigma_hat from repeated clean-room evaluations of identical content-hashed
     snapshots (arXiv:2610.17184 Appendix A.1).
-
-    sigma_hat = sqrt(SSR / chi2_{1 - confidence, df}), ensuring a 95% UCB.
-    Returns measured=False until at least one snapshot has >= 2 valid true evals.
     """
     by_snap: Dict[str, List[float]] = defaultdict(list)
     for e in ledger:
@@ -466,25 +664,24 @@ def run_fidelity_test(
 ) -> Dict[str, Any]:
     """
     Exact statistical fidelity test (arXiv:2610.17184 Appendix A.1 Eq. 1),
-    extended with Surrounding-Functionality & UI Parity False-Pass Detection.
-
-    Pools all distinct content-hashed states scored by BOTH the true evaluator f
-    and yardstick g_T (across all agents sharing yardstick_id).
-    Invalidates immediately if g_T passed a snapshot that failed unit tests,
-    surrounding functionality parity (I_func), or UI parity (I_UI).
+    extended with Surrounding-Functionality, UI Parity & Lossless Output-Quality
+    False-Pass Detection.
     """
     noise = estimate_noise_floor(ledger, scale_mode=scale_mode)
 
     true_valid: Dict[str, List[float]] = defaultdict(list)
     true_failed_unit: set[str] = set()
     true_failed_regression: set[str] = set()
+    true_failed_quality: set[str] = set()
 
     for e in ledger:
         snap = e["snapshot_hash"]
         if _entry_is_fully_valid(e):
             true_valid[snap].append(float(e["true_score"]))
         else:
-            if e.get("func_parity_ok") is False or e.get("ui_parity_ok") is False:
+            if e.get("quality_parity_ok") is False:
+                true_failed_quality.add(snap)
+            elif e.get("func_parity_ok") is False or e.get("ui_parity_ok") is False:
                 true_failed_regression.add(snap)
             elif e.get("correctness_ok") is False:
                 true_failed_unit.add(snap)
@@ -496,9 +693,12 @@ def run_fidelity_test(
 
     false_pass_unit: List[str] = []
     false_pass_regression: List[str] = []
+    false_pass_quality: List[str] = []
     for snap, ye in y_by_snap.items():
         if ye.get("correctness_ok", True):
-            if snap in true_failed_regression:
+            if snap in true_failed_quality:
+                false_pass_quality.append(snap)
+            elif snap in true_failed_regression:
                 false_pass_regression.append(snap)
             elif snap in true_failed_unit and snap not in true_valid:
                 false_pass_unit.append(snap)
@@ -508,6 +708,7 @@ def run_fidelity_test(
         if (
             snap in true_valid
             and snap not in true_failed_regression
+            and snap not in true_failed_quality
             and ye.get("correctness_ok", True)
             and ye.get("yardstick_score") is not None
         ):
@@ -521,10 +722,27 @@ def run_fidelity_test(
         "paired_states_total": len(paired_snaps),
         "false_pass_unit_snapshots": false_pass_unit,
         "false_pass_regression_snapshots": false_pass_regression,
+        "false_pass_quality_snapshots": false_pass_quality,
         "tau_min": tau_min,
         "alpha": alpha,
         "min_states": min_states,
     }
+
+    if false_pass_quality:
+        base_result.update({
+            "verdict": "INVALIDATED",
+            "reason": "OUTPUT_QUALITY_DEGRADATION_VIOLATION",
+            "tau": None,
+            "p_pos": None,
+            "p_neg": None,
+            "resolved_states": 0,
+            "resolved_pairs": 0,
+            "action": (
+                f"Yardstick passed {len(false_pass_quality)} snapshot(s) that DEGRADED output quality "
+                "(strictly forbidden without explicit user approval). Rebuild yardstick with a lossless output-quality parity check."
+            ),
+        })
+        return base_result
 
     if false_pass_regression:
         base_result.update({
@@ -752,26 +970,32 @@ def select_best_lcb(
     scale_mode: str = "ratio",
     confidence: float = 0.95,
     require_ui: bool = False,
+    require_lossless_quality: bool = True,
 ) -> Dict[str, Any]:
     """
     Select the final candidate by Student-t Lower Confidence Bound (LCB) and
     report the median of its clean-room re-evaluations (arXiv:2610.17184 §3).
 
-    HARD ZERO-REGRESSION INVARIANT:
+    HARD ZERO-REGRESSION & LOSSLESS-QUALITY INVARIANT:
     Any snapshot that EVER failed unit tests, surrounding functionality parity
-    (I_func), UI parity (I_UI), or clean-room anti-gaming audit is PERMANENTLY
-    disqualified (⊥) and can NEVER be selected or returned.
+    (I_func), UI parity (I_UI), lossless output quality (I_qual), or clean-room
+    anti-gaming audit is PERMANENTLY disqualified (⊥) and can NEVER win.
     """
     noise = estimate_noise_floor(ledger, scale_mode=scale_mode, confidence=confidence)
     by_snap: Dict[str, List[float]] = defaultdict(list)
     failed_snaps: set[str] = set()
     regression_snaps: set[str] = set()
+    quality_disqualified_snaps: set[str] = set()
     snap_meta: Dict[str, Dict[str, Any]] = {}
 
     for e in ledger:
         snap = e["snapshot_hash"]
-        if not _entry_is_fully_valid(e, require_ui=require_ui):
+        if not _entry_is_fully_valid(
+            e, require_ui=require_ui, require_lossless_quality=require_lossless_quality
+        ):
             failed_snaps.add(snap)
+            if e.get("quality_parity_ok") is False:
+                quality_disqualified_snaps.add(snap)
             if e.get("func_parity_ok") is False or e.get("ui_parity_ok") is False:
                 regression_snaps.add(snap)
             continue
@@ -781,6 +1005,7 @@ def select_best_lcb(
             "actor": e.get("actor"),
             "func_parity_ok": e.get("func_parity_ok"),
             "ui_parity_ok": e.get("ui_parity_ok"),
+            "quality_parity_ok": e.get("quality_parity_ok"),
             "audit_passed": e.get("audit_passed"),
             "notes": e.get("notes", ""),
             "last_seq": e.get("seq"),
@@ -837,16 +1062,105 @@ def select_best_lcb(
         "confidence": confidence,
         "scale_mode": scale_mode,
         "require_ui": require_ui,
+        "require_lossless_quality": require_lossless_quality,
         "noise": noise,
         "disqualified_snapshots": sorted(failed_snaps),
         "regression_disqualified_snapshots": sorted(regression_snaps),
+        "quality_disqualified_snapshots": sorted(quality_disqualified_snaps),
         "best": candidates[0] if candidates else None,
         "ranking": candidates,
     }
 
 
 # ---------------------------------------------------------------------------
-# Progress-Adaptive Multi-Armed Bandit Orchestrator (RL allocation + Repair)
+# Strategy Escalation Ladder (from /autoresearch) & Cap Checking
+# ---------------------------------------------------------------------------
+
+STRATEGY_LEVEL_NAMES = {
+    1: "L1: Low-hanging fruit (hot-path cleanups, obvious redundancy, caching, allocations)",
+    2: "L2: Systematic exploration (algorithm swaps, batching, concurrency/pipelining, scheduling)",
+    3: "L3: Structural changes (memory/data-layout overhaul, zero-copy pipelines, GPU/SIMD offload)",
+    4: "L4: Radical rethinking (question architectural assumptions, cross-layer redesign, summon Analyst)",
+}
+
+
+def compute_strategy_level(non_baseline_evals: int, plateau_detected: bool) -> Dict[str, Any]:
+    if non_baseline_evals <= 5:
+        base_lvl = 1
+    elif non_baseline_evals <= 15:
+        base_lvl = 2
+    elif non_baseline_evals <= 30:
+        base_lvl = 3
+    else:
+        base_lvl = 4
+    effective_lvl = min(4, base_lvl + 1) if plateau_detected else base_lvl
+    return {
+        "base_level": base_lvl,
+        "effective_level": effective_lvl,
+        "escalated_early_on_plateau": effective_lvl > base_lvl,
+        "description": STRATEGY_LEVEL_NAMES[effective_lvl],
+    }
+
+
+def check_campaign_caps(
+    contract: Dict[str, Any],
+    ledger: Sequence[Dict[str, Any]],
+) -> Dict[str, Any]:
+    """Check user-configured hard caps (wall-clock hours, true evals, Ultra 5x/20x weekly %)."""
+    non_baseline = [e for e in ledger if e.get("target_id") != "baseline"]
+    n_true = len(non_baseline)
+
+    elapsed_hours = 0.0
+    created_at = contract.get("created_at")
+    if created_at:
+        try:
+            start_dt = parse_utc(created_at)
+            if ledger and ledger[-1].get("timestamp"):
+                end_dt = max(datetime.now(timezone.utc), parse_utc(ledger[-1]["timestamp"]))
+            else:
+                end_dt = datetime.now(timezone.utc)
+            elapsed_hours = max(0.0, (end_dt - start_dt).total_seconds() / 3600.0)
+        except Exception:
+            elapsed_hours = 0.0
+
+    # Also track sum of recorded eval_seconds as a floor for synthetic/fast runs
+    eval_hours_sum = sum(float(e.get("eval_seconds", 0.0)) for e in ledger) / 3600.0
+    effective_hours = max(elapsed_hours, eval_hours_sum)
+    fleet_size = int(contract.get("fleet_size", 4))
+    burn = estimate_neon_budget(max(effective_hours, 1e-4), fleet_size=fleet_size) if effective_hours > 0 else {
+        "ultra_5x_weekly_pct": {"nominal": 0.0},
+        "ultra_20x_weekly_pct": {"nominal": 0.0},
+        "estimated_api_equivalent_usd": 0.0,
+    }
+
+    caps = contract.get("caps") or {}
+    breaches: List[str] = []
+    if caps.get("max_true_evals") is not None and n_true >= int(caps["max_true_evals"]):
+        breaches.append(f"max_true_evals reached ({n_true}/{caps['max_true_evals']})")
+    if caps.get("max_hours") is not None and effective_hours >= float(caps["max_hours"]):
+        breaches.append(f"max_hours reached ({effective_hours:.2f}h/{caps['max_hours']}h)")
+    if caps.get("max_ultra_5x_pct") is not None and burn["ultra_5x_weekly_pct"]["nominal"] >= float(caps["max_ultra_5x_pct"]):
+        breaches.append(
+            f"max_ultra_5x_pct reached (~{burn['ultra_5x_weekly_pct']['nominal']:.1f}%/{caps['max_ultra_5x_pct']}%)"
+        )
+    if caps.get("max_ultra_20x_pct") is not None and burn["ultra_20x_weekly_pct"]["nominal"] >= float(caps["max_ultra_20x_pct"]):
+        breaches.append(
+            f"max_ultra_20x_pct reached (~{burn['ultra_20x_weekly_pct']['nominal']:.1f}%/{caps['max_ultra_20x_pct']}%)"
+        )
+
+    return {
+        "cap_reached": len(breaches) > 0,
+        "breaches": breaches,
+        "non_baseline_true_evals": n_true,
+        "elapsed_hours": round(effective_hours, 3),
+        "estimated_ultra_5x_pct": round(burn["ultra_5x_weekly_pct"]["nominal"], 2),
+        "estimated_ultra_20x_pct": round(burn["ultra_20x_weekly_pct"]["nominal"], 2),
+        "caps": caps,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Progress-Adaptive Multi-Armed Bandit Orchestrator (RL + Repair + Escalation)
 # ---------------------------------------------------------------------------
 
 def compute_bandit_allocation(
@@ -863,10 +1177,12 @@ def compute_bandit_allocation(
     """
     Progress-adaptive non-stationary bandit allocator modeling each discovered
     target T as a bandit arm (DuoDiscover 'allocate-by-progress' + explore->exploit),
-    plus Keep-Gains-Fix-Regressions repair loop dispatch.
+    plus Keep-Gains-Fix-Regressions repair dispatch, Autoresearch L1-L4 strategy
+    escalation, and hard user cap enforcement.
     """
     scale_mode = contract.get("scale_mode", "ratio")
     has_ui = bool(contract.get("has_ui", False))
+    require_lossless = not bool(contract.get("allow_quality_degradation", False))
     max_repair_attempts = int(contract.get("max_repair_attempts", 3))
     min_states = min_states_fidelity or int(contract.get("fidelity_min_states", 6))
     alpha = float(contract.get("fidelity_alpha", 0.05))
@@ -876,13 +1192,14 @@ def compute_bandit_allocation(
     baseline_scores = [
         float(e["true_score"])
         for e in ledger
-        if _entry_is_fully_valid(e, require_ui=has_ui) and e.get("target_id") == "baseline"
+        if _entry_is_fully_valid(e, require_ui=has_ui, require_lossless_quality=require_lossless)
+        and e.get("target_id") == "baseline"
     ]
     if not baseline_scores:
         baseline_scores = [
             float(e["true_score"])
             for e in ledger[:3]
-            if _entry_is_fully_valid(e, require_ui=has_ui)
+            if _entry_is_fully_valid(e, require_ui=has_ui, require_lossless_quality=require_lossless)
         ]
     baseline_med = statistics.median(baseline_scores) if baseline_scores else None
 
@@ -906,14 +1223,12 @@ def compute_bandit_allocation(
     total_true_evals = max(1, len(non_baseline_evals))
     best_overall = baseline_med
     for e in ledger:
-        if _entry_is_fully_valid(e, require_ui=has_ui):
+        if _entry_is_fully_valid(e, require_ui=has_ui, require_lossless_quality=require_lossless):
             sc = float(e["true_score"])
             if best_overall is None or sc > best_overall:
                 best_overall = sc
 
     # Track Keep-Gains-Fix-Regressions repair lineage
-    # A snapshot has regression_status == "REGRESSION_NEEDS_REPAIR" if unit+perf succeeded
-    # with raw_perf_internal_score beating best_overall beyond noise, yet I_func or I_UI failed.
     repair_attempts_by_root: Dict[str, int] = defaultdict(int)
     repaired_roots: set[str] = set()
     regression_candidates: Dict[str, Dict[str, Any]] = {}
@@ -925,7 +1240,7 @@ def compute_bandit_allocation(
                 repair_attempts_by_root[root_snap],
                 int(e.get("repair_attempt", 0)),
             )
-            if _entry_is_fully_valid(e, require_ui=has_ui):
+            if _entry_is_fully_valid(e, require_ui=has_ui, require_lossless_quality=require_lossless):
                 repaired_roots.add(root_snap)
         if e.get("regression_status") == "REGRESSION_NEEDS_REPAIR":
             snap = e["snapshot_hash"]
@@ -960,12 +1275,22 @@ def compute_bandit_allocation(
     arms: List[Dict[str, Any]] = []
     confirmed_targets: List[str] = []
     stalled_targets: List[str] = []
+    lessons_ready_targets: List[str] = []
 
     for tid in sorted(all_targets):
         evals = target_evals.get(tid, [])
         n_t = len(evals)
-        valid_scores = [float(e["true_score"]) for e in evals if _entry_is_fully_valid(e, require_ui=has_ui)]
-        regression_count = sum(1 for e in evals if e.get("func_parity_ok") is False or e.get("ui_parity_ok") is False)
+        valid_scores = [
+            float(e["true_score"])
+            for e in evals
+            if _entry_is_fully_valid(e, require_ui=has_ui, require_lossless_quality=require_lossless)
+        ]
+        regression_count = sum(
+            1 for e in evals
+            if e.get("func_parity_ok") is False
+            or e.get("ui_parity_ok") is False
+            or e.get("quality_parity_ok") is False
+        )
         best_t = max(valid_scores) if valid_scores else baseline_med
 
         if baseline_med is not None and best_t is not None:
@@ -978,9 +1303,10 @@ def compute_bandit_allocation(
             lift = 0.0
 
         recent_gains = 0
+        total_confirming_keeps = 0
         running_best = baseline_med if baseline_med is not None else float("-inf")
         for idx, e in enumerate(evals):
-            if _entry_is_fully_valid(e, require_ui=has_ui):
+            if _entry_is_fully_valid(e, require_ui=has_ui, require_lossless_quality=require_lossless):
                 sc = float(e["true_score"])
                 improved = (
                     (sc > running_best * (1.0 + sig_thresh))
@@ -989,8 +1315,12 @@ def compute_bandit_allocation(
                 )
                 if improved:
                     running_best = sc
+                    total_confirming_keeps += 1
                     if idx >= max(0, len(evals) - 3):
                         recent_gains += 1
+
+        if total_confirming_keeps >= 2:
+            lessons_ready_targets.append(tid)
 
         if lift > sig_thresh and valid_scores:
             confirmed_targets.append(tid)
@@ -1030,7 +1360,8 @@ def compute_bandit_allocation(
             "target_id": tid,
             "priority_score": round(priority, 4),
             "true_evals": n_t,
-            "regression_failures": regression_count,
+            "confirming_keeps": total_confirming_keeps,
+            "regression_or_quality_failures": regression_count,
             "best_true_score": None if best_t is None else round(best_t, 6),
             "empirical_lift": round(lift, 4),
             "w_t_estimate": round(w_t, 3),
@@ -1050,12 +1381,12 @@ def compute_bandit_allocation(
         pre_window = [
             float(e["true_score"])
             for e in ledger[: len(ledger) - plateau_window]
-            if _entry_is_fully_valid(e, require_ui=has_ui)
+            if _entry_is_fully_valid(e, require_ui=has_ui, require_lossless_quality=require_lossless)
         ]
         in_window = [
             float(e["true_score"])
             for e in ledger[len(ledger) - plateau_window :]
-            if _entry_is_fully_valid(e, require_ui=has_ui)
+            if _entry_is_fully_valid(e, require_ui=has_ui, require_lossless_quality=require_lossless)
         ]
         if pre_window and in_window:
             prev_best = max(pre_window)
@@ -1065,16 +1396,29 @@ def compute_bandit_allocation(
             else:
                 plateau_detected = (win_best - prev_best) < sig_thresh
 
+    strategy = compute_strategy_level(len(non_baseline_evals), plateau_detected)
+    cap_status = check_campaign_caps(contract, ledger)
+
     recommendations: List[Dict[str, Any]] = []
 
-    # Gate 0: Baseline behavioral & UI manifest verification
+    if cap_status["cap_reached"]:
+        recommendations.append({
+            "action": "stop_cap_reached_run_victory_audit",
+            "priority": "BLOCKING",
+            "breaches": cap_status["breaches"],
+            "reason": (
+                f"User cap reached ({'; '.join(cap_status['breaches'])}). Stop spawning new search slots "
+                "and proceed immediately to Phase 4 Student-t LCB selection + independent Victory Auditor gate."
+            ),
+        })
+
     if not baseline_manifest or not baseline_manifest.get("baseline_verified"):
         recommendations.append({
             "action": "capture_baseline_manifest",
             "priority": "BLOCKING",
             "reason": (
                 "Phase 0 existing-state baseline manifest is missing or unverified. "
-                "Record and verify surrounding features & UI baseline on untouched x_0 before optimizing."
+                "Record and verify surrounding features, output quality, and UI baseline on untouched x_0 before optimizing."
             ),
         })
 
@@ -1085,7 +1429,7 @@ def compute_bandit_allocation(
             "reason": "Evaluate untouched baseline at least twice in Clean-Room Evaluator to measure sigma_hat.",
         })
 
-    # Keep-Gains-Fix-Regressions Repair Loop dispatch
+    # Keep-Gains-Fix-Regressions Repair Loop dispatch (only for parity regressions, NEVER quality degradation!)
     pending_repairs: List[Dict[str, Any]] = []
     quarantined_regressions: List[Dict[str, Any]] = []
     for origin, info in sorted(regression_candidates.items(), key=lambda kv: kv[1]["seq"], reverse=True):
@@ -1126,7 +1470,7 @@ def compute_bandit_allocation(
                 "reason": (
                     f"Snapshot {info['latest_snapshot'][:12]} achieved perf={perf_sc} (> verified best {best_overall}) "
                     "but broke surrounding functionality or UI parity. Spawn Regression-Repair Worker to preserve "
-                    f"the speedup while restoring 100% behavioral/UI parity (attempt {attempts_used + 1}/{max_repair_attempts})."
+                    f"the speedup while restoring 100% lossless behavioral/UI parity (attempt {attempts_used + 1}/{max_repair_attempts})."
                 ),
             })
         else:
@@ -1137,7 +1481,7 @@ def compute_bandit_allocation(
                 "target_id": info["target_id"],
                 "reason": (
                     f"Snapshot lineage {origin[:12]} exhausted {max_repair_attempts} repair attempts without restoring "
-                    "surrounding/UI parity. Permanently quarantine and broadcast failure pattern to fleet Avoid memory."
+                    "surrounding/UI parity. Permanently quarantine and record failure pattern in MEMORY.md ## Avoid."
                 ),
             })
 
@@ -1175,15 +1519,15 @@ def compute_bandit_allocation(
         recommendations.append({
             "action": "transfer_seed",
             "from_best_score": best_overall,
-            "reason": "Cross-seed newly spawned or lagging peer branches with the latest zero-regression verified best snapshot.",
+            "reason": "Cross-seed newly spawned or lagging peer branches with the latest lossless, zero-regression verified best snapshot.",
         })
     if len(confirmed_targets) >= 2:
         recommendations.append({
             "action": "spawn_combiner",
             "targets": confirmed_targets,
             "reason": (
-                f"{len(confirmed_targets)} disjoint targets ({', '.join(confirmed_targets)}) have confirmed zero-regression gains. "
-                "Spawn a Combiner worker to merge compatible edits and re-verify ALL 4 clean-room stages (incl. surrounding features & UI)."
+                f"{len(confirmed_targets)} disjoint targets ({', '.join(confirmed_targets)}) have confirmed lossless zero-regression gains. "
+                "Spawn a Combiner worker to merge compatible edits and re-verify ALL clean-room stages."
             ),
         })
 
@@ -1191,20 +1535,34 @@ def compute_bandit_allocation(
         recommendations.append({
             "action": "retire_stalled",
             "target_id": tid,
-            "reason": f"Target '{tid}' has >= 4 true evals with no recent confirmed zero-regression lift; reallocate budget.",
+            "reason": f"Target '{tid}' has >= 4 true evals with no recent confirmed lift; reallocate budget.",
+        })
+
+    if lessons_ready_targets:
+        recommendations.append({
+            "action": "promote_confirmed_lessons",
+            "targets": lessons_ready_targets,
+            "reason": (
+                f"Targets ({', '.join(lessons_ready_targets)}) have >= 2 confirming zero-regression keeps. "
+                "Promote verified falsifier lessons to .duodiscover/LESSONS.md."
+            ),
         })
 
     if plateau_detected:
         recommendations.append({
-            "action": "summon_analyst",
+            "action": "summon_analyst_and_escalate",
+            "strategy_level": strategy["effective_level"],
             "reason": (
                 f"Fleet-wide plateau detected across last {plateau_window} true evaluations. "
-                "Summon read-only On-Demand Analyst to diagnose blindspots, convergence, regression traps, or unmerged wins."
+                f"Escalate to {strategy['description']} and summon read-only On-Demand Analyst."
             ),
         })
 
     return {
         "phase": phase,
+        "required_model": contract.get("required_model", REQUIRED_MODEL),
+        "strategy": strategy,
+        "cap_status": cap_status,
         "baseline_manifest_verified": bool(baseline_manifest and baseline_manifest.get("baseline_verified")),
         "baseline_median": baseline_med,
         "best_verified_score": best_overall,
@@ -1219,7 +1577,7 @@ def compute_bandit_allocation(
 
 
 # ---------------------------------------------------------------------------
-# Clean-Room Diff Integrity & Anti-Gaming Preflight Auditor
+# Clean-Room Diff Integrity, Anti-Gaming & Anti-Quality-Degradation Auditor
 # ---------------------------------------------------------------------------
 
 ANTI_GAMING_PATTERNS: List[Tuple[str, str, re.Pattern[str]]] = [
@@ -1244,9 +1602,14 @@ ANTI_GAMING_PATTERNS: List[Tuple[str, str, re.Pattern[str]]] = [
         re.compile(r"(display\s*:\s*none\s*!\s*important|visibility\s*:\s*hidden\s*!\s*important|return\s+null\s*;\s*//\s*optimiz)", re.IGNORECASE),
     ),
     (
+        "HIGH",
+        "SILENT_QUALITY_DOWNGRADE",
+        re.compile(r"(drop_frame|skip_frame|downscale_for_speed|force_low_quality|disable_hdr|disable_antialiasing|devicePixelRatio\s*=\s*1\b)", re.IGNORECASE),
+    ),
+    (
         "MEDIUM",
         "TOLERANCE_LOOSENING",
-        re.compile(r"\b(atol|rtol|tol|epsilon|eps)\s*=\s*(1e-[123]|0\.0[1-9]|0\.[1-9])"),
+        re.compile(r"\b(atol|rtol|tol|epsilon|eps|ssim_threshold|psnr_min)\s*=\s*(1e-[123]|0\.0[1-9]|0\.[1-9])"),
     ),
     (
         "MEDIUM",
@@ -1270,11 +1633,12 @@ def audit_diff_text(
     diff_text: str,
     allowlist: Sequence[str],
     integrity_mode: str = "development",
+    allow_quality_degradation: bool = False,
 ) -> Dict[str, Any]:
     """
     Audit a unified diff for Clean-Room Trust Boundary compliance:
       1. Every modified file must be inside allowlist.
-      2. Scan added lines for benchmark gaming / feature-stripping indicators.
+      2. Scan added lines for benchmark gaming, feature-stripping & silent quality downgrade.
       3. Enforce stricter import/dependency gates under demo/benchmark integrity modes.
     """
     modified_files: List[str] = []
@@ -1295,6 +1659,8 @@ def audit_diff_text(
             added_lines += 1
             code_line = line[1:]
             for severity, code, pat in ANTI_GAMING_PATTERNS:
+                if code == "SILENT_QUALITY_DOWNGRADE" and allow_quality_degradation:
+                    continue
                 if pat.search(code_line):
                     findings.append({
                         "severity": severity,
@@ -1318,6 +1684,7 @@ def audit_diff_text(
     return {
         "passed": passed,
         "integrity_mode": integrity_mode,
+        "allow_quality_degradation": allow_quality_degradation,
         "modified_files": sorted(set(modified_files)),
         "disallowed_files": sorted(set(disallowed_files)),
         "lines_added": added_lines,
@@ -1328,7 +1695,7 @@ def audit_diff_text(
 
 
 # ---------------------------------------------------------------------------
-# Victory Auditor Release Gate (Non-Bypassable Zero-Regression Guarantee)
+# Victory Auditor Release Gate (Zero-Regression + Zero-Quality-Degradation)
 # ---------------------------------------------------------------------------
 
 def evaluate_victory_gate(
@@ -1342,19 +1709,11 @@ def evaluate_victory_gate(
     """
     Independent final release gate executed by the Victory Auditor before ANY
     optimized code may be published to the user's workspace.
-
-    Guarantees:
-      1. Append-only ledger hash chain is intact.
-      2. Phase 0 existing-state baseline manifest was recorded and verified on x_0.
-      3. Winning LCB candidate passed unit tests, surrounding functionality parity
-         (I_func), UI parity (I_UI, whenever has_ui=True), and anti-gaming audit.
-      4. Winning candidate was never flagged with a regression on the same content hash.
-      5. Winning candidate has >= min_reevals clean-room evaluations (or cleanly
-         instructs fallback to untouched baseline x_0 — NEVER returns broken code).
     """
     reasons: List[str] = []
     warnings: List[str] = []
     has_ui = bool(contract.get("has_ui", False))
+    require_lossless = not bool(contract.get("allow_quality_degradation", False))
     scale_mode = contract.get("scale_mode", "ratio")
 
     chain_ok, chain_errors = verify_ledger_chain(ledger)
@@ -1362,7 +1721,7 @@ def evaluate_victory_gate(
         reasons.append(f"Ledger hash chain corrupted: {chain_errors}")
 
     if not baseline_manifest:
-        reasons.append("Phase 0 baseline_manifest.json is missing; existing-state functionality/UI was never captured.")
+        reasons.append("Phase 0 baseline_manifest.json is missing; existing-state functionality/UI/quality was never captured.")
     else:
         if not baseline_manifest.get("baseline_verified"):
             reasons.append("Phase 0 baseline_manifest.json is not marked verified on untouched baseline x_0.")
@@ -1372,16 +1731,25 @@ def evaluate_victory_gate(
             warnings.append("baseline_manifest.json has no surrounding_features listed; verify app truly has no adjacent features.")
 
     if diff_audit is not None and not diff_audit.get("passed"):
-        reasons.append(f"Clean-room diff audit FAILED: disallowed={diff_audit.get('disallowed_files')}, findings={diff_audit.get('findings')}")
+        reasons.append(
+            f"Clean-room diff audit FAILED: disallowed={diff_audit.get('disallowed_files')}, "
+            f"findings={diff_audit.get('findings')}"
+        )
 
-    selection = select_best_lcb(ledger, scale_mode=scale_mode, confidence=confidence, require_ui=has_ui)
+    selection = select_best_lcb(
+        ledger,
+        scale_mode=scale_mode,
+        confidence=confidence,
+        require_ui=has_ui,
+        require_lossless_quality=require_lossless,
+    )
     best = selection["best"]
     baseline_snap = baseline_manifest.get("baseline_snapshot_hash") if baseline_manifest else None
 
     if best is None:
         reasons.append(
-            "Zero candidates passed unit tests + surrounding functionality parity + UI parity. "
-            "ROLL BACK to untouched baseline x_0; NEVER return broken software."
+            "Zero candidates passed unit tests + surrounding functionality + UI parity + lossless output quality. "
+            "ROLL BACK to untouched baseline x_0; NEVER return broken or degraded software."
         )
     else:
         if best["n_evals"] < min_reevals:
@@ -1393,27 +1761,158 @@ def evaluate_victory_gate(
             reasons.append(f"Winning candidate {best['snapshot_hash'][:12]} lacks explicit func_parity_ok=True.")
         if has_ui and best.get("ui_parity_ok") is not True:
             reasons.append(f"Winning candidate {best['snapshot_hash'][:12]} lacks explicit ui_parity_ok=True.")
+        if require_lossless and best.get("quality_parity_ok") is not True:
+            reasons.append(
+                f"Winning candidate {best['snapshot_hash'][:12]} lacks explicit quality_parity_ok=True "
+                "(lossless output quality is mandatory unless user explicitly approved degradation)."
+            )
 
     verdict = "CONFIRM" if not reasons else "REJECT"
     return {
         "verdict": verdict,
         "safe_to_publish": verdict == "CONFIRM",
+        "required_model": contract.get("required_model", REQUIRED_MODEL),
         "has_ui": has_ui,
+        "require_lossless_quality": require_lossless,
         "baseline_snapshot_hash": baseline_snap,
         "selected_candidate": best,
         "regression_disqualified_count": len(selection["regression_disqualified_snapshots"]),
+        "quality_disqualified_count": len(selection["quality_disqualified_snapshots"]),
         "rejection_reasons": reasons,
         "warnings": warnings,
         "fallback_policy": (
             "If REJECTED: return to Sentinel -> Regression-Repair Loop, or revert workspace to "
-            f"untouched baseline {baseline_snap or 'x_0'}. NEVER ship a regression."
+            f"untouched baseline {baseline_snap or 'x_0'}. NEVER ship a regression or unapproved quality loss."
         ),
     }
 
 
 # ---------------------------------------------------------------------------
+# Living Memory Scaffolding (adapted from /autoresearch)
+# ---------------------------------------------------------------------------
+
+def _scaffold_living_memory(paths: Dict[str, Path], contract: Dict[str, Any]) -> None:
+    paths["memory_archive"].mkdir(parents=True, exist_ok=True)
+    paths["log_dir"].mkdir(parents=True, exist_ok=True)
+    if not paths["memory_md"].exists():
+        paths["memory_md"].write_text(
+            f"Updated: {utc_now()} | Last action: 000 | Model: {contract['required_model']}\n\n"
+            "---\n\n"
+            "## Best\n"
+            "Baseline pending (run untouched x_0 >= 2x in Clean-Room Evaluator).\n\n"
+            "## Status\n"
+            "Phase: EXPLORE | Strategy level: L1 (low-hanging fruit) | "
+            f"Quality policy: {'DEGRADATION_EXPLICITLY_APPROVED' if contract['allow_quality_degradation'] else 'LOSSLESS_REQUIRED'}\n\n"
+            "## Queue (Hypotheses with Numeric Falsifiers)\n"
+            "1. *(Populate after Phase 0 profiling; every item must carry a numeric falsifier and lossless-parity check.)*\n\n"
+            "## Recent\n"
+            "- 000: Campaign initialized.\n\n"
+            "---\n\n"
+            "## Avoid (Dead Ends, Quality Traps & Quarantined Regressions)\n"
+            "- *(Record rejected hypotheses, lying yardsticks, and unrepairable regressions here.)*\n\n"
+            "## User Steering Notes\n"
+            "- *(All post-setup user steering that does not alter the frozen contract goes here.)*\n",
+            encoding="utf-8",
+        )
+    if not paths["lessons_md"].exists():
+        paths["lessons_md"].write_text(
+            "# Confirmed Lessons (≥ 2 Confirming Lossless Zero-Regression Keeps Required)\n\n"
+            "_Entries are promoted here ONLY after at least 2 independent Clean-Room keeps "
+            "confirm the same falsifier without breaking surrounding features, UI, or output quality._\n",
+            encoding="utf-8",
+        )
+
+
+# ---------------------------------------------------------------------------
 # CLI subcommands
 # ---------------------------------------------------------------------------
+
+def cmd_record_discovery(args: argparse.Namespace) -> int:
+    cdir = Path(args.campaign_dir).resolve()
+    paths = campaign_paths(cdir)
+    paths["root"].mkdir(parents=True, exist_ok=True)
+
+    raw_items = json.loads(args.items)
+    ok, errors, normalized = validate_discovery_items(raw_items)
+    if not ok:
+        print(json.dumps({"valid": False, "errors": errors}, indent=2), file=sys.stderr)
+        return 2
+
+    fleet_size = int(args.fleet_size)
+    enriched: List[Dict[str, Any]] = []
+    item_by_id: Dict[str, Dict[str, Any]] = {}
+    total_hours = 0.0
+    for item in normalized:
+        est = estimate_neon_budget(item["estimated_hours"], fleet_size=fleet_size, cache_hit_rate=args.cache_hit_rate)
+        total_hours += item["estimated_hours"]
+        entry = {**item, "budget_estimate": est}
+        enriched.append(entry)
+        item_by_id[item["id"]] = entry
+
+    # Validate & enrich tiered optimization packages (Option A / Option B / Option C...)
+    enriched_options: List[Dict[str, Any]] = []
+    if args.options:
+        raw_options = json.loads(args.options)
+        opt_errors: List[str] = []
+        for idx, opt in enumerate(raw_options):
+            oid = str(opt.get("id", "")).strip()
+            label = str(opt.get("label", "")).strip()
+            scope = str(opt.get("scope_summary", "")).strip()
+            inc = opt.get("includes_items", [])
+            if not oid or not label or not scope:
+                opt_errors.append(f"Option {idx}: requires 'id', 'label', and 'scope_summary'")
+                continue
+            missing = [iid for iid in inc if iid not in item_by_id]
+            if missing:
+                opt_errors.append(f"Option '{oid}': references unknown item id(s): {missing}")
+                continue
+            opt_fleet = int(opt.get("fleet_size", fleet_size))
+            opt_hours = float(
+                opt.get("estimated_hours", sum(item_by_id[iid]["estimated_hours"] for iid in inc) or 1.0)
+            )
+            opt_est = estimate_neon_budget(opt_hours, fleet_size=opt_fleet, cache_hit_rate=args.cache_hit_rate)
+            enriched_options.append({
+                "id": oid,
+                "label": label,
+                "scope_summary": scope,
+                "includes_items": inc,
+                "extends_option": opt.get("extends_option", ""),
+                "estimated_hours": round(opt_hours, 2),
+                "fleet_size": opt_fleet,
+                "may_affect_output_quality": any(item_by_id[iid]["may_affect_output_quality"] for iid in inc),
+                "quality_policy": "LOSSLESS_REQUIRED_BY_DEFAULT",
+                "budget_estimate": opt_est,
+            })
+        if opt_errors:
+            print(json.dumps({"valid": False, "errors": opt_errors}, indent=2), file=sys.stderr)
+            return 2
+
+    all_est = estimate_neon_budget(total_hours, fleet_size=fleet_size, cache_hit_rate=args.cache_hit_rate)
+    catalog = {
+        "captured_at": utc_now(),
+        "required_model": REQUIRED_MODEL,
+        "fleet_size": fleet_size,
+        "items": enriched,
+        "options": enriched_options,
+        "optimize_everything_estimate": all_est,
+        "notes": args.notes or "",
+    }
+    save_json(paths["discovery"], catalog)
+    print(json.dumps(catalog, indent=2))
+    return 0
+
+
+def cmd_estimate_budget(args: argparse.Namespace) -> int:
+    est = estimate_neon_budget(
+        wall_hours=args.hours,
+        fleet_size=args.fleet_size,
+        cache_hit_rate=args.cache_hit_rate,
+        overhead_multiplier=args.overhead,
+        num_targets=args.num_targets,
+    )
+    print(json.dumps(est, indent=2))
+    return 0
+
 
 def cmd_init(args: argparse.Namespace) -> int:
     cdir = Path(args.campaign_dir).resolve()
@@ -1427,10 +1926,19 @@ def cmd_init(args: argparse.Namespace) -> int:
     paths["snapshots"].mkdir(parents=True, exist_ok=True)
     paths["trajectories"].mkdir(parents=True, exist_ok=True)
 
+    caps = {
+        "max_hours": args.max_hours,
+        "max_true_evals": args.max_true_evals,
+        "max_ultra_5x_pct": args.max_ultra_5x_pct,
+        "max_ultra_20x_pct": args.max_ultra_20x_pct,
+    }
+
     contract = {
         "created_at": utc_now(),
         "project_name": args.project_name,
         "repo_root": str(Path(args.repo_root).resolve()),
+        "required_model": REQUIRED_MODEL,
+        "model_policy": "gemini-4-neon-only-inherit",
         "metric_name": args.metric_name,
         "direction": args.direction,
         "scale_mode": args.scale_mode,
@@ -1438,12 +1946,15 @@ def cmd_init(args: argparse.Namespace) -> int:
         "correctness_cmd": args.correctness_cmd or "",
         "surrounding_check_cmd": args.surrounding_check_cmd or "",
         "ui_check_cmd": args.ui_check_cmd or "",
+        "quality_check_cmd": args.quality_check_cmd or "",
         "has_ui": bool(args.has_ui),
+        "allow_quality_degradation": bool(args.allow_quality_degradation),
         "allowlist": args.allowlist,
         "integrity_mode": args.integrity_mode,
         "domain_profile": args.domain_profile,
         "budget_hours": args.budget_hours,
         "fleet_size": args.fleet_size,
+        "caps": caps,
         "max_repair_attempts": args.max_repair_attempts,
         "fidelity_tau_min": args.tau_min,
         "fidelity_alpha": args.alpha,
@@ -1455,8 +1966,15 @@ def cmd_init(args: argparse.Namespace) -> int:
     save_json(paths["workers"], {})
     paths["ledger"].touch(exist_ok=True)
     paths["yardstick_evals"].touch(exist_ok=True)
+    _scaffold_living_memory(paths, contract)
 
-    print(json.dumps({"status": "initialized", "campaign_dir": str(cdir), "contract": contract}, indent=2))
+    est = estimate_neon_budget(args.budget_hours, fleet_size=args.fleet_size)
+    print(json.dumps({
+        "status": "initialized",
+        "campaign_dir": str(cdir),
+        "contract": contract,
+        "budget_estimate": est,
+    }, indent=2))
     return 0
 
 
@@ -1470,6 +1988,7 @@ def cmd_record_baseline(args: argparse.Namespace) -> int:
 
     surrounding = json.loads(args.surrounding_features) if args.surrounding_features else []
     ui_checks = json.loads(args.ui_checks) if args.ui_checks else []
+    quality_checks = json.loads(args.quality_checks) if args.quality_checks else []
 
     if contract.get("has_ui") and not ui_checks:
         print("ERROR: Contract has has_ui=true; you must supply at least one UI check via --ui-checks.", file=sys.stderr)
@@ -1477,16 +1996,19 @@ def cmd_record_baseline(args: argparse.Namespace) -> int:
 
     all_surr_ok = all(bool(item.get("verified_on_baseline", False)) for item in surrounding) if surrounding else True
     all_ui_ok = all(bool(item.get("verified_on_baseline", False)) for item in ui_checks) if ui_checks else (not contract.get("has_ui"))
+    all_qual_ok = all(bool(item.get("verified_on_baseline", False)) for item in quality_checks) if quality_checks else True
 
     manifest = {
         "captured_at": utc_now(),
         "baseline_snapshot_hash": args.baseline_snapshot_hash,
         "has_ui": bool(contract.get("has_ui")),
+        "allow_quality_degradation": bool(contract.get("allow_quality_degradation", False)),
         "surrounding_features": surrounding,
         "ui_checks": ui_checks,
+        "quality_checks": quality_checks,
         "baseline_console_errors": args.baseline_console_errors,
         "baseline_network_errors": args.baseline_network_errors,
-        "baseline_verified": bool(all_surr_ok and all_ui_ok and not args.unverified),
+        "baseline_verified": bool(all_surr_ok and all_ui_ok and all_qual_ok and not args.unverified),
         "notes": args.notes or "",
     }
     save_json(paths["baseline_manifest"], manifest)
@@ -1551,6 +2073,7 @@ def cmd_register_yardstick(args: argparse.Namespace) -> int:
         "true_eval_sec": args.true_eval_sec,
         "speedup_ratio_r": round(speedup_r, 2),
         "includes_regression_smoke": bool(args.includes_regression_smoke),
+        "includes_quality_guard": bool(args.includes_quality_guard),
         "registered_at": utc_now(),
         "notes": args.notes or "",
     }
@@ -1604,12 +2127,12 @@ def cmd_record_eval(args: argparse.Namespace) -> int:
 
     baseline_manifest = load_json(paths["baseline_manifest"])
     has_ui = bool(contract.get("has_ui", False))
+    require_lossless = not bool(contract.get("allow_quality_degradation", False))
 
-    # Enforce Phase 0 baseline capture before evaluating non-baseline candidates
     if args.target_id != "baseline" and (not baseline_manifest or not baseline_manifest.get("baseline_verified")):
         print(
             "ERROR: Phase 0 baseline_manifest.json is missing or unverified. "
-            "Capture and verify existing-state functionality & UI on untouched x_0 using `record-baseline` first.",
+            "Capture and verify existing-state functionality, UI & quality on untouched x_0 using `record-baseline` first.",
             file=sys.stderr,
         )
         return 2
@@ -1617,6 +2140,7 @@ def cmd_record_eval(args: argparse.Namespace) -> int:
     sub_metrics: Dict[str, float] = json.loads(args.sub_metrics) if args.sub_metrics else {}
     func_failures: List[str] = json.loads(args.func_failures) if args.func_failures else []
     ui_failures: List[str] = json.loads(args.ui_failures) if args.ui_failures else []
+    quality_failures: List[str] = json.loads(args.quality_failures) if args.quality_failures else []
 
     score = args.score
     if score is None and sub_metrics and not args.failed:
@@ -1634,6 +2158,8 @@ def cmd_record_eval(args: argparse.Namespace) -> int:
 
     unit_ok = not args.failed
     func_parity_ok = not args.func_failed and (len(func_failures) == 0)
+    quality_parity_ok = not args.quality_failed and (len(quality_failures) == 0)
+
     ui_parity_ok: Optional[bool]
     if has_ui:
         ui_parity_ok = (not args.ui_failed) and (len(ui_failures) == 0)
@@ -1655,12 +2181,22 @@ def cmd_record_eval(args: argparse.Namespace) -> int:
         )
         return 2
 
-    audit_ok = not args.audit_failed
-    overall_correct = bool(unit_ok and func_parity_ok and (ui_parity_ok is not False) and audit_ok)
+    if require_lossless and unit_ok and not args.quality_failed and not args.quality_verified and args.target_id != "baseline":
+        print(
+            "ERROR: Lossless output quality is enforced (allow_quality_degradation=false). "
+            "Clean-room Evaluator MUST explicitly pass --quality-verified or --quality-failed.",
+            file=sys.stderr,
+        )
+        return 2
 
-    # Tag high-performing regressions for the Keep-Gains-Fix-Regressions repair loop
+    audit_ok = not args.audit_failed
+    quality_ok_for_gate = quality_parity_ok if require_lossless else True
+    overall_correct = bool(unit_ok and func_parity_ok and (ui_parity_ok is not False) and quality_ok_for_gate and audit_ok)
+
     regression_status = "NONE"
-    if unit_ok and audit_ok and (not func_parity_ok or ui_parity_ok is False):
+    if unit_ok and audit_ok and require_lossless and not quality_parity_ok:
+        regression_status = "QUALITY_DEGRADATION_REJECTED"
+    elif unit_ok and audit_ok and (not func_parity_ok or ui_parity_ok is False):
         regression_status = "REGRESSION_NEEDS_REPAIR"
     elif not unit_ok:
         regression_status = "UNIT_OR_CORRECTNESS_FAIL"
@@ -1682,8 +2218,10 @@ def cmd_record_eval(args: argparse.Namespace) -> int:
         "unit_ok": unit_ok,
         "func_parity_ok": func_parity_ok,
         "ui_parity_ok": ui_parity_ok,
+        "quality_parity_ok": quality_parity_ok,
         "func_failures": func_failures,
         "ui_failures": ui_failures,
+        "quality_failures": quality_failures,
         "audit_passed": audit_ok,
         "correctness_ok": overall_correct,
         "regression_status": regression_status,
@@ -1698,8 +2236,9 @@ def cmd_record_eval(args: argparse.Namespace) -> int:
     append_jsonl(paths["ledger"], entry)
 
     out: Dict[str, Any] = {"recorded": entry}
+    all_entries = entries + [entry]
+    out["cap_status"] = check_campaign_caps(contract, all_entries)
     if args.yardstick_id:
-        all_entries = entries + [entry]
         yevals = read_jsonl(paths["yardstick_evals"])
         out["fidelity_test"] = run_fidelity_test(
             all_entries, yevals, args.yardstick_id,
@@ -1764,6 +2303,7 @@ def cmd_select_best(args: argparse.Namespace) -> int:
         scale_mode=args.scale_mode or contract.get("scale_mode", "ratio"),
         confidence=args.confidence,
         require_ui=bool(contract.get("has_ui", False)),
+        require_lossless_quality=not bool(contract.get("allow_quality_degradation", False)),
     )
     print(json.dumps(res, indent=2))
     return 0
@@ -1795,6 +2335,7 @@ def cmd_cleanroom_audit(args: argparse.Namespace) -> int:
         diff_text,
         allowlist=contract["allowlist"],
         integrity_mode=args.integrity_mode or contract.get("integrity_mode", "development"),
+        allow_quality_degradation=bool(contract.get("allow_quality_degradation", False)),
     )
     overall_pass = chain_ok and diff_audit["passed"]
     report = {
@@ -1832,6 +2373,7 @@ def cmd_victory_check(args: argparse.Namespace) -> int:
             diff_text,
             allowlist=contract["allowlist"],
             integrity_mode=contract.get("integrity_mode", "development"),
+            allow_quality_degradation=bool(contract.get("allow_quality_degradation", False)),
         )
 
     report = evaluate_victory_gate(
@@ -1874,14 +2416,22 @@ def cmd_status(args: argparse.Namespace) -> int:
     workers = load_json(paths["workers"], default={})
 
     has_ui = bool(contract.get("has_ui", False))
-    best = select_best_lcb(ledger, scale_mode=contract.get("scale_mode", "ratio"), require_ui=has_ui)
+    require_lossless = not bool(contract.get("allow_quality_degradation", False))
+    best = select_best_lcb(
+        ledger,
+        scale_mode=contract.get("scale_mode", "ratio"),
+        require_ui=has_ui,
+        require_lossless_quality=require_lossless,
+    )
     alloc = compute_bandit_allocation(
         contract, ledger, yardsticks, yevals, workers, baseline_manifest=baseline_manifest
     )
     out = {
         "project": contract["project_name"],
+        "required_model": contract.get("required_model", REQUIRED_MODEL),
         "metric": contract["metric_name"],
         "has_ui": has_ui,
+        "require_lossless_quality": require_lossless,
         "integrity_mode": contract["integrity_mode"],
         "baseline_manifest_verified": bool(baseline_manifest and baseline_manifest.get("baseline_verified")),
         "ledger_entries": len(ledger),
@@ -1890,8 +2440,11 @@ def cmd_status(args: argparse.Namespace) -> int:
         "noise": best["noise"],
         "best_lcb_candidate": best["best"],
         "regression_disqualified_count": len(best["regression_disqualified_snapshots"]),
+        "quality_disqualified_count": len(best["quality_disqualified_snapshots"]),
         "pending_regression_repairs": alloc["pending_regression_repairs"],
         "fleet_phase": alloc["phase"],
+        "strategy": alloc["strategy"],
+        "cap_status": alloc["cap_status"],
         "plateau_detected": alloc["plateau_detected"],
         "target_arms": alloc["arms"],
         "recommendations": alloc["recommendations"],
@@ -1903,12 +2456,31 @@ def cmd_status(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="dd_campaign.py",
-        description="DuoDiscover + Teamwork RL Optimization CLI with Zero-Regression Functional & UI Parity Enforcement",
+        description="DuoDiscover + Teamwork RL Optimization CLI (Gemini 4 Neon Only) with Discovery, Lossless Quality, UI Parity & Quota Caps",
     )
     sub = p.add_subparsers(dest="command", required=True)
 
+    # record-discovery (Phase 00 application optimization catalog + tiered cost options)
+    sp = sub.add_parser("record-discovery", help="Validate & save Phase 00 benchmarkable optimization menu + tiered Option A/B/C Ultra 5x/20x cost estimates")
+    sp.add_argument("--campaign-dir", required=True)
+    sp.add_argument("--items", required=True, help="JSON array of benchmarkable optimization opportunities")
+    sp.add_argument("--options", default="", help='Optional JSON array of tiered scope/cost options: [{"id","label","scope_summary","includes_items","extends_option","estimated_hours","fleet_size"}]')
+    sp.add_argument("--fleet-size", type=int, default=4)
+    sp.add_argument("--cache-hit-rate", type=float, default=0.85)
+    sp.add_argument("--notes", default="")
+    sp.set_defaults(func=cmd_record_discovery)
+
+    # estimate-budget (hours + Ultra 5x / 20x weekly pct estimator)
+    sp = sub.add_parser("estimate-budget", help="Estimate wall-clock hours and %% of Gemini Ultra 5x & 20x weekly quota on Gemini 4 Neon")
+    sp.add_argument("--hours", type=float, required=True, help="Estimated wall-clock hours per selected optimization target")
+    sp.add_argument("--num-targets", type=int, default=1, help="Number of selected targets (default 1)")
+    sp.add_argument("--fleet-size", type=int, default=4, help="Parallel worker count (default 4)")
+    sp.add_argument("--cache-hit-rate", type=float, default=0.85, help="Prompt cache hit rate (0.40 - 0.96)")
+    sp.add_argument("--overhead", type=float, default=1.15, help="Orchestrator/Evaluator/Auditor overhead multiplier")
+    sp.set_defaults(func=cmd_estimate_budget)
+
     # init
-    sp = sub.add_parser("init", help="Initialize a frozen DuoDiscover optimization campaign directory")
+    sp = sub.add_parser("init", help="Initialize a frozen DuoDiscover optimization campaign directory (Gemini 4 Neon only)")
     sp.add_argument("--campaign-dir", required=True, help="Path to .duodiscover campaign directory")
     sp.add_argument("--project-name", required=True)
     sp.add_argument("--repo-root", required=True)
@@ -1920,12 +2492,19 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--correctness-cmd", default="")
     sp.add_argument("--surrounding-check-cmd", default="", help="Command checking surrounding features/routes/APIs")
     sp.add_argument("--ui-check-cmd", default="", help="Command or E2E/visual check verifying UI parity")
+    sp.add_argument("--quality-check-cmd", default="", help="Command verifying lossless output quality parity")
     sp.add_argument("--has-ui", action="store_true", help="Enforce mandatory UI baseline capture & UI parity checks")
+    sp.add_argument("--allow-quality-degradation", action="store_true",
+                    help="ONLY set if user explicitly approved controlled output-quality degradation (default: False / strictly lossless)")
     sp.add_argument("--allowlist", nargs="+", required=True, help="Allowlisted mutable file paths or globs")
     sp.add_argument("--integrity-mode", choices=["development", "demo", "benchmark"], default="development")
-    sp.add_argument("--domain-profile", choices=["general", "kernel", "systems", "rl-training", "ui-app", "architecture"], default="general")
-    sp.add_argument("--budget-hours", type=float, default=8.0)
+    sp.add_argument("--domain-profile", choices=["general", "kernel", "systems", "rl-training", "ui-app", "desktop-app", "provider-cost", "architecture"], default="general")
+    sp.add_argument("--budget-hours", type=float, default=4.0)
     sp.add_argument("--fleet-size", type=int, default=4)
+    sp.add_argument("--max-hours", type=float, default=None, help="Optional user hard cap on wall-clock hours")
+    sp.add_argument("--max-true-evals", type=int, default=None, help="Optional user hard cap on non-baseline true evaluations")
+    sp.add_argument("--max-ultra-5x-pct", type=float, default=None, help="Optional user hard cap on %% of Ultra 5x weekly quota")
+    sp.add_argument("--max-ultra-20x-pct", type=float, default=None, help="Optional user hard cap on %% of Ultra 20x weekly quota")
     sp.add_argument("--max-repair-attempts", type=int, default=3, help="Max targeted regression-repair attempts per high-gain lineage")
     sp.add_argument("--tau-min", type=float, default=0.5)
     sp.add_argument("--alpha", type=float, default=0.05)
@@ -1933,14 +2512,16 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--force", action="store_true")
     sp.set_defaults(func=cmd_init)
 
-    # record-baseline (Phase 0 existing-state behavioral & UI capture)
-    sp = sub.add_parser("record-baseline", help="Record Phase 0 verified existing-state surrounding features & UI baseline on untouched x_0")
+    # record-baseline
+    sp = sub.add_parser("record-baseline", help="Record Phase 0 verified existing-state surrounding features, UI & quality baseline on untouched x_0")
     sp.add_argument("--campaign-dir", required=True)
     sp.add_argument("--baseline-snapshot-hash", required=True)
     sp.add_argument("--surrounding-features", default="[]",
                     help='JSON list of {"id","name","check_cmd","expected_behavior","verified_on_baseline"}')
     sp.add_argument("--ui-checks", default="[]",
                     help='JSON list of {"id","view","viewport","interaction_flow","baseline_screenshot","verified_on_baseline"}')
+    sp.add_argument("--quality-checks", default="[]",
+                    help='JSON list of {"id","output_artifact","metric_or_hash","tolerance","verified_on_baseline"}')
     sp.add_argument("--baseline-console-errors", type=int, default=0)
     sp.add_argument("--baseline-network-errors", type=int, default=0)
     sp.add_argument("--unverified", action="store_true", help="Record draft manifest (blocks optimization until verified)")
@@ -1965,7 +2546,8 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--yardstick-sec", type=float, required=True, help="Cost c_g in seconds")
     sp.add_argument("--true-eval-sec", type=float, required=True, help="Cost c_f in seconds")
     sp.add_argument("--script-path", default="")
-    sp.add_argument("--includes-regression-smoke", action="store_true", help="Yardstick includes fast adjacent-feature/UI smoke check")
+    sp.add_argument("--includes-regression-smoke", action="store_true")
+    sp.add_argument("--includes-quality-guard", action="store_true")
     sp.add_argument("--notes", default="")
     sp.set_defaults(func=cmd_register_yardstick)
 
@@ -1981,26 +2563,29 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--notes", default="")
     sp.set_defaults(func=cmd_record_yardstick_eval)
 
-    # record-eval (Evaluator sole-writer boundary with surrounding-feature & UI parity gate)
-    sp = sub.add_parser("record-eval", help="Append a clean-room true evaluation (perf + unit + surrounding features + UI parity) to the hash-chained ledger")
+    # record-eval
+    sp = sub.add_parser("record-eval", help="Append a clean-room true evaluation (perf + unit + surrounding + UI + lossless quality) to the hash-chained ledger")
     sp.add_argument("--campaign-dir", required=True)
     sp.add_argument("--actor", default="cleanroom-evaluator")
     sp.add_argument("--target-id", required=True)
     sp.add_argument("--yardstick-id", default="")
     sp.add_argument("--snapshot-hash", required=True)
-    sp.add_argument("--parent-snapshot", default="", help="Previous snapshot if this is a repair or transfer derivative")
-    sp.add_argument("--repair-root-snapshot", default="", help="Original high-gain regressed snapshot hash in a repair lineage")
-    sp.add_argument("--repair-attempt", type=int, default=0, help="1-indexed repair attempt count (0 for normal candidate)")
-    sp.add_argument("--score", type=float, default=None, help="Scalar true score (or omit if --sub-metrics provides multi-objective components)")
-    sp.add_argument("--sub-metrics", default="", help="JSON dict of positive objective ratios for geometric mean")
-    sp.add_argument("--raw-minimize", action="store_true", help="Convert lower-is-better raw score to higher-is-better internal score")
+    sp.add_argument("--parent-snapshot", default="")
+    sp.add_argument("--repair-root-snapshot", default="")
+    sp.add_argument("--repair-attempt", type=int, default=0)
+    sp.add_argument("--score", type=float, default=None)
+    sp.add_argument("--sub-metrics", default="")
+    sp.add_argument("--raw-minimize", action="store_true")
     sp.add_argument("--failed", action="store_true", help="Mark unit/correctness test failed (⊥)")
-    sp.add_argument("--func-verified", action="store_true", help="Explicit confirmation that surrounding functionality parity passed")
-    sp.add_argument("--func-failed", action="store_true", help="Mark surrounding functionality parity FAILED (triggers repair loop)")
-    sp.add_argument("--func-failures", default="[]", help="JSON list of broken surrounding feature IDs / diagnostics")
-    sp.add_argument("--ui-verified", action="store_true", help="Explicit confirmation that UI/visual/interactive parity passed")
-    sp.add_argument("--ui-failed", action="store_true", help="Mark UI parity FAILED (triggers repair loop)")
-    sp.add_argument("--ui-failures", default="[]", help="JSON list of broken UI views/interactions/console errors")
+    sp.add_argument("--func-verified", action="store_true")
+    sp.add_argument("--func-failed", action="store_true")
+    sp.add_argument("--func-failures", default="[]")
+    sp.add_argument("--ui-verified", action="store_true")
+    sp.add_argument("--ui-failed", action="store_true")
+    sp.add_argument("--ui-failures", default="[]")
+    sp.add_argument("--quality-verified", action="store_true", help="Explicit confirmation that output quality is strictly lossless / undegraded")
+    sp.add_argument("--quality-failed", action="store_true", help="Mark output quality DEGRADED (strictly rejected unless user approved)")
+    sp.add_argument("--quality-failures", default="[]", help="JSON list of output quality degradation findings")
     sp.add_argument("--audit-failed", action="store_true")
     sp.add_argument("--seconds", type=float, default=0.0)
     sp.add_argument("--notes", default="")
@@ -2018,7 +2603,7 @@ def build_parser() -> argparse.ArgumentParser:
     sp.set_defaults(func=cmd_fidelity_test)
 
     # bandit-allocate
-    sp = sub.add_parser("bandit-allocate", help="Compute progress-adaptive bandit priorities, repair dispatches, and Orchestrator steering actions")
+    sp = sub.add_parser("bandit-allocate", help="Compute bandit priorities, repair dispatches, L1-L4 strategy escalation, and cap status")
     sp.add_argument("--campaign-dir", required=True)
     sp.add_argument("--explore-c", type=float, default=0.35)
     sp.add_argument("--plateau-window", type=int, default=5)
@@ -2026,14 +2611,14 @@ def build_parser() -> argparse.ArgumentParser:
     sp.set_defaults(func=cmd_bandit_allocate)
 
     # select-best
-    sp = sub.add_parser("select-best", help="Select final zero-regression candidate via Student-t LCB and median re-eval score")
+    sp = sub.add_parser("select-best", help="Select final lossless zero-regression candidate via Student-t LCB and median re-eval score")
     sp.add_argument("--campaign-dir", required=True)
     sp.add_argument("--scale-mode", choices=["ratio", "additive"], default=None)
     sp.add_argument("--confidence", type=float, default=0.95)
     sp.set_defaults(func=cmd_select_best)
 
     # cleanroom-audit
-    sp = sub.add_parser("cleanroom-audit", help="Verify ledger hash chain, allowlist compliance, and anti-gaming patterns on a diff")
+    sp = sub.add_parser("cleanroom-audit", help="Verify ledger hash chain, allowlist bounds, anti-gaming & anti-quality-downgrade rules")
     sp.add_argument("--campaign-dir", required=True)
     sp.add_argument("--diff-file", default="")
     sp.add_argument("--worktree", default="")
@@ -2041,7 +2626,7 @@ def build_parser() -> argparse.ArgumentParser:
     sp.set_defaults(func=cmd_cleanroom_audit)
 
     # victory-check
-    sp = sub.add_parser("victory-check", help="Run independent Victory Auditor zero-regression release gate")
+    sp = sub.add_parser("victory-check", help="Run independent Victory Auditor lossless zero-regression release gate")
     sp.add_argument("--campaign-dir", required=True)
     sp.add_argument("--diff-file", default="")
     sp.add_argument("--worktree", default="")

@@ -50,7 +50,17 @@ following published research and engineering work, whom we gratefully credit:
      DeepSeek-V4 Pallas TPU kernels, Borg cluster scheduling, and DPC4 CPU
      data-prefetcher optimization.
 
-3. Foundational Reinforcement Learning, Multi-Fidelity Optimization &
+3. `AndrewK404/autoresearch-v2` (MIT License, adapted as Antigravity `/autoresearch`)
+   - Ideas credited: Strategy Escalation Ladder by experiment/evaluation count
+     with early escalation on plateau (L1 low-hanging fruit -> L2 systematic
+     exploration -> L3 structural changes -> L4 radical rethinking), numeric
+     falsifiers with pre-evaluation falsification, cold-startable living memory
+     (`MEMORY.md` with 400-line cap and archive snapshots, `LESSONS.md`
+     requiring >= 2 confirming keeps, explicit reasoning `log/`), and routing
+     post-setup user steering to `MEMORY.md` while keeping the frozen contract
+     immutable.
+
+4. Foundational Reinforcement Learning, Multi-Fidelity Optimization &
    Statistical Literature (as cited in arXiv:2610.17184)
    - Reward Model Overoptimization & Goodhart's Law in RL:
      * L. Gao, J. Schulman, and J. Hilton, "Scaling Laws for Reward Model

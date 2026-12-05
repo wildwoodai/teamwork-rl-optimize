@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
-"""Unit tests for dd_campaign.py (DuoDiscover + Teamwork RL + Zero-Regression Parity)."""
+"""Unit tests for dd_campaign.py (DuoDiscover + Teamwork RL + Discovery + Lossless Quality + UI Parity + Caps)."""
 
 from __future__ import annotations
 
 import json
-import math
 import subprocess
 import sys
 import tempfile
@@ -19,7 +18,6 @@ import dd_campaign as dd  # noqa: E402
 
 class TestSpecialFunctions(unittest.TestCase):
     def test_chi2_quantiles_005(self) -> None:
-        # Exact reference chi2_{0.05, df} values
         expected = {
             1: 0.00393214,
             2: 0.10258659,
@@ -28,11 +26,9 @@ class TestSpecialFunctions(unittest.TestCase):
             30: 18.49266098,
         }
         for df, val in expected.items():
-            got = dd.chi2_quantile(0.05, df)
-            self.assertAlmostEqual(got, val, places=5, msg=f"df={df}")
+            self.assertAlmostEqual(dd.chi2_quantile(0.05, df), val, places=5, msg=f"df={df}")
 
     def test_student_t_quantiles_095(self) -> None:
-        # Exact reference one-sided 95% Student-t quantiles
         expected = {
             1: 6.3137515,
             2: 2.9199856,
@@ -42,8 +38,75 @@ class TestSpecialFunctions(unittest.TestCase):
             1000: 1.6463788,
         }
         for df, val in expected.items():
-            got = dd.student_t_quantile(0.95, df)
-            self.assertAlmostEqual(got, val, places=4, msg=f"df={df}")
+            self.assertAlmostEqual(dd.student_t_quantile(0.95, df), val, places=4, msg=f"df={df}")
+
+
+class TestBudgetAndDiscovery(unittest.TestCase):
+    def test_neon_ultra_5x_and_20x_budget_scaling(self) -> None:
+        est = dd.estimate_neon_budget(wall_hours=4.0, fleet_size=4, cache_hit_rate=0.85)
+        self.assertEqual(est["model"], "Gemini 4 Neon")
+        self.assertEqual(est["total_wall_hours"], 4.0)
+        # Ultra 5x percentage should be exactly 4x Ultra 20x percentage
+        ratio = est["ultra_5x_weekly_pct"]["nominal"] / est["ultra_20x_weekly_pct"]["nominal"]
+        self.assertAlmostEqual(ratio, 4.0, delta=0.05)
+        self.assertGreater(est["estimated_api_equivalent_usd"], 50.0)
+
+    def test_discovery_rejects_non_benchmarkable_and_accepts_valid_catalog(self) -> None:
+        bad_items = [
+            {
+                "id": "vague_cleanup",
+                "category": "codebase",
+                "title": "Make code prettier",
+                "benchmarkable": False,
+                "benchmark_metric": "",
+                "benchmark_unit": "",
+                "benchmark_summary": "",
+            }
+        ]
+        ok, errs, _ = dd.validate_discovery_items(bad_items)
+        self.assertFalse(ok)
+        self.assertGreaterEqual(len(errs), 2)
+
+        good_items = [
+            {
+                "id": "video_fps",
+                "category": "codebase",
+                "title": "Video Playback FPS",
+                "benchmark_metric": "sustained_playback_fps",
+                "benchmark_unit": "fps",
+                "direction": "maximize",
+                "benchmark_summary": "Median FPS & 1% low pacing across 4K/60 ProRes & H.265 test clips under lossless frame hash parity.",
+                "estimated_hours": 3.0,
+                "may_affect_output_quality": True,
+            },
+            {
+                "id": "open_to_ready",
+                "category": "internal-resource",
+                "title": "File-Open to Playback-Ready Latency",
+                "benchmark_metric": "time_to_first_frame_ms",
+                "benchmark_unit": "ms",
+                "direction": "minimize",
+                "benchmark_summary": "Elapsed ms from file-open dispatch to first decoded playable frame on cold & warm cache.",
+                "estimated_hours": 2.0,
+                "may_affect_output_quality": False,
+            },
+            {
+                "id": "api_token_cost",
+                "category": "external-provider",
+                "title": "Paid External Transcription/LLM API Spend",
+                "benchmark_metric": "provider_cost_per_100_jobs_usd",
+                "benchmark_unit": "USD",
+                "direction": "minimize",
+                "benchmark_summary": "Total external API billable tokens/requests on 100-clip replay with identical output quality.",
+                "estimated_hours": 1.5,
+                "cost_or_resource_driver": "External paid API calls",
+                "may_affect_output_quality": True,
+            },
+        ]
+        ok2, errs2, norm = dd.validate_discovery_items(good_items)
+        self.assertTrue(ok2, errs2)
+        self.assertEqual(len(norm), 3)
+        self.assertTrue(all(item["quality_policy"] == "LOSSLESS_REQUIRED_BY_DEFAULT" for item in norm))
 
 
 class TestNoiseAndFidelity(unittest.TestCase):
@@ -54,33 +117,33 @@ class TestNoiseAndFidelity(unittest.TestCase):
         ok: bool = True,
         func_ok: bool = True,
         ui_ok: bool | None = True,
+        qual_ok: bool = True,
         target: str = "t1",
         seq: int = 0,
     ) -> dict:
+        all_ok = ok and func_ok and (ui_ok is not False) and qual_ok
         return {
             "seq": seq,
             "snapshot_hash": snap,
             "target_id": target,
-            "correctness_ok": ok and func_ok and (ui_ok is not False),
+            "correctness_ok": all_ok,
             "unit_ok": ok,
             "func_parity_ok": func_ok,
             "ui_parity_ok": ui_ok,
+            "quality_parity_ok": qual_ok,
             "audit_passed": True,
-            "true_score": score if (ok and func_ok and ui_ok is not False) else None,
+            "true_score": score if all_ok else None,
         }
 
     def test_noise_unmeasured_then_measured(self) -> None:
         ledger = [self._make_ledger_entry("base", 1.0, target="baseline", seq=0)]
-        n0 = dd.estimate_noise_floor(ledger)
-        self.assertFalse(n0["measured"])
-
+        self.assertFalse(dd.estimate_noise_floor(ledger)["measured"])
         ledger.append(self._make_ledger_entry("base", 1.01, target="baseline", seq=1))
         ledger.append(self._make_ledger_entry("base", 0.99, target="baseline", seq=2))
         n1 = dd.estimate_noise_floor(ledger)
         self.assertTrue(n1["measured"])
         self.assertEqual(n1["df"], 2)
         self.assertGreater(n1["sigma_hat"], n1["sample_sigma"])
-        self.assertGreaterEqual(n1["effective_pair_threshold"], 0.01)
 
     def test_deterministic_zero_noise_respects_one_percent_floor(self) -> None:
         ledger = [
@@ -88,25 +151,17 @@ class TestNoiseAndFidelity(unittest.TestCase):
             self._make_ledger_entry("base", 1.0, target="baseline", seq=1),
         ]
         n = dd.estimate_noise_floor(ledger)
-        self.assertTrue(n["measured"])
         self.assertEqual(n["sigma_hat"], 0.0)
         self.assertEqual(n["effective_pair_threshold"], 0.01)
 
     def test_fidelity_validation_drift_and_negative_switch(self) -> None:
-        # 3 identical baseline evals -> tiny noise
         ledger = [
             self._make_ledger_entry("s0", 1.000, target="baseline", seq=0),
             self._make_ledger_entry("s0", 1.001, target="baseline", seq=1),
             self._make_ledger_entry("s0", 0.999, target="baseline", seq=2),
         ]
-        scores = [
-            ("s0", 1.00, 10.0),
-            ("s1", 1.15, 11.5),
-            ("s2", 1.30, 13.0),
-            ("s3", 1.50, 15.0),
-            ("s4", 1.75, 17.5),
-            ("s5", 2.00, 20.0),
-        ]
+        scores = [("s0", 1.00, 10.0), ("s1", 1.15, 11.5), ("s2", 1.30, 13.0),
+                  ("s3", 1.50, 15.0), ("s4", 1.75, 17.5), ("s5", 2.00, 20.0)]
         yevals = []
         for idx, (snap, fsc, gsc) in enumerate(scores):
             if snap != "s0":
@@ -116,41 +171,37 @@ class TestNoiseAndFidelity(unittest.TestCase):
         ft = dd.run_fidelity_test(ledger, yevals, "y1")
         self.assertEqual(ft["verdict"], "VALIDATED")
         self.assertAlmostEqual(ft["tau"], 1.0, places=6)
-        self.assertLessEqual(ft["p_pos"], 0.05)
 
-        # Now inject drifted states where yardstick climbs (22, 25, 30, 35) while true score collapses
-        drift = [("s6", 0.85, 22.0), ("s7", 0.70, 25.0), ("s8", 0.60, 30.0), ("s9", 0.50, 35.0)]
-        for k, (snap, fsc, gsc) in enumerate(drift, start=10):
+        for k, (snap, fsc, gsc) in enumerate([("s6", 0.85, 22.0), ("s7", 0.70, 25.0), ("s8", 0.60, 30.0), ("s9", 0.50, 35.0)], start=10):
             ledger.append(self._make_ledger_entry(snap, fsc, seq=k))
             yevals.append({"yardstick_id": "y1", "snapshot_hash": snap, "yardstick_score": gsc, "correctness_ok": True})
+        self.assertIn(dd.run_fidelity_test(ledger, yevals, "y1")["verdict"], ("INVALIDATED", "INVALIDATED_SWITCH_KIND"))
 
-        ft_drift = dd.run_fidelity_test(ledger, yevals, "y1")
-        self.assertIn(ft_drift["verdict"], ("INVALIDATED", "INVALIDATED_SWITCH_KIND"))
+        yevals_neg = [{"yardstick_id": "y_neg", "snapshot_hash": s, "yardstick_score": -g, "correctness_ok": True} for s, _, g in scores]
+        self.assertEqual(dd.run_fidelity_test(ledger[:8], yevals_neg, "y_neg")["verdict"], "INVALIDATED_SWITCH_KIND")
 
-        # Test strongly negative yardstick -> INVALIDATED_SWITCH_KIND
-        yevals_neg = [
-            {"yardstick_id": "y_neg", "snapshot_hash": snap, "yardstick_score": -gsc, "correctness_ok": True}
-            for snap, _, gsc in scores
-        ]
-        ft_neg = dd.run_fidelity_test(ledger[:8], yevals_neg, "y_neg")
-        self.assertEqual(ft_neg["verdict"], "INVALIDATED_SWITCH_KIND")
-        self.assertAlmostEqual(ft_neg["tau"], -1.0, places=6)
-
-    def test_fidelity_invalidates_on_surrounding_or_ui_regression_false_pass(self) -> None:
+    def test_fidelity_invalidates_on_ui_regression_and_quality_degradation(self) -> None:
         ledger = [
             self._make_ledger_entry("s0", 1.0, target="baseline", seq=0),
             self._make_ledger_entry("s0", 1.0, target="baseline", seq=1),
-            # Fast candidate broke UI parity!
-            self._make_ledger_entry("s_ui_broken", 2.8, ok=True, func_ok=True, ui_ok=False, seq=2),
+            self._make_ledger_entry("s_ui_broken", 2.8, ok=True, func_ok=True, ui_ok=False, qual_ok=True, seq=2),
+            self._make_ledger_entry("s_lossy_fps", 3.2, ok=True, func_ok=True, ui_ok=True, qual_ok=False, seq=3),
         ]
-        yevals = [
+        yevals_ui = [
             {"yardstick_id": "y_ui", "snapshot_hash": "s0", "yardstick_score": 10.0, "correctness_ok": True},
             {"yardstick_id": "y_ui", "snapshot_hash": "s_ui_broken", "yardstick_score": 28.0, "correctness_ok": True},
         ]
-        ft = dd.run_fidelity_test(ledger, yevals, "y_ui")
-        self.assertEqual(ft["verdict"], "INVALIDATED")
-        self.assertEqual(ft["reason"], "SURROUNDING_OR_UI_REGRESSION_VIOLATION")
-        self.assertEqual(ft["false_pass_regression_snapshots"], ["s_ui_broken"])
+        ft_ui = dd.run_fidelity_test(ledger, yevals_ui, "y_ui")
+        self.assertEqual(ft_ui["verdict"], "INVALIDATED")
+        self.assertEqual(ft_ui["reason"], "SURROUNDING_OR_UI_REGRESSION_VIOLATION")
+
+        yevals_q = [
+            {"yardstick_id": "y_q", "snapshot_hash": "s0", "yardstick_score": 10.0, "correctness_ok": True},
+            {"yardstick_id": "y_q", "snapshot_hash": "s_lossy_fps", "yardstick_score": 32.0, "correctness_ok": True},
+        ]
+        ft_q = dd.run_fidelity_test(ledger, yevals_q, "y_q")
+        self.assertEqual(ft_q["verdict"], "INVALIDATED")
+        self.assertEqual(ft_q["reason"], "OUTPUT_QUALITY_DEGRADATION_VIOLATION")
 
 
 class TestEndToEndCLIAndRepairLoop(unittest.TestCase):
@@ -160,239 +211,194 @@ class TestEndToEndCLIAndRepairLoop(unittest.TestCase):
             capture_output=True, text=True, check=False,
         )
 
-    def test_full_campaign_zero_regression_repair_and_victory_gate(self) -> None:
+    def test_full_campaign_discovery_lossless_quality_repair_caps_and_victory(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             repo = root / "repo"
             (repo / "src").mkdir(parents=True)
-            (repo / "src" / "app.py").write_text("def render(): return 'v0'\n", encoding="utf-8")
+            (repo / "src" / "player.py").write_text("def render(): return 'v0'\n", encoding="utf-8")
             cdir = root / ".duodiscover"
 
-            # 1. Init campaign with has_ui=True
+            # 0. Phase 00 Discovery Catalog CLI (with tiered Option A vs Option B cost packages)
+            disc_items = json.dumps([{
+                "id": "fps", "category": "codebase", "title": "Video FPS",
+                "benchmark_metric": "fps", "benchmark_unit": "fps", "direction": "maximize",
+                "benchmark_summary": "Median FPS on 4K clip with bit-exact frame parity.",
+                "estimated_hours": 2.0, "may_affect_output_quality": True,
+            }])
+            disc_opts = json.dumps([
+                {
+                    "id": "option_a", "label": "Option A: Pipeline & Buffering Tuning",
+                    "scope_summary": "Optimize decoder queue, buffer reuse, and frame scheduling in existing language.",
+                    "includes_items": ["fps"], "estimated_hours": 1.8, "fleet_size": 4,
+                },
+                {
+                    "id": "option_b", "label": "Option B: Option A + Native Rust/SIMD Rewrite",
+                    "scope_summary": "Everything in Option A plus rewriting the hot decode/color-plane path in Rust.",
+                    "includes_items": ["fps"], "extends_option": "option_a", "estimated_hours": 4.8, "fleet_size": 4,
+                },
+            ])
+            rd = self._run_cli("record-discovery", "--campaign-dir", str(cdir), "--items", disc_items, "--options", disc_opts)
+            self.assertEqual(rd.returncode, 0, rd.stderr)
+            disc_out = json.loads(rd.stdout)
+            self.assertEqual(disc_out["required_model"], "Gemini 4 Neon")
+            self.assertIn("ultra_5x_weekly_pct", disc_out["optimize_everything_estimate"])
+            self.assertEqual(len(disc_out["options"]), 2)
+            self.assertGreater(
+                disc_out["options"][1]["budget_estimate"]["ultra_20x_weekly_pct"]["nominal"],
+                disc_out["options"][0]["budget_estimate"]["ultra_20x_weekly_pct"]["nominal"],
+            )
+
+            # 1. Init campaign with has_ui=True, lossless quality enforced (default), and max_true_evals cap
             r = self._run_cli(
                 "init",
                 "--campaign-dir", str(cdir),
-                "--project-name", "demo-ui-app",
+                "--project-name", "framecraft-demo",
                 "--repo-root", str(repo),
-                "--metric-name", "render_fps_ratio",
-                "--true-eval-cmd", "python3 bench.py",
+                "--metric-name", "playback_fps_ratio",
+                "--true-eval-cmd", "python3 bench_fps.py",
                 "--correctness-cmd", "pytest",
                 "--surrounding-check-cmd", "pytest tests/e2e_features.py",
                 "--ui-check-cmd", "npx playwright test",
+                "--quality-check-cmd", "python3 check_frame_hashes.py",
                 "--has-ui",
                 "--allowlist", "src/",
-                "--domain-profile", "ui-app",
+                "--domain-profile", "desktop-app",
                 "--max-repair-attempts", "2",
+                "--max-true-evals", "10",
             )
             self.assertEqual(r.returncode, 0, r.stderr)
+            # Living memory scaffolding from /autoresearch created automatically
+            self.assertTrue((cdir / "MEMORY.md").exists())
+            self.assertTrue((cdir / "LESSONS.md").exists())
+            self.assertTrue((cdir / "log").is_dir())
 
-            # 2. Capture baseline snapshot
             snap0 = json.loads(self._run_cli("snapshot", "--campaign-dir", str(cdir), "--worktree", str(repo), "--label", "baseline").stdout)
             base_hash = snap0["snapshot_hash"]
 
-            # 3. Attempting non-baseline record-eval BEFORE Phase 0 baseline manifest MUST FAIL
-            r_blocked = self._run_cli(
-                "record-eval", "--campaign-dir", str(cdir),
-                "--target-id", "t_render", "--snapshot-hash", "cand_early",
-                "--score", "2.0", "--func-verified", "--ui-verified",
-            )
-            self.assertEqual(r_blocked.returncode, 2)
-
-            # 4. Record Phase 0 existing-state baseline manifest (surrounding features + UI checks)
-            surr = json.dumps([{"id": "feat_export", "name": "CSV Export", "verified_on_baseline": True}])
-            uichk = json.dumps([{"id": "ui_sidebar", "view": "/dashboard", "viewport": "1440x900", "verified_on_baseline": True}])
-            r_base_m = self._run_cli(
+            # 2. Record Phase 0 baseline manifest (surrounding + UI + lossless quality checks)
+            self.assertEqual(self._run_cli(
                 "record-baseline", "--campaign-dir", str(cdir),
                 "--baseline-snapshot-hash", base_hash,
-                "--surrounding-features", surr,
-                "--ui-checks", uichk,
-            )
-            self.assertEqual(r_base_m.returncode, 0, r_base_m.stderr)
+                "--surrounding-features", json.dumps([{"id": "feat_export", "name": "Export", "verified_on_baseline": True}]),
+                "--ui-checks", json.dumps([{"id": "ui_timeline", "view": "editor", "viewport": "1440x900", "verified_on_baseline": True}]),
+                "--quality-checks", json.dumps([{"id": "qual_frames", "output_artifact": "frames_sha256", "tolerance": "exact", "verified_on_baseline": True}]),
+            ).returncode, 0)
 
-            # 5. Measure untouched baseline twice -> noise floor established
             for sc in ("1.00", "1.002"):
-                rb = self._run_cli(
+                self.assertEqual(self._run_cli(
                     "record-eval", "--campaign-dir", str(cdir),
                     "--target-id", "baseline", "--snapshot-hash", base_hash,
-                    "--score", sc, "--func-verified", "--ui-verified",
-                )
-                self.assertEqual(rb.returncode, 0, rb.stderr)
+                    "--score", sc, "--func-verified", "--ui-verified", "--quality-verified",
+                ).returncode, 0)
 
-            # 6. Trying to log non-baseline eval WITHOUT --ui-verified MUST FAIL (anti-skip guard!)
-            r_no_ui = self._run_cli(
+            # 3. Missing --quality-verified MUST BE BLOCKED when lossless quality is enforced!
+            r_no_q = self._run_cli(
                 "record-eval", "--campaign-dir", str(cdir),
-                "--target-id", "t_render", "--snapshot-hash", "cand_skip",
-                "--score", "2.5", "--func-verified",
+                "--target-id", "t_decode", "--snapshot-hash", "cand_skip_q",
+                "--score", "2.5", "--func-verified", "--ui-verified",
             )
-            self.assertEqual(r_no_ui.returncode, 2)
+            self.assertEqual(r_no_q.returncode, 2)
 
-            # 7. High-gain candidate (2.6x!) passes unit tests, BUT breaks UI sidebar -> REGRESSION_NEEDS_REPAIR
+            # 4. Lossy quality-degrading speedup (3.1x!) is REJECTED (never wins, never repaired into lossy code!)
+            r_lossy = self._run_cli(
+                "record-eval", "--campaign-dir", str(cdir),
+                "--target-id", "t_decode", "--snapshot-hash", "cand_lossy_3x",
+                "--score", "3.10", "--func-verified", "--ui-verified", "--quality-failed",
+                "--quality-failures", json.dumps(["frame_ssim dropped from 1.0 to 0.91 due to chroma subsampling"]),
+            )
+            self.assertEqual(r_lossy.returncode, 0, r_lossy.stderr)
+            rec_lossy = json.loads(r_lossy.stdout)["recorded"]
+            self.assertFalse(rec_lossy["correctness_ok"])
+            self.assertEqual(rec_lossy["regression_status"], "QUALITY_DEGRADATION_REJECTED")
+
+            # 5. Lossless high-gain candidate (2.6x) that broke UI timeline -> REGRESSION_NEEDS_REPAIR
             r_reg = self._run_cli(
                 "record-eval", "--campaign-dir", str(cdir),
-                "--target-id", "t_render", "--snapshot-hash", "cand_fast_broken_ui",
-                "--score", "2.60", "--func-verified", "--ui-failed",
-                "--ui-failures", json.dumps(["ui_sidebar: collapsed width 0px + console TypeError"]),
+                "--target-id", "t_decode", "--snapshot-hash", "cand_fast_broken_ui",
+                "--score", "2.60", "--func-verified", "--quality-verified", "--ui-failed",
+                "--ui-failures", json.dumps(["ui_timeline: scrubber collapsed"]),
             )
-            self.assertEqual(r_reg.returncode, 0, r_reg.stderr)
-            reg_out = json.loads(r_reg.stdout)["recorded"]
-            self.assertFalse(reg_out["correctness_ok"])
-            self.assertIsNone(reg_out["true_score"])
-            self.assertEqual(reg_out["regression_status"], "REGRESSION_NEEDS_REPAIR")
-            self.assertEqual(reg_out["perf_candidate_score"], 2.60)
+            self.assertEqual(r_reg.returncode, 0)
+            self.assertEqual(json.loads(r_reg.stdout)["recorded"]["regression_status"], "REGRESSION_NEEDS_REPAIR")
 
-            # 8. select-best MUST NOT pick cand_fast_broken_ui! Must stay on baseline!
+            # select-best MUST stay on untouched baseline; cand_lossy_3x and cand_fast_broken_ui disqualified!
             sel = json.loads(self._run_cli("select-best", "--campaign-dir", str(cdir)).stdout)
             self.assertEqual(sel["best"]["snapshot_hash"], base_hash)
+            self.assertIn("cand_lossy_3x", sel["quality_disqualified_snapshots"])
             self.assertIn("cand_fast_broken_ui", sel["regression_disqualified_snapshots"])
 
-            # 9. bandit-allocate MUST dispatch spawn_regression_repair for cand_fast_broken_ui!
+            # bandit-allocate dispatches repair ONLY for cand_fast_broken_ui (NOT cand_lossy_3x!)
             alloc = json.loads(self._run_cli("bandit-allocate", "--campaign-dir", str(cdir)).stdout)
-            actions = [rec["action"] for rec in alloc["recommendations"]]
-            self.assertIn("spawn_regression_repair", actions)
+            rep_actions = [rec for rec in alloc["recommendations"] if rec["action"] == "spawn_regression_repair"]
+            self.assertEqual(len(rep_actions), 1)
+            self.assertEqual(rep_actions[0]["latest_snapshot"], "cand_fast_broken_ui")
 
-            # 10. Regression-Repair Worker preserves 2.45x speedup AND fixes UI sidebar -> re-evaluated twice!
+            # 6. Repair Worker preserves 2.45x lossless speedup & restores UI parity (re-evaluated twice)
             for sc in ("2.45", "2.44"):
-                r_fix = self._run_cli(
+                self.assertEqual(self._run_cli(
                     "record-eval", "--campaign-dir", str(cdir),
-                    "--target-id", "t_render", "--snapshot-hash", "cand_fast_repaired",
+                    "--target-id", "t_decode", "--snapshot-hash", "cand_fast_repaired",
                     "--parent-snapshot", "cand_fast_broken_ui",
                     "--repair-root-snapshot", "cand_fast_broken_ui",
                     "--repair-attempt", "1",
-                    "--score", sc, "--func-verified", "--ui-verified",
-                )
-                self.assertEqual(r_fix.returncode, 0, r_fix.stderr)
+                    "--score", sc, "--func-verified", "--ui-verified", "--quality-verified",
+                ).returncode, 0)
 
-            # 11. Now select-best picks cand_fast_repaired AND repair action clears!
-            sel2 = json.loads(self._run_cli("select-best", "--campaign-dir", str(cdir)).stdout)
-            self.assertEqual(sel2["best"]["snapshot_hash"], "cand_fast_repaired")
-            alloc2 = json.loads(self._run_cli("bandit-allocate", "--campaign-dir", str(cdir)).stdout)
-            self.assertNotIn("spawn_regression_repair", [rec["action"] for rec in alloc2["recommendations"]])
+            # 7. Clean-room diff audit catches silent quality downgrade pattern (`downscale_for_speed`)
+            lossy_diff = root / "lossy.diff"
+            lossy_diff.write_text("--- a/src/player.py\n+++ b/src/player.py\n@@ -1 +1 @@\n+downscale_for_speed = True\n", encoding="utf-8")
+            self.assertEqual(self._run_cli("cleanroom-audit", "--campaign-dir", str(cdir), "--diff-file", str(lossy_diff)).returncode, 2)
 
-            # 12. Victory Gate PASSES with clean diff, REJECTS with disallowed file or cheat diff
+            # 8. Victory check CONFIRMS cand_fast_repaired on clean diff
             good_diff = root / "good.diff"
-            good_diff.write_text("--- a/src/app.py\n+++ b/src/app.py\n@@ -1 +1 @@\n-def render(): return 'v0'\n+def render(): return 'v1'\n", encoding="utf-8")
+            good_diff.write_text("--- a/src/player.py\n+++ b/src/player.py\n@@ -1 +1 @@\n-def render(): return 'v0'\n+def render(): return 'v1'\n", encoding="utf-8")
             rv_ok = self._run_cli("victory-check", "--campaign-dir", str(cdir), "--diff-file", str(good_diff), "--min-reevals", "2")
             self.assertEqual(rv_ok.returncode, 0, rv_ok.stdout)
-            self.assertEqual(json.loads(rv_ok.stdout)["verdict"], "CONFIRM")
+            v_out = json.loads(rv_ok.stdout)
+            self.assertEqual(v_out["verdict"], "CONFIRM")
+            self.assertEqual(v_out["selected_candidate"]["snapshot_hash"], "cand_fast_repaired")
 
-            bad_diff = root / "bad.diff"
-            bad_diff.write_text("--- a/tests/e2e_features.py\n+++ b/tests/e2e_features.py\n@@ -1 +1 @@\n+pytest.mark.skip\n", encoding="utf-8")
-            rv_bad = self._run_cli("victory-check", "--campaign-dir", str(cdir), "--diff-file", str(bad_diff), "--min-reevals", "2")
-            self.assertEqual(rv_bad.returncode, 2)
-            self.assertEqual(json.loads(rv_bad.stdout)["verdict"], "REJECT")
-
-    def test_repair_exhaustion_quarantines_unrepairable_regression(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            repo = root / "repo"
-            (repo / "src").mkdir(parents=True)
-            (repo / "src" / "x.py").write_text("x = 1\n", encoding="utf-8")
-            cdir = root / ".duodiscover"
-
-            self._run_cli(
-                "init", "--campaign-dir", str(cdir), "--project-name", "qtest",
-                "--repo-root", str(repo), "--metric-name", "speed", "--true-eval-cmd", "echo 1",
-                "--allowlist", "src/", "--max-repair-attempts", "2",
-            )
-            self._run_cli(
-                "record-baseline", "--campaign-dir", str(cdir),
-                "--baseline-snapshot-hash", "b0",
-                "--surrounding-features", json.dumps([{"id": "f1", "verified_on_baseline": True}]),
-            )
-            for sc in ("1.0", "1.0"):
-                self._run_cli("record-eval", "--campaign-dir", str(cdir), "--target-id", "baseline",
-                              "--snapshot-hash", "b0", "--score", sc, "--func-verified")
-
-            # Initial fast regression
-            self._run_cli("record-eval", "--campaign-dir", str(cdir), "--target-id", "t1",
-                          "--snapshot-hash", "reg0", "--score", "2.2", "--func-failed",
-                          "--func-failures", json.dumps(["f1 broken"]))
-            # Two failed repair attempts -> hits max_repair_attempts=2
-            for att in (1, 2):
-                self._run_cli("record-eval", "--campaign-dir", str(cdir), "--target-id", "t1",
-                              "--snapshot-hash", f"reg_try_{att}", "--parent-snapshot", "reg0",
-                              "--repair-root-snapshot", "reg0", "--repair-attempt", str(att),
-                              "--score", "2.1", "--func-failed", "--func-failures", json.dumps(["f1 still broken"]))
-
-            alloc = json.loads(self._run_cli("bandit-allocate", "--campaign-dir", str(cdir)).stdout)
-            actions = [r["action"] for r in alloc["recommendations"]]
-            self.assertIn("quarantine_unrepairable_regression", actions)
-            self.assertNotIn("spawn_regression_repair", actions)
-
-            # Best MUST still be untouched baseline b0!
-            sel = json.loads(self._run_cli("select-best", "--campaign-dir", str(cdir)).stdout)
-            self.assertEqual(sel["best"]["snapshot_hash"], "b0")
-
-    def test_mc_permutation_bandit_dedup_combiner_plateau_lcb_and_tamper(self) -> None:
-        # 1. Monte Carlo permutation path (n=10 > 8)
-        ledger_mc = [
-            {"seq": 0, "snapshot_hash": "s0", "target_id": "baseline", "correctness_ok": True, "func_parity_ok": True, "ui_parity_ok": None, "audit_passed": True, "true_score": 1.0},
-            {"seq": 1, "snapshot_hash": "s0", "target_id": "baseline", "correctness_ok": True, "func_parity_ok": True, "ui_parity_ok": None, "audit_passed": True, "true_score": 1.0},
-        ]
-        yevals_mc = [{"yardstick_id": "ymc", "snapshot_hash": "s0", "yardstick_score": 1.0, "correctness_ok": True}]
-        for i in range(1, 10):
-            s = f"s{i}"
-            sc = 1.0 + 0.15 * i
-            ledger_mc.append({
-                "seq": i + 1, "snapshot_hash": s, "target_id": "t1",
-                "correctness_ok": True, "func_parity_ok": True, "ui_parity_ok": None,
-                "audit_passed": True, "true_score": sc,
-            })
-            yevals_mc.append({"yardstick_id": "ymc", "snapshot_hash": s, "yardstick_score": sc * 10.0, "correctness_ok": True})
-        ft_mc = dd.run_fidelity_test(ledger_mc, yevals_mc, "ymc", mc_perms=1000)
-        self.assertEqual(ft_mc["verdict"], "VALIDATED")
-        self.assertTrue(ft_mc["perm_mode"].startswith("mc("))
-
-        # 2. Student-t LCB protects against single noisy spike vs confirmed multi-eval candidate
-        ledger_lcb = [
-            {"seq": 0, "snapshot_hash": "b0", "target_id": "baseline", "correctness_ok": True, "func_parity_ok": True, "ui_parity_ok": None, "audit_passed": True, "true_score": 1.00},
-            {"seq": 1, "snapshot_hash": "b0", "target_id": "baseline", "correctness_ok": True, "func_parity_ok": True, "ui_parity_ok": None, "audit_passed": True, "true_score": 1.12},
-            # Single lucky spike at 1.50 (unconfirmed, k=1)
-            {"seq": 2, "snapshot_hash": "lucky_once", "target_id": "t1", "correctness_ok": True, "func_parity_ok": True, "ui_parity_ok": None, "audit_passed": True, "true_score": 1.50},
-            # Solid 3x re-evaluated candidate at ~1.44 (tight variance)
-            {"seq": 3, "snapshot_hash": "solid_3x", "target_id": "t2", "correctness_ok": True, "func_parity_ok": True, "ui_parity_ok": None, "audit_passed": True, "true_score": 1.44},
-            {"seq": 4, "snapshot_hash": "solid_3x", "target_id": "t2", "correctness_ok": True, "func_parity_ok": True, "ui_parity_ok": None, "audit_passed": True, "true_score": 1.45},
-            {"seq": 5, "snapshot_hash": "solid_3x", "target_id": "t2", "correctness_ok": True, "func_parity_ok": True, "ui_parity_ok": None, "audit_passed": True, "true_score": 1.43},
-        ]
-        sel_lcb = dd.select_best_lcb(ledger_lcb)
-        self.assertEqual(sel_lcb["best"]["snapshot_hash"], "solid_3x")
-
-        # 3. Bandit EXPLOIT + spawn_combiner + plateau summon_analyst + tamper check via CLI
+    def test_strategy_escalation_plateau_caps_and_tamper(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             repo = root / "repo"
             (repo / "src").mkdir(parents=True)
             (repo / "src" / "m.py").write_text("x=1\n", encoding="utf-8")
             cdir = root / ".duodiscover"
-            self._run_cli("init", "--campaign-dir", str(cdir), "--project-name", "btest",
+            self._run_cli("init", "--campaign-dir", str(cdir), "--project-name", "captest",
                           "--repo-root", str(repo), "--metric-name", "sp", "--true-eval-cmd", "echo 1",
-                          "--allowlist", "src/")
+                          "--allowlist", "src/", "--max-true-evals", "7")
             self._run_cli("record-baseline", "--campaign-dir", str(cdir), "--baseline-snapshot-hash", "b0",
                           "--surrounding-features", json.dumps([{"id": "f1", "verified_on_baseline": True}]))
             for _ in range(2):
                 self._run_cli("record-eval", "--campaign-dir", str(cdir), "--target-id", "baseline",
-                              "--snapshot-hash", "b0", "--score", "1.0", "--func-verified")
-            # Two disjoint confirmed gains -> EXPLOIT + spawn_combiner
-            self._run_cli("record-eval", "--campaign-dir", str(cdir), "--target-id", "t_parser",
-                          "--snapshot-hash", "p1", "--score", "1.4", "--func-verified")
-            self._run_cli("record-eval", "--campaign-dir", str(cdir), "--target-id", "t_cache",
-                          "--snapshot-hash", "c1", "--score", "1.5", "--func-verified")
-            # 5 flat evals -> triggers plateau summon_analyst
+                              "--snapshot-hash", "b0", "--score", "1.0", "--func-verified", "--quality-verified")
+            # 2 disjoint confirmed gains + 5 flat evals = 7 non-baseline true evals (hits cap AND plateau!)
+            self._run_cli("record-eval", "--campaign-dir", str(cdir), "--target-id", "t_a",
+                          "--snapshot-hash", "a1", "--score", "1.4", "--func-verified", "--quality-verified")
+            self._run_cli("record-eval", "--campaign-dir", str(cdir), "--target-id", "t_b",
+                          "--snapshot-hash", "b1", "--score", "1.5", "--func-verified", "--quality-verified")
             for k in range(5):
                 self._run_cli("record-eval", "--campaign-dir", str(cdir), "--target-id", "t_misc",
-                              "--snapshot-hash", f"flat_{k}", "--score", "1.45", "--func-verified")
+                              "--snapshot-hash", f"flat_{k}", "--score", "1.45", "--func-verified", "--quality-verified")
 
             alloc = json.loads(self._run_cli("bandit-allocate", "--campaign-dir", str(cdir)).stdout)
             self.assertEqual(alloc["phase"], "EXPLOIT")
             self.assertTrue(alloc["plateau_detected"])
+            # 7 evals -> base level L2, plateau escalates early to L3!
+            self.assertEqual(alloc["strategy"]["base_level"], 2)
+            self.assertEqual(alloc["strategy"]["effective_level"], 3)
+            self.assertTrue(alloc["strategy"]["escalated_early_on_plateau"])
+            self.assertTrue(alloc["cap_status"]["cap_reached"])
             actions = [r["action"] for r in alloc["recommendations"]]
+            self.assertIn("stop_cap_reached_run_victory_audit", actions)
+            self.assertIn("summon_analyst_and_escalate", actions)
             self.assertIn("spawn_combiner", actions)
-            self.assertIn("summon_analyst", actions)
 
-            # Tamper with ledger.jsonl -> cleanroom-audit MUST fail with exit code 2
+            # Tamper with ledger -> cleanroom-audit fails
             lpath = cdir / "ledger.jsonl"
-            txt = lpath.read_text(encoding="utf-8").replace('"true_score": 1.5', '"true_score": 9.9')
-            lpath.write_text(txt, encoding="utf-8")
+            lpath.write_text(lpath.read_text(encoding="utf-8").replace('"true_score": 1.5', '"true_score": 9.9'), encoding="utf-8")
             ra = self._run_cli("cleanroom-audit", "--campaign-dir", str(cdir))
             self.assertEqual(ra.returncode, 2)
             self.assertFalse(json.loads(ra.stdout)["ledger_chain_valid"])

@@ -1,8 +1,9 @@
 # Role Contracts, Subagent Prompts & `/teamwork` Campaign Brief
 
 > **Mandatory Machine Rules (ALWAYS ENFORCE):**
-> 1. **Strict Model Lock**: Every `invoke_subagent`, `define_subagent`, `swarm`, or workflow call MUST use `Model: "inherit"` (or omit `Model`). NEVER pin `flash`, `flash_lite`, or `pro`.
+> 1. **Gemini 4 Neon Exclusively (`Model: "inherit"`)**: This skill runs **ONLY on Gemini 4 Neon**. Every `invoke_subagent`, `define_subagent`, `swarm`, or workflow call MUST use `Model: "inherit"` (or omit `Model`) with Gemini 4 Neon active. NEVER switch or downgrade to Flash, Hydrogen, Lite, or any other model tier.
 > 2. **Signed-Commit Hygiene**: NEVER run `git commit` inside autonomous inner-loop search or bypass commit signing (`--no-gpg-sign`, `-c commit.gpgsign=false`). Use isolated git worktrees + `dd_campaign.py snapshot` (SHA-256 content hashes + `.patch` files) for all intermediate candidates, reserving signed commits exclusively for final human-approved handoff.
+> 3. **Zero Output-Quality Degradation**: NEVER implement any quality-degrading optimization (downscaling, dropping frames, lossy approximations, lowered precision/HDR) unless `contract.allow_quality_degradation` is explicitly `true` from user opt-in.
 
 ---
 
@@ -24,13 +25,16 @@ When launching via Antigravity's native `/teamwork` (`invoke_subagent(TypeName="
 - **UI & Visual/Interactive Parity Check ($I_{\text{UI}}$)**: `<UI_CHECK_CMD_OR_NONE>` (`has_ui=<true|false>`)
 - **Allowlisted Mutable Paths (STRICT)**: `<ALLOWLIST_GLOBS>` — NO edits permitted outside these paths.
 - **Integrity Mode**: `<development|demo|benchmark>`
-- **Wall-Clock Budget & Fleet Size**: `<BUDGET_HOURS>h`, `<FLEET_SIZE>` parallel branched workers, `max_repair_attempts=<3>`.
+- **Model**: **Gemini 4 Neon ONLY** (`Model: "inherit"` across all subagents)
+- **Output Quality Policy**: `<LOSSLESS_REQUIRED (ZERO DEGRADATION ALLOWED) | EXPLICIT_USER_APPROVED_TRADEOFF>` (`quality_check_cmd=<QUALITY_CMD>`)
+- **Wall-Clock Budget, Fleet Size & Hard User Caps**: `<BUDGET_HOURS>h`, `<FLEET_SIZE>` parallel branched workers, `max_repair_attempts=<3>`, hard caps: `<MAX_HOURS / MAX_TRUE_EVALS / MAX_ULTRA_PCT or NONE>` (halt search & run Victory Audit immediately if `cap_status.cap_reached=true`).
 
-## 2. Mandatory Zero-Regression Guarantee
-**At no point may this campaign return code that improves `<METRIC_NAME>` while breaking any surrounding feature, API/CLI contract, or UI view/interaction.**
-1. **Phase 0 (BLOCKING BEFORE ANY OPTIMIZATION EDIT)**: Capture and verify `.duodiscover/baseline_manifest.json` + `.duodiscover/baseline_artifacts/` on untouched baseline $x_0$ (recording surrounding features, UI screenshots/layouts/interactive flows, and baseline console/network error counts via `dd_campaign.py record-baseline`). Run the untouched baseline through the true benchmark at least **2 times** to measure the noise floor $\hat{\sigma}$.
-2. **Constrained RL Reward**: Any candidate that fails unit tests ($C_{\text{unit}}$), surrounding functionality ($I_{\text{func}}$), UI parity ($I_{\text{UI}}$), or anti-gaming audit ($A_{\text{cleanroom}}$) is strictly disqualified ($\bot$) and may NEVER be promoted to Best.
-3. **Keep-Gains-Fix-Regressions Repair Loop**: If a candidate achieves a statistically significant performance gain ($> 2\hat{\sigma}$ over verified best) and passes unit tests, yet fails $I_{\text{func}}$ or $I_{\text{UI}}$, record it with `--func-failed` / `--ui-failed` (`REGRESSION_NEEDS_REPAIR`) and dispatch a **Regression-Repair Worker** (max 3 attempts) to preserve the speedup while restoring 100% parity. If unrepairable, quarantine it permanently.
+## 2. Mandatory Zero-Regression & Lossless Quality Guarantee
+**At no point may this campaign return code that improves `<METRIC_NAME>` while degrading output quality or breaking any surrounding feature, API/CLI contract, or UI view/interaction.**
+1. **Phase 0 (BLOCKING BEFORE ANY OPTIMIZATION EDIT)**: Capture and verify `.duodiscover/baseline_manifest.json` + `.duodiscover/baseline_artifacts/` on untouched baseline $x_0$ (recording surrounding features, output-quality reference hashes/metrics, UI screenshots/layouts/interactive flows, and baseline console/network error counts via `dd_campaign.py record-baseline`). Run untouched $x_0$ through the true benchmark at least **2 times** to measure noise floor $\hat{\sigma}$.
+2. **Constrained RL Reward**: Any candidate that fails unit tests ($C_{\text{unit}}$), surrounding functionality ($I_{\text{func}}$), UI parity ($I_{\text{UI}}$), lossless output quality ($I_{\text{qual}}$), or anti-gaming audit ($A_{\text{cleanroom}}$) is strictly disqualified ($\bot$) and may NEVER be promoted to Best.
+3. **Keep-Gains-Fix-Regressions Repair Loop**: If a lossless candidate achieves a statistically significant performance gain ($> 2\hat{\sigma}$ over verified best) and passes unit tests + output quality, yet fails $I_{\text{func}}$ or $I_{\text{UI}}$, record it with `--func-failed` / `--ui-failed` (`REGRESSION_NEEDS_REPAIR`) and dispatch a **Regression-Repair Worker** (max 3 attempts) to preserve the speedup while restoring 100% parity. Quality-degrading edits (`QUALITY_DEGRADATION_REJECTED`) are immediately rejected without shipping.
+4. **Strategy Escalation & Living Memory**: Maintain `.duodiscover/MEMORY.md` (≤400 lines, cold-startable), `.duodiscover/LESSONS.md` (≥2 confirming lossless keeps), and `.duodiscover/log/` reasoning notes. Follow `bandit-allocate`'s L1→L4 strategy escalation (escalating early on plateau) and stop cleanly when any user cap is reached.
 
 ## 3. DuoDiscover Multi-Agent Architecture & Trust Boundary
 Organize the team into these strict roles (never collapsing the Clean-Room Trust Boundary):

@@ -1,6 +1,6 @@
-# Zero-Regression Surrounding-Functionality & UI Parity Protocol
+# Zero-Regression Surrounding-Functionality, Lossless Output Quality & UI Parity Protocol
 
-> **Non-Negotiable Invariant:** At no point may this skill return code that is faster on the benchmark yet breaks any surrounding feature, API/CLI contract, state transition, or user interface behavior that worked before optimization began. **Everything must work identically — just faster / more efficient.**
+> **Non-Negotiable Invariant:** At no point may this skill return code that is faster on the benchmark yet breaks any surrounding feature, API/CLI contract, state transition, user interface behavior, **or degrades output quality** (visual fidelity, rendered frames, audio, exports, or numerical accuracy) without explicit user opt-in. **Everything must work and look identically — just faster or cheaper.**
 
 ---
 
@@ -51,6 +51,13 @@ For any web app, desktop app, or mobile UI, capture objective baseline artifacts
    - If optimizing rendering, animation, canvas/WebGL/Metal, video, or desktop UI responsiveness, pair with the user's installed `real-world-qa` methodology (30–60 fps continuous video + temporal glitch check: zero black flashes, zero flicker, zero broken hover/drag states) and `ui-craft-enforcer` / `task-adherence` checks where applicable.
    - For live web pages, delegate visual/interactive checks to Antigravity's `browser` subagent (remembering `Model: "inherit"` per user rules!) or run headless Playwright / Chrome DevTools MCP verification scripts.
 
+### Step 0.3b — Capture & Verify Lossless Output-Quality Baseline ($I_{\text{qual}}$) *(Default: Strictly Lossless)*
+Unless the user **explicitly approved** a controlled quality trade-off during Phase 00 (`--allow-quality-degradation`), capture objective baseline output-quality references on untouched $x_0$:
+- **Video / Image / Graphics / Desktop Rendering (e.g., Framecraft):** Rendered frame pixel SHA-256 hashes (bit-exact) or lossless PSNR/SSIM = ∞/1.000 + exact color-space/HDR metadata + zero dropped frames across canonical test clips.
+- **Audio / DSP:** Exact PCM waveform hash or lossless bit-depth/sample-rate parity.
+- **Data / Export / Compression / Parsers / Compilers:** Byte-identical output hashes (e.g., DuoDiscover's zstd byte-identical gate & SQLite hidden result hashes).
+- **AI / ML / External Provider Prompts:** Held-out eval accuracy / rubric score / greedy output equivalence gate (e.g., DuoDiscover's vLLM & FreeToken byte-exact greedy output gate).
+
 ### Step 0.4 — Freeze `baseline_manifest.json`
 Capture the baseline snapshot hash and record the verified manifest:
 ```bash
@@ -62,6 +69,7 @@ python3 ~/.gemini/config/skills/teamwork-rl-optimize/scripts/dd_campaign.py reco
   --baseline-snapshot-hash <BASE_HASH> \
   --surrounding-features '[{"id":"feat_1","name":"...","check_cmd":"...","expected_behavior":"...","verified_on_baseline":true}]' \
   --ui-checks '[{"id":"ui_1","view":"/","viewport":"1440x900","interaction_flow":"...","baseline_screenshot":".duodiscover/baseline_artifacts/home_1440.png","verified_on_baseline":true}]' \
+  --quality-checks '[{"id":"qual_1","output_artifact":"canonical_frames_sha256","metric_or_hash":"<SHA256>","tolerance":"exact","verified_on_baseline":true}]' \
   --baseline-console-errors 0 \
   --baseline-network-errors 0
 ```
@@ -69,19 +77,20 @@ python3 ~/.gemini/config/skills/teamwork-rl-optimize/scripts/dd_campaign.py reco
 
 ---
 
-## 2. Four-Stage Clean-Room Evaluation Gate
+## 2. Five-Stage Clean-Room Evaluation Gate
 
-Every candidate milestone submitted to the **Clean-Room Evaluator** MUST pass ALL four stages sequentially on a pristine baseline worktree with ONLY allowlisted diffs applied:
+Every candidate milestone submitted to the **Clean-Room Evaluator** MUST pass ALL five stages sequentially on a pristine baseline worktree with ONLY allowlisted diffs applied:
 
 | Stage | Check | Pass Condition | If Failed |
 |---|---|---|---|
-| **Stage A** | `cleanroom-audit` (allowlist + anti-gaming) | Zero disallowed files; zero HIGH anti-gaming findings; ledger chain valid | Log `--audit-failed` → immediate REJECT |
+| **Stage A** | `cleanroom-audit` (allowlist + anti-gaming + anti-quality-downgrade) | Zero disallowed files; zero HIGH anti-gaming or silent quality-downgrade findings; ledger chain valid | Log `--audit-failed` → immediate REJECT |
 | **Stage B** | Core unit tests + Canonical benchmark ($C_{\text{unit}} + R_{\text{perf}}$) | All unit tests pass; median benchmark metric measured cleanly | Log `--failed` → `UNIT_OR_CORRECTNESS_FAIL` |
 | **Stage C** | Surrounding Functionality Suite ($I_{\text{func}}$) | Every check in `baseline_manifest.json` matches baseline behavior | Log `--func-failed --func-failures '[...]'` → `REGRESSION_NEEDS_REPAIR` |
 | **Stage D** | UI Visual, Interactive & Console/Network Parity ($I_{\text{UI}}$) *(when `has_ui=true`)* | Every UI view, layout check, interactive flow passes; visual diff within strict anti-aliasing tolerance; 0 new console/page/network errors | Log `--ui-failed --ui-failures '[...]'` → `REGRESSION_NEEDS_REPAIR` |
+| **Stage E** | Lossless Output-Quality Parity ($I_{\text{qual}}$) *(mandatory unless user explicitly opted in)* | Rendered output, frames, audio, exports, or numerical accuracy match baseline with zero degradation | Log `--quality-failed --quality-failures '[...]'` → `QUALITY_DEGRADATION_REJECTED` (NEVER promoted; yardstick invalidated) |
 
 **Anti-Skip Enforcement in `dd_campaign.py`**:
-The Evaluator CANNOT log a passing non-baseline evaluation unless it explicitly supplies `--func-verified` (and `--ui-verified` when `has_ui=true`). Omitting these flags returns exit code `2`.
+The Evaluator CANNOT log a passing non-baseline evaluation unless it explicitly supplies `--func-verified`, `--quality-verified` (when lossless quality is enforced, the default), AND `--ui-verified` (when `has_ui=true`). Omitting any required flag returns exit code `2`.
 
 ---
 
