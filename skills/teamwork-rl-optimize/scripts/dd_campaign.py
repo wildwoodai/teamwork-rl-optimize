@@ -1971,13 +1971,37 @@ def cmd_record_discovery(args: argparse.Namespace) -> int:
             print(json.dumps({"valid": False, "errors": opt_errors}, indent=2), file=sys.stderr)
             return 2
 
+    assembly_addon_out: Optional[Dict[str, Any]] = None
+    if args.assembly_addon:
+        raw_asm = json.loads(args.assembly_addon)
+        asm_hours = float(raw_asm.get("extra_hours", 2.5))
+        asm_fleet = int(raw_asm.get("fleet_size", 2))
+        asm_est = estimate_neon_budget(asm_hours, fleet_size=asm_fleet, cache_hit_rate=args.cache_hit_rate)
+        assembly_addon_out = {
+            "enabled_by_default": False,
+            "user_explicit_opt_in_required": True,
+            "platform": args.platform,
+            "backend": str(raw_asm.get("backend", "Lean 4 Arm64 Kernel-Checked Equivalence (build-time .s)")),
+            "summary": str(raw_asm.get("summary", "Rewrite eligible pure-CPU hot loops in verified assembly (100% mathematically lossless).")),
+            "eligible_functions": raw_asm.get("eligible_functions", []),
+            "extra_hours": round(asm_hours, 2),
+            "fleet_size": asm_fleet,
+            "budget_estimate": asm_est,
+            "token_notice": (
+                "OPTIONAL EXTRA TOKENS: Assembly-level formal verification requires additional weekly tokens "
+                "(estimates only — could take far fewer or far more). Only enabled if you explicitly opt in."
+            ),
+        }
+
     all_est = estimate_neon_budget(total_hours, fleet_size=fleet_size, cache_hit_rate=args.cache_hit_rate)
     catalog = {
         "captured_at": utc_now(),
+        "platform": args.platform,
         "required_model": REQUIRED_MODEL,
         "fleet_size": fleet_size,
         "items": enriched,
         "options": enriched_options,
+        "assembly_addon": assembly_addon_out,
         "optimize_everything_estimate": all_est,
         "notes": args.notes or "",
     }
@@ -2020,9 +2044,11 @@ def cmd_init(args: argparse.Namespace) -> int:
     contract = {
         "created_at": utc_now(),
         "project_name": args.project_name,
+        "platform": args.platform,
         "repo_root": str(Path(args.repo_root).resolve()),
         "required_model": REQUIRED_MODEL,
         "model_policy": "gemini-4-neon-only-inherit",
+        "assembly_addon_enabled": bool(args.enable_assembly_addon),
         "metric_name": args.metric_name,
         "direction": args.direction,
         "scale_mode": args.scale_mode,
@@ -2651,8 +2677,10 @@ def build_parser() -> argparse.ArgumentParser:
     # record-discovery (Phase 00 application optimization catalog + tiered cost options)
     sp = sub.add_parser("record-discovery", help="Validate & save Phase 00 benchmarkable optimization menu + tiered Option A/B/C Ultra 5x/20x cost estimates")
     sp.add_argument("--campaign-dir", required=True)
+    sp.add_argument("--platform", choices=["core", "macos", "windows", "ios", "web"], default="core")
     sp.add_argument("--items", required=True, help="JSON array of benchmarkable optimization opportunities")
     sp.add_argument("--options", default="", help='Optional JSON array of tiered scope/cost options: [{"id","label","scope_summary","includes_items","extends_option","estimated_hours","fleet_size"}]')
+    sp.add_argument("--assembly-addon", default="", help='Optional JSON object for opt-in macOS/Windows assembly tier: {"eligible_functions":[...],"extra_hours":2.5,"fleet_size":2,"backend":"...","summary":"..."}')
     sp.add_argument("--fleet-size", type=int, default=4)
     sp.add_argument("--cache-hit-rate", type=float, default=0.85)
     sp.add_argument("--notes", default="")
@@ -2671,7 +2699,10 @@ def build_parser() -> argparse.ArgumentParser:
     sp = sub.add_parser("init", help="Initialize a frozen DuoDiscover optimization campaign directory (Gemini 4 Neon only)")
     sp.add_argument("--campaign-dir", required=True, help="Path to .duodiscover campaign directory")
     sp.add_argument("--project-name", required=True)
+    sp.add_argument("--platform", choices=["core", "macos", "windows", "ios", "web"], default="core")
     sp.add_argument("--repo-root", required=True)
+    sp.add_argument("--enable-assembly-addon", action="store_true",
+                    help="ONLY set if user explicitly opted in to spend extra tokens on macOS/Windows assembly-level verification")
     sp.add_argument("--metric-name", required=True)
     sp.add_argument("--direction", choices=["maximize", "minimize"], default="maximize")
     sp.add_argument("--scale-mode", choices=["ratio", "additive"], default="ratio",

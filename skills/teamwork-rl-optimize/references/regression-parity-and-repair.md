@@ -61,10 +61,10 @@ Unless the user **explicitly approved** a controlled quality trade-off during Ph
 ### Step 0.4 — Freeze `baseline_manifest.json`
 Capture the baseline snapshot hash and record the verified manifest:
 ```bash
-python3 ~/.gemini/config/skills/teamwork-rl-optimize/scripts/dd_campaign.py snapshot \
+python3 ~/.gemini/config/plugins/teamwork-rl-optimize/skills/teamwork-rl-optimize/scripts/dd_campaign.py snapshot \
   --campaign-dir .duodiscover --worktree . --label baseline
 
-python3 ~/.gemini/config/skills/teamwork-rl-optimize/scripts/dd_campaign.py record-baseline \
+python3 ~/.gemini/config/plugins/teamwork-rl-optimize/skills/teamwork-rl-optimize/scripts/dd_campaign.py record-baseline \
   --campaign-dir .duodiscover \
   --baseline-snapshot-hash <BASE_HASH> \
   --surrounding-features '[{"id":"feat_1","name":"...","check_cmd":"...","expected_behavior":"...","verified_on_baseline":true}]' \

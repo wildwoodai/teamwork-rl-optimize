@@ -453,15 +453,34 @@ class TestEndToEndCLIAndRepairLoop(unittest.TestCase):
                 self.assertAlmostEqual(d_min["absolute_delta"], -320.0, places=3)
                 self.assertAlmostEqual(d_min["pct_improvement"], 38.1, places=1)
 
-                # 3. POST /api/estimate computes live Ultra 5x & 20x %
+                # 3. POST /api/estimate computes live Ultra 5x & 20x % (with & without opt-in assembly add-on)
                 req = urllib.request.Request(
                     base + "/api/estimate",
-                    data=json.dumps({"projects": [{"id": "video_fps", "hours": 3.0, "fleet_size": 4}]}).encode(),
+                    data=json.dumps({
+                        "projects": [{"id": "video_fps", "hours": 3.0, "fleet_size": 4}],
+                        "assembly_addon": {"enabled": False},
+                    }).encode(),
                     headers={"Content-Type": "application/json"},
                     method="POST",
                 )
                 est = json.loads(urllib.request.urlopen(req).read().decode("utf-8"))
                 self.assertGreater(est["ultra_5x_weekly_pct"]["nominal"], est["ultra_20x_weekly_pct"]["nominal"])
+
+                req_asm = urllib.request.Request(
+                    base + "/api/estimate",
+                    data=json.dumps({
+                        "projects": [{"id": "video_fps", "hours": 3.0, "fleet_size": 4}],
+                        "assembly_addon": {"enabled": True, "hours": 2.5, "fleet_size": 2},
+                    }).encode(),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                est_asm = json.loads(urllib.request.urlopen(req_asm).read().decode("utf-8"))
+                self.assertGreater(est_asm["total_wall_hours"], est["total_wall_hours"])
+                self.assertGreater(est_asm["ultra_20x_weekly_pct"]["nominal"], est["ultra_20x_weekly_pct"]["nominal"])
+                self.assertEqual(state["platform"], "macos")
+                self.assertIsNotNone(state["discovery"]["assembly_addon"])
+                self.assertFalse(state["discovery"]["assembly_addon"]["enabled_by_default"])
 
                 # 4. POST /api/selection persists .duodiscover/user_selection.json
                 req2 = urllib.request.Request(

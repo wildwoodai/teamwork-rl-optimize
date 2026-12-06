@@ -60,7 +60,22 @@ following published research and engineering work, whom we gratefully credit:
      post-setup user steering to `MEMORY.md` while keeping the frozen contract
      immutable.
 
-4. Foundational Reinforcement Learning, Multi-Fidelity Optimization &
+4. Tacit Research, Google DeepMind / LNSym, Lean FRO & Alive2 (Opt-In Desktop
+   Assembly Verification in `teamwork-rl-optimize-macos` & `windows`)
+   - Tacit Research: "Optimizing beyond the compiler with kernel-checked
+     equivalence proofs" (December 4, 2026) —
+     https://tacitresearch.com/blog/proved-faster-machine-code/
+     Inspired the opt-in Arm64 assembly rewriting + Lean 4 observational
+     equivalence theorem (∀s. s ⇓_O t1 ⇒ ∃t2. s ⇓_R t2 ∧ t1 ≈ t2), simulation
+     with loop invariants vs. leaf pre/postconditions, PAC/BTI/below-SP/
+     constant-time checks, build-time .s linking for signed desktop binaries,
+     and Footnote 9's paired 11-run alternating A/B vs A/A control spread test.
+   - Google DeepMind & AWS Automated Reasoning: Lean 4 Arm64 ISA semantics
+     (Signal verification / LNSym / s2n-bignum).
+   - Lean 4 Community (Lean FRO) & Alive2 (Nuno Lopes et al.) for LLVM-IR
+     translation validation on x86-64 Windows fallback.
+
+5. Foundational Reinforcement Learning, Multi-Fidelity Optimization &
    Statistical Literature (as cited in arXiv:2610.17184)
    - Reward Model Overoptimization & Goodhart's Law in RL:
      * L. Gao, J. Schulman, and J. Hilton, "Scaling Laws for Reward Model

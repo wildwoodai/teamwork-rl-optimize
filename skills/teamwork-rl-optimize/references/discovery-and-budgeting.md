@@ -48,7 +48,7 @@ Always present **both**:
 
 Validate and compute exact estimates automatically using `dd_campaign.py record-discovery`:
 ```bash
-python3 ~/.gemini/config/skills/teamwork-rl-optimize/scripts/dd_campaign.py record-discovery \
+python3 ~/.gemini/config/plugins/teamwork-rl-optimize/skills/teamwork-rl-optimize/scripts/dd_campaign.py record-discovery \
   --campaign-dir .duodiscover \
   --fleet-size 4 \
   --items '<JSON_ARRAY_OF_BENCHMARKABLE_ITEMS>' \
@@ -63,7 +63,7 @@ python3 ~/.gemini/config/skills/teamwork-rl-optimize/scripts/dd_campaign.py reco
 Use `dd_campaign.py estimate-budget` to compute transparent, calibrated estimates before asking the user for approval:
 
 ```bash
-python3 ~/.gemini/config/skills/teamwork-rl-optimize/scripts/dd_campaign.py estimate-budget \
+python3 ~/.gemini/config/plugins/teamwork-rl-optimize/skills/teamwork-rl-optimize/scripts/dd_campaign.py estimate-budget \
   --hours 4.0 --fleet-size 4 --num-targets 1
 ```
 
@@ -98,7 +98,7 @@ To avoid dumping giant walls of text into chat, launch the built-in Flowbite + T
 
 ```bash
 # Run as a background daemon (IsDaemon: true); prints {"url": "http://127.0.0.1:<PORT>", ...}
-python3 ~/.gemini/config/skills/teamwork-rl-optimize/scripts/pm_server.py \
+python3 ~/.gemini/config/plugins/teamwork-rl-optimize/skills/teamwork-rl-optimize/scripts/pm_server.py \
   --campaign-dir .duodiscover --port 0
 ```
 

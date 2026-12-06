@@ -276,6 +276,7 @@ def build_dashboard_state(campaign_dir: Path) -> Dict[str, Any]:
     return {
         "updated_at": dd.utc_now(),
         "campaign_dir": str(campaign_dir),
+        "platform": (contract or {}).get("platform") or discovery.get("platform", "core"),
         "required_model": dd.REQUIRED_MODEL,
         "discovery": discovery,
         "selection": selection,
@@ -369,6 +370,14 @@ def make_handler(campaign_dir: Path):
                     per_project[p["id"]] = est
                     total_api_usd += est["estimated_api_equivalent_usd"]
                     total_hours += hrs
+                asm_est = None
+                asm = body.get("assembly_addon") or {}
+                if asm.get("enabled"):
+                    ahrs = max(0.5, float(asm.get("hours", 2.5)))
+                    afleet = max(1, int(asm.get("fleet_size", 2)))
+                    asm_est = dd.estimate_neon_budget(ahrs, fleet_size=afleet, cache_hit_rate=cache_hit)
+                    total_api_usd += asm_est["estimated_api_equivalent_usd"]
+                    total_hours += ahrs
                 u5_nom = round(100.0 * total_api_usd / dd.ULTRA_5X_WEEKLY_API_EQ_NOMINAL, 1)
                 u5_lo = round(100.0 * total_api_usd / dd.ULTRA_5X_WEEKLY_API_EQ_HIGH, 1)
                 u5_hi = round(100.0 * total_api_usd / dd.ULTRA_5X_WEEKLY_API_EQ_LOW, 1)
@@ -382,6 +391,7 @@ def make_handler(campaign_dir: Path):
                     "ultra_5x_weekly_pct": {"nominal": u5_nom, "range_low": u5_lo, "range_high": u5_hi},
                     "ultra_20x_weekly_pct": {"nominal": u20_nom, "range_low": u20_lo, "range_high": u20_hi},
                     "per_project": per_project,
+                    "assembly_addon_estimate": asm_est,
                 })
                 return
 
@@ -392,6 +402,7 @@ def make_handler(campaign_dir: Path):
                     "preset_id": body.get("preset_id", "custom"),
                     "optimize_everything": bool(body.get("optimize_everything", False)),
                     "selected_projects": body.get("selected_projects", []),
+                    "assembly_addon": body.get("assembly_addon", {"enabled": False}),
                     "caps": body.get("caps", {}),
                     "totals": body.get("totals", {}),
                     "notes": body.get("notes", ""),
@@ -528,9 +539,19 @@ def _seed_demo_campaign_inner(cdir: Path) -> None:
         },
     ]
 
-    dd.main(["record-discovery", "--campaign-dir", str(cdir), "--items", json.dumps(items), "--options", json.dumps(options)])
+    asm_addon = {
+        "eligible_functions": ["_yuv420p10_to_bgra10_arm64", "_mp4_crc32_checksum_loop"],
+        "extra_hours": 2.5,
+        "fleet_size": 2,
+        "backend": "Lean 4 Arm64 Kernel-Checked Observational Equivalence + macOS Build-Time .s Linking",
+        "summary": "Rewrite 2 profiled pure-CPU Arm64 loops beyond clang -O3 with kernel-proved bit-exact equivalence (100% lossless, preserves codesign/PAC/BTI).",
+    }
+    dd.main(["record-discovery", "--campaign-dir", str(cdir), "--platform", "macos",
+             "--items", json.dumps(items), "--options", json.dumps(options),
+             "--assembly-addon", json.dumps(asm_addon)])
     dd.main([
         "init", "--campaign-dir", str(cdir), "--project-name", "Framecraft (Demo)",
+        "--platform", "macos",
         "--repo-root", str(repo), "--metric-name", "sustained_playback_fps",
         "--true-eval-cmd", "bench/fps.sh", "--correctness-cmd", "swift test",
         "--surrounding-check-cmd", "tests/features.sh", "--ui-check-cmd", "tests/ui_parity.sh",

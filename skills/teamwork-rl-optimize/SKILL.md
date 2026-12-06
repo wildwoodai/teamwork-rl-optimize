@@ -1,16 +1,16 @@
 ---
 name: teamwork-rl-optimize
 description: >-
-  Configures and runs /teamwork multi-agent autonomous codebase, resource, and
-  provider-cost optimization on Gemini 4 Neon exclusively using RL-grounded
-  DuoDiscover search (arXiv:2610.17184), autoresearch strategy escalation, and
-  strict zero-regression surrounding-functionality, UI, and lossless
-  output-quality parity. Audits the app upfront to present only benchmarkable
-  optimization targets and tiered Option A/B/C scope-vs-cost packages (wall
-  hours + Gemini Ultra 5x/20x weekly quota % + optional hard cap). Don't use
-  for quick single-file scalar tweaks with second-scale evals (use
-  autoresearch), non-optimization feature builds (use /teamwork directly), or
-  authoring MuJoCo RL envs from scratch (use mujoco-playground-rl).
+  Configures and runs /teamwork multi-agent autonomous optimization on Gemini 4
+  Neon exclusively for backend services, servers, libraries, CLI tools, GPU/TPU
+  kernels, and RL pipelines (and routes macOS, Windows, iOS, and Web apps to
+  their specialized sibling skills). Combines DuoDiscover (arXiv:2610.17184),
+  autoresearch L1-L4 escalation, a Flowbite + Tailwind Visual Project Manager
+  with Phase 0.5 Modest vs. Ambitious goals and Ultra 5x/20x cost estimates,
+  and strict lossless output-quality & zero-regression parity. Don't use for
+  quick single-file scalar tweaks with second-scale evals (use autoresearch),
+  non-optimization feature builds (use /teamwork directly), or authoring MuJoCo
+  RL envs from scratch (use mujoco-playground-rl).
 ---
 
 # Teamwork RL Optimization (`teamwork-rl-optimize`)
@@ -27,20 +27,24 @@ Configures `/teamwork` (or a self-hosted multi-agent fleet) on **Gemini 4 Neon e
 ## 1. Decision Tree & Execution Modes
 
 ```text
-Is this a quantitative optimization task (codebase speed/FPS/startup/memory, internal compute,
-or paid external provider cost) with real benchmarkable metrics?
-├── NO (quick <10s single-file scalar tweak, minimal blast radius) → Use `autoresearch`.
-├── NO (feature building / refactor / migration, not metric optimization) → Use `/teamwork` directly.
-└── YES → Run `teamwork-rl-optimize` (Gemini 4 Neon ONLY):
-    ├── Phase 00: Study app → Present ONLY benchmarkable items + Tiered Option A/B/C costs
-    │             (wall hours + Ultra 5× & 20× weekly %) + Lossless Quality & Cap selection.
+What kind of project are you optimizing?
+├── macOS desktop app (AppKit/SwiftUI/Metal/VideoToolbox/C++/Rust/Electron/Tauri)
+│     → Route to `teamwork-rl-optimize-macos` (includes opt-in Lean 4 Arm64 assembly tier!).
+├── Windows desktop app (WinUI 3/WPF/Win32/DX12/C++/Rust/Electron/Tauri)
+│     → Route to `teamwork-rl-optimize-windows` (includes opt-in ARM64 Lean 4 / x86-64 Alive2 tier!).
+├── iOS / iPadOS app (SwiftUI/UIKit/Metal/AVFoundation/CoreML)
+│     → Route to `teamwork-rl-optimize-ios`.
+├── Web app / SPA / PWA / Full-Stack (React/Next.js/Vue/Svelte/Workers)
+│     → Route to `teamwork-rl-optimize-web`.
+├── Quick <10s single-file scalar tweak (minimal blast radius) → Use `autoresearch`.
+├── Feature building / refactor / migration (not metric optimization) → Use `/teamwork` directly.
+└── Backend service, server, library, CLI, GPU/TPU kernel, database, or RL pipeline:
+    ├── Phase 00: Study app → Launch Flowbite + Tailwind Visual Project Manager with ONLY
+    │             benchmarkable items + Option A/B/C Ultra 5×/20× costs + Hard Caps.
     ├── Mode A — Native `/teamwork` Launcher (DEFAULT):
-    │     After Phase 00 & Phase 0 baseline capture, dispatch the frozen DuoDiscover +
-    │     Zero-Regression brief to `invoke_subagent(TypeName="teamwork", Model="inherit")`.
+    │     After Phase 0 & Phase 0.5 goals, dispatch brief to `invoke_subagent(TypeName="teamwork", Model="inherit")`.
     └── Mode B — Self-Hosted DuoDiscover Fleet (FALLBACK / DIRECT CONTROL):
-          Act as Sentinel + Orchestrator and spawn specialized subagents (`dd-worker`,
-          `dd-evaluator`, `dd-repair-worker`, `dd-combiner`, `dd-critic`, `dd-analyst`,
-          `dd-victory-auditor`) with `Model: "inherit"`.
+          Act as Sentinel + Orchestrator and spawn specialized subagents with `Model: "inherit"`.
 ```
 
 ### Non-Negotiable Machine Guardrails
@@ -66,7 +70,7 @@ See [references/duodiscover-rl-architecture.md](./references/duodiscover-rl-arch
 
 Run the campaign CLI as a black box — inspect flags with `--help` before invoking:
 ```bash
-python3 ~/.gemini/config/skills/teamwork-rl-optimize/scripts/dd_campaign.py --help
+python3 ~/.gemini/config/plugins/teamwork-rl-optimize/skills/teamwork-rl-optimize/scripts/dd_campaign.py --help
 ```
 
 ### Phase 00 — Application Discovery Menu, Tiered Cost Options & User Caps *(MANDATORY FIRST STEP)*
@@ -81,7 +85,7 @@ Read [references/discovery-and-budgeting.md](./references/discovery-and-budgetin
    - Validate & calculate exact Gemini 4 Neon estimates with `dd_campaign.py record-discovery --campaign-dir .duodiscover --items '<JSON>' --options '<JSON>'`.
    - **Immediately launch the Visual Project Manager** in the background (`IsDaemon: true`, `WaitMsBeforeAsync: 2000`):
      ```bash
-     python3 ~/.gemini/config/skills/teamwork-rl-optimize/scripts/pm_server.py \
+     python3 ~/.gemini/config/plugins/teamwork-rl-optimize/skills/teamwork-rl-optimize/scripts/pm_server.py \
        --campaign-dir .duodiscover --port 0
      ```
    - Open the printed `http://127.0.0.1:<PORT>` URL directly inside Antigravity's built-in browser via the **`browser` subagent** (`Model: "inherit"`), giving the user a visual Project Manager instead of a wall of chat text!
@@ -154,3 +158,4 @@ When a **lossless** candidate beats verified best by $> 2\hat{\sigma}$ and passe
 - **Role Contracts & `/teamwork` Brief (Gemini 4 Neon Only)**: [references/roles-and-prompts.md](./references/roles-and-prompts.md).
 - **RL Workloads & Stochastic Objectives**: [references/rl-workloads-playbook.md](./references/rl-workloads-playbook.md).
 - **Clean-Room & Anti-Gaming Spec**: [references/cleanroom-antigaming-spec.md](./references/cleanroom-antigaming-spec.md).
+- **Opt-In Desktop Lean 4 Assembly Verification (used by macOS & Windows sibling skills)**: [references/lean-arm64-equivalence.md](./references/lean-arm64-equivalence.md) & [references/macos-desktop-integration.md](./references/macos-desktop-integration.md).

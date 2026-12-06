@@ -16,7 +16,7 @@ When launching via Antigravity's native `/teamwork` (`invoke_subagent(TypeName="
 
 ## 1. Optimization Contract (FROZEN — Specify What, Not How)
 - **Project / Repo**: `<REPO_ROOT>`
-- **Campaign State Dir**: `<CAMPAIGN_DIR>` (managed via `python3 ~/.gemini/config/skills/teamwork-rl-optimize/scripts/dd_campaign.py`)
+- **Campaign State Dir**: `<CAMPAIGN_DIR>` (managed via `python3 ~/.gemini/config/plugins/teamwork-rl-optimize/skills/teamwork-rl-optimize/scripts/dd_campaign.py`)
 - **Primary Quantitative Objective**: `<METRIC_NAME>` (`<maximize|minimize>`, scale mode `<ratio|additive>`)
   - Multi-objective components (if applicable): `<JSON_OR_NONE>` (aggregated via geometric mean)
 - **Canonical True Evaluation Command**: `<TRUE_EVAL_CMD>` (approx. runtime `<C_F>`)
