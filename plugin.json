@@ -2,8 +2,8 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "teamwork-rl-optimize",
   "displayName": "Teamwork RL Optimization Suite",
-  "version": "2.1.1",
-  "description": "RL-grounded autonomous optimization for Antigravity /teamwork (Gemini 4 Neon only) across Backend/Kernels, macOS, Windows, iOS, and Web apps — featuring a 3-stage benchmark-first Flowbite + Tailwind Visual Project Manager (Pick Scope -> Live Running Baselines Progress & Per-Project ROI -> Confirm Budget & Launch RL) with actionable Jump-to-Checkbox blocker alerts, DuoDiscover (arXiv:2610.17184), lossless quality & zero-regression UI parity, and opt-in Lean 4 / Alive2 desktop assembly optimization.",
+  "version": "2.2.0",
+  "description": "RL-grounded autonomous optimization for Antigravity /teamwork (Gemini 4 Neon only) across Backend/Kernels, macOS, Windows, iOS, and Web apps — featuring a 5-screen Flowbite + Tailwind Visual Project Manager (1. Pick Options -> 2. Baselines, ROI Comparison Table with Cumulative Gains & Goal -> 3. Optional Budget & Neon Workers -> 4. Live Benchmarks & Swarm -> 5. Confirmed Wins & Docs), plain-English Lean 4 / Alive2 assembly guide, actionable Jump-to-Checkbox blocker alerts, DuoDiscover (arXiv:2610.17184), and strict lossless quality & zero-regression parity.",
   "suggestedPrompts": [
     "Audit this app and open the visual Project Manager with benchmarkable optimization options and Ultra 5x/20x cost estimates",
     "Run /teamwork-rl-optimize-macos on our desktop app with lossless visual quality and optional Lean 4 Arm64 assembly pass",

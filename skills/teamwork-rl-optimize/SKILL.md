@@ -39,13 +39,15 @@ What kind of project are you optimizing?
 ├── Quick <10s single-file scalar tweak (minimal blast radius) → Use `autoresearch`.
 ├── Feature building / refactor / migration (not metric optimization) → Use `/teamwork` directly.
 └── Backend service, server, library, CLI, GPU/TPU kernel, database, or RL pipeline:
-    ├── Stage 1 (Phase 00): Study app → Launch Flowbite + Tailwind Visual Project Manager
-    │     with ONLY benchmarkable items → User checks which options to benchmark (NO budget
-    │     committed yet!) → Clicks "Run Baselines & Forecast ROI".
-    ├── Stage 2 (Phase 0 & 0.5): Run untouched baselines ONLY on selected options (≥4× for
-    │     fast evals) → Publish per-project ROI forecasts + Modest vs. Ambitious goals.
-    ├── Stage 3 (Phase 0.75): User reviews measured baselines & expected ROI, adjusts
-    │     time/worker/cap sliders, selects goal, and clicks "Confirm Budget & Launch RL".
+    ├── Screen 1 (Phase 00): Study app → Launch 5-Screen Flowbite + Tailwind Visual Project
+    │     Manager with ONLY benchmarkable items → User checks which options to benchmark
+    │     (NO budget committed yet!) → Clicks "Run Baselines & Forecast ROI".
+    ├── Stage 2 (Phase 0 & 0.5): Stream live "Running Untouched Baselines…" progress ONLY on
+    │     selected options (≥4× for fast evals) → Populate Screen 2 ROI Comparison Table
+    │     (with cumulative Modest/Ambitious footer) + Modest vs. Ambitious Goals.
+    ├── Screen 2 & Optional Screen 3 (Phase 0.75): User reviews measured table & cumulative
+    │     gains on Screen 2, picks Modest or Ambitious (auto-sets recommended hours & Neon
+    │     workers!), optionally fine-tunes on Screen 3, and clicks "Confirm Budget & Launch RL".
     ├── Mode A — Native `/teamwork` Launcher (WHEN REGISTERED):
     │     If `TypeName="teamwork"` is available in the host, dispatch brief with `Model="inherit"`.
     └── Mode B — Self-Hosted DuoDiscover Fleet (AUTO-FALLBACK / DIRECT CONTROL):
@@ -113,14 +115,15 @@ Read [references/regression-parity-and-repair.md](./references/regression-parity
    - Analyze each selected project's measured baseline, profiler breakdown, and Amdahl/roofline ceiling. Explicitly mark already-saturated or dim-return targets as **`low` / `skip`** so the user never wastes weekly quota chasing 1% noise!
    - Publish both **per-project ROI cards** (`--project-forecasts '<JSON>'`) and overall **Modest Goal** (L1–L2 high-confidence wins) vs. **Ambitious Goal** (L3–L4 stretch target) with exact native-unit deltas, `%` improvements, and rough Ultra 5×/20× token `%` estimates (explicitly noting actual usage could take far fewer or far more tokens) via `dd_campaign.py set-goals --campaign-dir "$CAMPAIGN_DIR" --project-forecasts '<JSON>' ...`.
 
-### Phase 0.75 (Stage 3) — Review ROI, Confirm Time Budget & Launch RL Optimization
-1. Once `goals.json` is written, the Visual Project Manager automatically advances to **Step 3 — Confirm Budget & Launch RL** and unlocks:
-   - **Measured Baselines & Expected ROI Cards** for every selected option (showing what you can reasonably expect to get for your spend, plus clear Skip badges on low-ROI items),
-   - **Modest vs. Ambitious Goal Selector** (plus Custom target),
-   - Per-project **Time Budget (`0.25h` steps)** & **Gemini 4 Neon Worker** sliders, live single-line **Gemini Ultra 5× & 20× weekly %** meters, `🔒 Lossless Only` policy toggle, optional **Assembly Add-On** (macOS/Windows only, OFF by default), and optional **Hard Caps**.
-2. The user reviews the real measured ROI, unchecks any low-ROI items, tunes their budget/workers/caps, picks their goal, and clicks **`Confirm Budget & Launch RL Optimization`** (writing `user_selection.json`). If any prerequisite checkbox or goal is missing, the amber Blocker Alert Bar alerts them and jumps straight to the missing control.
-3. **Only AFTER Stage 3 confirmation**, run `dd_campaign.py init` (freezing `contract.json` with confirmed scope, caps, and lossless policy), `snapshot`, `record-baseline`, and `record-eval --target-id baseline` for the measured baseline runs, then start the RL search fleet!
-   - Keep the Project Manager live throughout Phases 1–4 — it auto-updates benchmarks every 2.5s and displays a short documentation card (`dd_campaign.py document-win`) explaining *what changed and why it worked* for every confirmed lossless optimization.
+### Phase 0.75 (Screen 2 & Optional Screen 3) — Review ROI Table, Confirm Goal & Launch RL Optimization
+1. Once `goals.json` is written, the 5-Screen Visual Project Manager automatically switches to **Screen 2 — Baselines, ROI & Goal**, displaying:
+   - **Measured Baselines & Expected Lossless ROI Comparison Table** (`Use` checkbox, `Optimization Target`, `Current Benchmark`, `Modest Expectation`, `Ambitious Expectation`, `ROI Verdict` + **`✓ Keep Recommended Only`** button + dynamic **Cumulative Expected Gains** summary footer across checked rows),
+   - **Recommended Modest vs. Ambitious Goal Selector** (plus Custom target) — clicking Modest or Ambitious automatically applies recommended per-project hours & Neon workers so the user can launch immediately without touching sliders,
+   - **Plain-English Assembly-Level Optimization Explainer** (macOS & Windows only — OFF by default, explaining what it does, why formal proofs can't break the app, and when to leave it OFF vs. turn it ON).
+2. **Screen 3 — Budget & Workers *(Optional)*:** Users never have to visit Screen 3 unless they want to fine-tune individual `0.25h` Time Budgets, `1–8` Neon Worker counts, Hard Spend Caps, or quality overrides (with one-click Modest/Ambitious preset resets).
+3. The user reviews the table, unchecks any low-ROI rows, picks Modest or Ambitious, and clicks **`Confirm Budget & Launch RL Optimization`** (writing `user_selection.json`). If any prerequisite checkbox or goal is missing, the amber Blocker Alert Bar names it and jumps directly across screens to the exact missing control.
+4. **Only AFTER confirmation**, run `dd_campaign.py init` (freezing `contract.json` with confirmed scope, caps, and lossless policy), `snapshot`, `record-baseline`, and `record-eval --target-id baseline` for the measured baseline runs, then start the RL search fleet!
+   - Keep the Project Manager live throughout Phases 1–4 — Screen 4 auto-updates benchmarks every 2.5s and Screen 5 displays a short documentation card (`dd_campaign.py document-win`) explaining *what changed and why it worked* for every confirmed lossless optimization.
 
 ### Phase 1–2 — Launch Fleet, Two-Loop Search & Bandit Orchestration
 Read [references/roles-and-prompts.md](./references/roles-and-prompts.md).

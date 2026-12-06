@@ -55,11 +55,10 @@ All scripts & playbooks live in the sibling core directory (`CORE=~/.gemini/conf
    - **iOS UI & Visual Parity ($I_{\text{UI}}$):** XCUITest flows on iOS Simulator (`simctl`) capturing baseline screenshots across iPhone + iPad orientations, Light/Dark Mode, Dynamic Type accessibility sizes, multi-touch/scroll/modal/sheet interactions, and zero `@MainActor` runtime warnings/crashes.
    - **Lossless Output Quality ($I_{\text{qual}}$):** Bit-exact rendered frames/exports, lossless image/audio fidelity, Display P3/HDR integrity.
    - **Statistical Repeat Count:** Run **≥ 4 baseline repeats** for `< 30s` evals (or ≥ 2 for slow Simulator suites) so `df ≥ 3` avoids `15.95×` noise-floor blowup.
-2. **Publish Per-Project Measured ROI Forecasts & Modest vs. Ambitious Goals (Step 2):**
-   - Run `dd_campaign.py set-goals --project-forecasts '<JSON>' ...` publishing per-project expected ROI cards (flagging low-ROI items to skip) plus calibrated **Modest Goal** and **Ambitious Goal** (exact native units e.g. `-420 ms` launch time or `-8.5 ms/s` hitch rate AND `%` improvement + rough Ultra 5×/20× weekly token `%` estimates, noting actual usage could take far fewer or far more tokens).
-3. **Confirm Budget & Launch RL Optimization (Step 3 — ONLY After Reviewing Baselines & ROI):**
-   - Only now does the Project Manager unlock per-project Time Budget (`0.25h` steps) & Neon Worker sliders, live Ultra 5×/20× quota meters, **`🔒 Lossless Only`**, Hard Caps, and Modest/Ambitious goal cards.
-   - User reviews measured ROI, tunes budget/workers, selects their goal, and clicks **`Confirm Budget & Launch RL Optimization`** (with actionable amber Blocker Alerts + Jump-to-Checkbox if anything is missing). Only then freeze `contract.json` via `dd_campaign.py init` and launch RL search (falling back to Mode B Self-Hosted Fleet if `TypeName="teamwork"` is not registered).
+2. **Publish Per-Project Measured ROI Comparison Table & Modest vs. Ambitious Goals (Screen 2):**
+   - Run `dd_campaign.py set-goals --project-forecasts '<JSON>' ...` populating **Screen 2 (`2. Baselines, ROI & Goal`)** with a side-by-side **Measured Baselines & Expected Lossless ROI Table** (with cumulative Modest/Ambitious summary footer and Skip badges on low-ROI items) plus calibrated **Modest Goal** / **Ambitious Goal** cards that auto-set recommended hours & Neon workers.
+3. **Confirm Budget & Launch RL Optimization (Screen 2 + Optional Screen 3 — ONLY After Reviewing Baselines & ROI):**
+   - On Screen 2, the user reviews the ROI table, picks Modest or Ambitious, and can immediately click **`Confirm Budget & Launch RL Optimization`** — or optionally open **Screen 3 (`3. Budget & Workers`)** to fine-tune individual `0.25h` budgets, `1–8` Neon workers, or Hard Caps. Only after confirmation freeze `contract.json` via `dd_campaign.py init` and launch RL search (falling back to Mode B Self-Hosted Fleet if `TypeName="teamwork"` is not registered).
 
 ---
 

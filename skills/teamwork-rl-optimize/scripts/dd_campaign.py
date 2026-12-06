@@ -1054,6 +1054,7 @@ def select_best_lcb(
     """
     noise = estimate_noise_floor(ledger, scale_mode=scale_mode, confidence=confidence)
     by_snap: Dict[str, List[float]] = defaultdict(list)
+    by_snap_raw: Dict[str, List[float]] = defaultdict(list)
     failed_snaps: set[str] = set()
     regression_snaps: set[str] = set()
     quality_disqualified_snaps: set[str] = set()
@@ -1071,6 +1072,8 @@ def select_best_lcb(
                 regression_snaps.add(snap)
             continue
         by_snap[snap].append(float(e["true_score"]))
+        if e.get("raw_score") is not None:
+            by_snap_raw[snap].append(float(e["raw_score"]))
         snap_meta[snap] = {
             "target_id": e.get("target_id"),
             "actor": e.get("actor"),
@@ -1117,10 +1120,12 @@ def select_best_lcb(
             t_crit = student_t_quantile(confidence, df)
             lcb = mean_v - t_crit * (s_v / math.sqrt(k))
 
+        raws = by_snap_raw.get(snap, [])
         candidates.append({
             "snapshot_hash": snap,
             "n_evals": k,
             "median_score": round(med, 6),
+            "median_raw_score": round(statistics.median(raws), 6) if raws else None,
             "mean_score": round(sum(scores) / k, 6),
             "lcb_score": round(lcb, 6),
             "t_crit": round(t_crit, 4),
@@ -1532,7 +1537,7 @@ def compute_bandit_allocation(
         if _entry_is_fully_valid(e, require_ui=has_ui, require_lossless_quality=require_lossless)
         and e.get("raw_score") is not None
     ]
-    direction = contract.get("direction", "maximize")
+    direction = (goals or {}).get("direction") or contract.get("direction", "maximize")
     best_raw_valid = (min(valid_raws) if direction == "minimize" else max(valid_raws)) if valid_raws else None
     goal_status = evaluate_goal_progress(goals, contract, best_raw_valid)
 
@@ -2249,12 +2254,15 @@ def cmd_register_yardstick(args: argparse.Namespace) -> int:
     paths = campaign_paths(cdir)
     yardsticks = load_json(paths["yardsticks"], default={})
     speedup_r = (args.true_eval_sec / args.yardstick_sec) if args.yardstick_sec > 0 else 1.0
+    w_t = float(args.w_t)
+    amdahl_ceiling_x = round(min(1.0 / max(1.0 - w_t, 1e-6), 10.0), 2) if 0.0 <= w_t < 1.0 else 10.0
     yardsticks[args.yardstick_id] = {
         "yardstick_id": args.yardstick_id,
         "target_id": args.target_id,
         "worker_id": args.worker_id,
         "kind": args.kind,
-        "w_t": args.w_t,
+        "w_t": w_t,
+        "amdahl_ceiling_x": amdahl_ceiling_x,
         "script_path": args.script_path or "",
         "yardstick_sec": args.yardstick_sec,
         "true_eval_sec": args.true_eval_sec,

@@ -427,10 +427,25 @@ class TestEndToEndCLIAndRepairLoop(unittest.TestCase):
             t.start()
             try:
                 base = f"http://127.0.0.1:{port}"
-                # 1. HTML loads with Flowbite + Tailwind
+                # 1. HTML loads with Flowbite + Tailwind + 5-Screen v2.2.0 architecture
                 html = urllib.request.urlopen(base + "/").read().decode("utf-8")
                 self.assertIn("flowbite", html.lower())
                 self.assertIn("tailwindcss", html.lower())
+                for elem_id in (
+                    'id="tab-projects"',
+                    'id="tab-roi"',
+                    'id="tab-tuning"',
+                    'id="tab-benchmarks"',
+                    'id="tab-wins"',
+                    'id="roi-comparison-table"',
+                    'id="roi-table-footer"',
+                    'id="btn-keep-recommended"',
+                    'id="tuning-projects-grid"',
+                    '1. What does it actually do?',
+                    '2. Why can\'t it silently break my app?',
+                    '3. Should I turn it ON or leave it OFF?',
+                ):
+                    self.assertIn(elem_id, html, f"Missing expected v2.2.0 UI element: {elem_id}")
 
                 # 2. /api/state contains seeded projects, options, goals, trajectory, and documented win
                 state = json.loads(urllib.request.urlopen(base + "/api/state").read().decode("utf-8"))
@@ -461,6 +476,7 @@ class TestEndToEndCLIAndRepairLoop(unittest.TestCase):
                 d_min = dd.compute_goal_delta(840.0, 520.0, "minimize")
                 self.assertAlmostEqual(d_min["absolute_delta"], -320.0, places=3)
                 self.assertAlmostEqual(d_min["pct_improvement"], 38.1, places=1)
+                self.assertIsNotNone(state["best_lcb"]["median_raw_score"])
 
                 # 3. POST /api/estimate computes live Ultra 5x & 20x % (with & without opt-in assembly add-on)
                 req = urllib.request.Request(

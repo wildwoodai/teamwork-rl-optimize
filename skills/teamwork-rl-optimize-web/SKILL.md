@@ -57,11 +57,10 @@ All scripts & playbooks live in the sibling core directory (`CORE=~/.gemini/conf
    - **Web UI, Responsive & A11y Parity ($I_{\text{UI}}$):** Playwright + Chrome DevTools MCP + Antigravity `browser` subagent (`Model: "inherit"`) capturing baseline screenshots at **`1440×900`** and **`390×844`**, computed layout/overflow checks, ARIA/keyboard-focus parity (pair with `a11y-debugging`), **0 new console errors**, **0 uncaught page errors**, **0 hydration mismatches**, and **0 new `>=400` network responses**.
    - **Lossless Visual & Output Quality ($I_{\text{qual}}$):** Pixel/visual diff within strict anti-aliasing tolerance, lossless image/export/canvas fidelity, unchanged LLM/API output quality on held-out evals.
    - **Statistical Repeat Count:** Run **≥ 4 baseline repeats** for `< 30s` evals (or ≥ 2 for slow Lighthouse/E2E suites) so `df ≥ 3` avoids `15.95×` noise-floor blowup.
-2. **Publish Per-Project Measured ROI Forecasts & Modest vs. Ambitious Goals (Step 2):**
-   - Run `dd_campaign.py set-goals --project-forecasts '<JSON>' ...` publishing per-project expected ROI cards (explicitly flagging low-ROI items to skip) plus calibrated **Modest Goal** and **Ambitious Goal** (exact native units e.g. `-680 ms LCP` / `-240 KB bundle` / `-$14.50 per 1k requests` AND `%` improvement + rough Ultra 5×/20× weekly token `%` estimates, noting actual usage could take far fewer or far more tokens).
-3. **Confirm Budget & Launch RL Optimization (Step 3 — ONLY After Reviewing Baselines & ROI):**
-   - Only now does the Project Manager unlock per-project Time Budget (`0.25h` steps) & Neon Worker sliders, live Ultra 5×/20× quota meters, **`🔒 Lossless Only`**, Hard Caps, and Modest/Ambitious goal cards.
-   - User reviews real measured ROI, tunes budget/workers, picks a goal, and clicks **`Confirm Budget & Launch RL Optimization`** (with actionable amber Blocker Alerts + Jump-to-Checkbox if anything is missing). Only then freeze `contract.json` via `dd_campaign.py init` and launch RL search (falling back to Mode B Self-Hosted Fleet if `TypeName="teamwork"` is not registered).
+2. **Publish Per-Project Measured ROI Comparison Table & Modest vs. Ambitious Goals (Screen 2):**
+   - Run `dd_campaign.py set-goals --project-forecasts '<JSON>' ...` populating **Screen 2 (`2. Baselines, ROI & Goal`)** with a side-by-side **Measured Baselines & Expected Lossless ROI Table** (with cumulative Modest/Ambitious summary footer and Skip badges on low-ROI items) plus calibrated **Modest Goal** / **Ambitious Goal** cards that auto-set recommended hours & Neon workers.
+3. **Confirm Budget & Launch RL Optimization (Screen 2 + Optional Screen 3 — ONLY After Reviewing Baselines & ROI):**
+   - On Screen 2, the user reviews the ROI table, picks Modest or Ambitious, and can immediately click **`Confirm Budget & Launch RL Optimization`** — or optionally open **Screen 3 (`3. Budget & Workers`)** to fine-tune individual `0.25h` budgets, `1–8` Neon workers, or Hard Caps. Only after confirmation freeze `contract.json` via `dd_campaign.py init` and launch RL search (falling back to Mode B Self-Hosted Fleet if `TypeName="teamwork"` is not registered).
 
 ---
 

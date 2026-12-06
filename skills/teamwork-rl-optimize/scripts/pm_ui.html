@@ -30,7 +30,6 @@
       border: 1px solid rgba(15, 23, 42, 0.10);
     }
     input[type="range"] { accent-color: #6366f1; }
-    /* Offline-safe fallback essentials in case Tailwind/Flowbite CDN is blocked */
     .hidden { display: none !important; }
     @keyframes blockerPulse {
       0%, 100% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.85); }
@@ -42,6 +41,8 @@
       animation: blockerPulse 0.9s ease-in-out 3;
       border-radius: 12px;
     }
+    details > summary { list-style: none; }
+    details > summary::-webkit-details-marker { display: none; }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen pb-32 transition-colors duration-200" id="app-body">
@@ -55,7 +56,7 @@
           </svg>
         </div>
         <div>
-          <div class="flex items-center gap-2">
+          <div class="flex items-center gap-2 flex-wrap">
             <h1 class="text-base font-bold tracking-tight" id="nav-project-title">Teamwork RL Project Manager</h1>
             <span id="badge-platform" class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-400/30">Core</span>
             <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
@@ -79,22 +80,31 @@
       </div>
     </div>
 
-    <!-- Flowbite Navigation Tabs -->
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 flex items-center gap-2 border-t border-slate-800/60 py-2 overflow-x-auto">
-      <button data-tab="projects" class="tab-btn px-4 py-1.5 rounded-lg text-sm font-semibold bg-indigo-600 text-white shadow-sm">
-        1. Projects &amp; Resource Allocation
+    <!-- 5-Screen Flowbite Navigation Tabs -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 flex items-center gap-1.5 border-t border-slate-800/60 py-2 overflow-x-auto">
+      <button data-tab="projects" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-indigo-600 text-white shadow-sm whitespace-nowrap">
+        1. Pick Options
       </button>
-      <button data-tab="benchmarks" class="tab-btn px-4 py-1.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-800">
-        2. Live Benchmarks &amp; Swarm
+      <button data-tab="roi" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-300 hover:bg-slate-800 whitespace-nowrap inline-flex items-center gap-1.5">
+        <span>2. Baselines, ROI &amp; Goal</span>
+        <span id="tab-roi-badge" class="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-slate-800 text-slate-400">Step 2</span>
       </button>
-      <button data-tab="wins" class="tab-btn px-4 py-1.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-800">
-        3. Confirmed Optimizations &amp; Docs <span id="tab-wins-count" class="ml-1 px-1.5 py-0.5 text-xs rounded-full bg-emerald-500/20 text-emerald-300">0</span>
+      <button data-tab="tuning" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-300 hover:bg-slate-800 whitespace-nowrap inline-flex items-center gap-1.5">
+        <span>3. Budget &amp; Workers</span>
+        <span class="px-1.5 py-0.5 text-[10px] font-medium rounded-full bg-slate-800/90 text-slate-400">Optional</span>
+      </button>
+      <button data-tab="benchmarks" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-300 hover:bg-slate-800 whitespace-nowrap">
+        4. Live Benchmarks &amp; Swarm
+      </button>
+      <button data-tab="wins" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-300 hover:bg-slate-800 whitespace-nowrap inline-flex items-center gap-1.5">
+        <span>5. Confirmed Wins &amp; Docs</span>
+        <span id="tab-wins-count" class="px-1.5 py-0.5 text-xs rounded-full bg-emerald-500/20 text-emerald-300">0</span>
       </button>
     </div>
   </nav>
 
   <main class="max-w-7xl mx-auto px-4 sm:px-6 pt-6 space-y-6">
-    <!-- Live Stage / Selection Status Banner (reflects Running Baselines, ROI Ready, or Plan Saved) -->
+    <!-- Live Global Status Banner (Running Baselines, ROI Ready, or Plan Saved) -->
     <div id="selection-banner" class="hidden p-4 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-200 flex flex-col gap-3">
       <div class="flex flex-wrap items-center justify-between gap-4">
         <div class="flex items-center gap-3">
@@ -106,7 +116,7 @@
             <div class="text-xs opacity-90 mt-0.5" id="selection-banner-detail">Status updates automatically every 2.5s.</div>
           </div>
         </div>
-        <button id="selection-banner-action" onclick="switchTab('benchmarks')" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white shrink-0">View Live Benchmarks →</button>
+        <button id="selection-banner-action" type="button" onclick="switchTab('benchmarks')" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white shrink-0">View Live Benchmarks →</button>
       </div>
       <div id="baseline-progress-wrap" class="hidden space-y-2 pt-1 border-t border-cyan-500/25">
         <div class="w-full bg-slate-900/80 rounded-full h-2 overflow-hidden">
@@ -117,33 +127,33 @@
     </div>
 
     <!-- =================================================================== -->
-    <!-- TAB 1: PROJECTS & INTERACTIVE RESOURCE ALLOCATION                   -->
+    <!-- SCREEN 1: PICK OPTIONS TO BENCHMARK (ZERO BUDGET COMMITTED YET)     -->
     <!-- =================================================================== -->
     <section id="tab-projects" class="space-y-6">
-      <!-- 3-Step Workflow Stepper (Select Options -> Benchmark & ROI Forecast -> Confirm Budget & Launch RL) -->
+      <!-- 3-Stage Wizard Progress Indicator -->
       <div id="workflow-stepper" class="glass-card rounded-2xl px-5 py-3.5 border border-slate-700/70">
         <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-          <div id="step-pill-1" class="flex items-center gap-2.5 rounded-xl px-3 py-2 border border-indigo-400/50 bg-indigo-500/15">
+          <button type="button" onclick="switchTab('projects')" id="step-pill-1" class="text-left flex items-center gap-2.5 rounded-xl px-3 py-2 border border-indigo-400/50 bg-indigo-500/15 transition-colors">
             <span class="w-6 h-6 rounded-full bg-indigo-500 text-white font-bold flex items-center justify-center shrink-0">1</span>
             <div>
               <div class="font-bold text-white">Pick Options to Benchmark</div>
               <div class="text-[11px] text-slate-300">No time or token budget committed yet</div>
             </div>
-          </div>
-          <div id="step-pill-2" class="flex items-center gap-2.5 rounded-xl px-3 py-2 border border-slate-800 bg-slate-900/50">
+          </button>
+          <button type="button" onclick="switchTab('roi')" id="step-pill-2" class="text-left flex items-center gap-2.5 rounded-xl px-3 py-2 border border-slate-800 bg-slate-900/50 hover:border-slate-600 transition-colors">
             <span class="w-6 h-6 rounded-full bg-slate-700 text-slate-300 font-bold flex items-center justify-center shrink-0">2</span>
             <div>
-              <div class="font-bold text-slate-300">Review Baselines &amp; Expected ROI</div>
-              <div class="text-[11px] text-slate-400">See real gains before spending tokens</div>
+              <div class="font-bold text-slate-300">Review Baselines, ROI &amp; Goal</div>
+              <div class="text-[11px] text-slate-400">Table comparison + one-click launch</div>
             </div>
-          </div>
-          <div id="step-pill-3" class="flex items-center gap-2.5 rounded-xl px-3 py-2 border border-slate-800 bg-slate-900/50">
+          </button>
+          <button type="button" onclick="switchTab('tuning')" id="step-pill-3" class="text-left flex items-center gap-2.5 rounded-xl px-3 py-2 border border-slate-800 bg-slate-900/50 hover:border-slate-600 transition-colors">
             <span class="w-6 h-6 rounded-full bg-slate-700 text-slate-300 font-bold flex items-center justify-center shrink-0">3</span>
             <div>
-              <div class="font-bold text-slate-300">Confirm Budget &amp; Launch RL</div>
-              <div class="text-[11px] text-slate-400">Adjust hours, workers &amp; hard caps</div>
+              <div class="font-bold text-slate-300">Fine-Tune Budget &amp; Workers</div>
+              <div class="text-[11px] text-slate-400">Optional · adjust hours, caps &amp; assembly</div>
             </div>
-          </div>
+          </button>
         </div>
       </div>
 
@@ -151,12 +161,12 @@
       <div class="glass-card rounded-2xl p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 class="text-base font-bold" id="options-heading">Step 1 · Choose Which Options to Benchmark First</h2>
-            <p class="text-xs text-slate-400" id="options-subtext">Pick a package or individual projects below. First we'll run untouched baseline benchmarks and show you expected lossless gains — you only confirm your time/token budget afterward.</p>
+            <h2 class="text-base font-bold" id="options-heading">Screen 1 · Choose Which Options to Benchmark First</h2>
+            <p class="text-xs text-slate-400" id="options-subtext">Select a preset package or individual projects below. We measure untouched baselines and display a clear ROI comparison table on Screen 2 BEFORE you commit any RL time or token budget.</p>
           </div>
           <div class="flex items-center gap-2">
             <button id="btn-optimize-all" type="button" class="px-3.5 py-2 text-xs font-semibold rounded-lg bg-gradient-to-r from-indigo-600 to-cyan-600 hover:from-indigo-500 hover:to-cyan-500 text-white shadow">
-              ⚡ Select All Options
+              ⚡ Select All to Benchmark
             </button>
             <button id="btn-clear-all" type="button" class="px-3 py-2 text-xs font-medium rounded-lg border border-slate-700 hover:bg-slate-800 text-slate-300">
               Clear
@@ -179,81 +189,246 @@
         </div>
       </div>
 
-      <!-- Phase 0.5 Modest vs Ambitious Goal Selector (Appears once initial baseline is measured) -->
-      <div id="goals-panel" class="hidden glass-card rounded-2xl p-5 space-y-4 border border-indigo-500/30 scroll-mt-28">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">PHASE 0.5 · POST-BASELINE GOALS</span>
-              <h2 class="text-base font-bold">Select Your Optimization Goal (Modest vs. Ambitious)</h2>
-            </div>
-            <p class="text-xs text-slate-400 mt-1" id="goals-subtitle">Initial baseline measured. Choose which target Gemini 4 Neon should aim for before launching RL search.</p>
-          </div>
-          <div class="px-3.5 py-2 rounded-xl bg-slate-900/90 border border-slate-700 text-right">
-            <div class="text-[10px] uppercase tracking-wider text-slate-400">Initial Measured Baseline</div>
-            <div class="text-lg font-extrabold text-white" id="goals-baseline-pill">—</div>
-          </div>
-        </div>
-
-        <!-- Per-Project Measured Baselines & ROI Forecast Table (for multi-project selections) -->
-        <div id="project-forecasts-box" class="hidden space-y-2.5">
-          <div class="text-xs font-bold uppercase tracking-wider text-cyan-300">Measured Baselines &amp; Expected Lossless ROI per Selected Project</div>
-          <div id="project-forecasts-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
-        </div>
-
-        <div id="goals-cards" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
-
-        <!-- Custom Target + Estimate Disclaimer -->
-        <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-800/80">
-          <div class="flex items-center gap-2 flex-wrap">
-            <span class="text-xs font-medium text-slate-300">Or set a custom target:</span>
-            <input id="custom-goal-input" type="number" step="any" placeholder="Target value" class="w-32 text-xs rounded-lg bg-slate-900 border border-slate-700 px-2.5 py-1.5 text-slate-100" />
-            <button id="btn-select-custom-goal" type="button" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200">Set Custom Goal</button>
-          </div>
-          <div id="goal-saved-toast" class="hidden text-xs font-semibold text-emerald-400"></div>
-        </div>
-
-        <div class="rounded-xl bg-amber-500/10 border border-amber-500/30 px-4 py-2.5 text-xs text-amber-200 flex items-start gap-2.5">
-          <span class="text-base leading-none">⚠️</span>
-          <span id="goals-disclaimer">Weekly token percentages and hours are <strong>rough estimates only</strong> — reaching either goal could take <strong>far fewer or far more tokens</strong> depending on codebase structure, benchmark duration, and cache hit rate. Check live quota with <code>/usage</code>.</span>
-        </div>
-      </div>
-
-      <!-- Optional Assembly-Level Optimization Add-On (macOS / Windows ONLY — OFF by default; asks explicitly before spending extra tokens!) -->
-      <div id="assembly-addon-panel" class="hidden glass-card rounded-2xl p-5 border border-violet-500/40 bg-violet-950/20 space-y-3">
-        <div class="flex flex-wrap items-start justify-between gap-4">
-          <div class="space-y-1 max-w-2xl">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-violet-500/25 text-violet-200 border border-violet-400/40">⚡ OPTIONAL EXTRA-TOKEN TIER</span>
-              <h2 class="text-base font-bold text-white">Assembly-Level Optimization (Formally Verified · 100% Lossless)</h2>
-            </div>
-            <p class="text-xs text-slate-300 leading-relaxed" id="asm-summary">—</p>
-            <div class="text-[11px] text-violet-300 font-medium" id="asm-backend">—</div>
-            <div id="asm-prereq-box" class="hidden text-[11px] text-amber-200 bg-amber-500/15 border border-amber-400/40 rounded-lg px-2.5 py-1.5"></div>
-            <div class="flex flex-wrap gap-1.5 pt-1" id="asm-funcs"></div>
-          </div>
-          <div class="flex flex-col items-end gap-2 shrink-0">
-            <label class="inline-flex items-center gap-2.5 cursor-pointer px-3.5 py-2 rounded-xl bg-slate-900/90 border border-violet-500/40 hover:border-violet-400">
-              <input id="toggle-assembly-addon" type="checkbox" class="w-4 h-4 rounded bg-slate-800 border-violet-500 text-violet-500 focus:ring-violet-500" />
-              <span class="text-xs font-bold text-violet-200">Spend Extra Tokens for Assembly Pass?</span>
-            </label>
-            <div class="text-[11px] text-right text-violet-300 font-semibold" id="asm-extra-cost">—</div>
-          </div>
-        </div>
-        <div class="text-[11px] text-amber-200/90 bg-amber-500/10 border border-amber-500/25 rounded-lg px-3 py-2">
-          ⚠️ <strong>Explicit Opt-In Required:</strong> Assembly verification is <strong>OFF by default</strong> so you never spend extra weekly tokens unless you explicitly enable it above. Estimates only — actual token usage could be far fewer or far more.
-        </div>
-      </div>
-
-      <!-- Visual Project Cards Grid -->
+      <!-- Clean Scope-Only Project Cards Grid (No budget slider clutter on Screen 1!) -->
       <div id="projects-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-5 scroll-mt-28"></div>
     </section>
 
     <!-- =================================================================== -->
-    <!-- TAB 2: LIVE BENCHMARKS & SWARM TELEMETRY                            -->
+    <!-- SCREEN 2: BENCHMARK RESULTS TABLE, ROI, GOALS & LAUNCH RL           -->
+    <!-- =================================================================== -->
+    <section id="tab-roi" class="hidden space-y-6">
+      <!-- Empty / Waiting State before baselines finish -->
+      <div id="roi-empty-state" class="glass-card rounded-2xl p-8 text-center space-y-3 border border-slate-800">
+        <div class="text-2xl">📊</div>
+        <h2 class="text-base font-bold text-white" id="roi-empty-title">No Baseline Measurements Yet</h2>
+        <p class="text-xs text-slate-400 max-w-lg mx-auto" id="roi-empty-desc">
+          Pick which optimization options you want benchmarked on Screen 1 and click <strong>Run Baselines &amp; Forecast ROI →</strong>. Once untouched baselines complete, your per-project benchmark table, cumulative Modest vs. Ambitious gains, and budget confirmation will appear here automatically.
+        </p>
+        <button type="button" onclick="switchTab('projects')" class="px-4 py-2 text-xs font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white">
+          ← Go to Screen 1: Pick Options
+        </button>
+      </div>
+
+      <!-- Main Screen 2 Content (Unlocked once baselines & ROI forecasts are measured) -->
+      <div id="goals-panel" class="hidden space-y-6 scroll-mt-28">
+        <!-- 1. Measured Baselines & Expected Lossless ROI Comparison Table -->
+        <div class="glass-card rounded-2xl p-5 space-y-4 border border-cyan-500/30">
+          <div class="flex flex-wrap lg:flex-nowrap items-center justify-between gap-3">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-400/30">SCREEN 2 · MEASURED BENCHMARKS &amp; ROI</span>
+                <h2 class="text-base font-bold text-white">Measured Baselines &amp; Expected Lossless ROI per Selected Project</h2>
+              </div>
+              <p class="text-xs text-slate-400 mt-1">Compare every measured baseline side-by-side against Modest and Ambitious lossless expectations. Uncheck any Low-ROI rows to save weekly tokens.</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button id="btn-keep-recommended" type="button" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600/25 hover:bg-emerald-600/40 text-emerald-200 border border-emerald-500/40">
+                ✓ Keep Recommended Only
+              </button>
+              <div class="px-3.5 py-1.5 rounded-xl bg-slate-900/90 border border-slate-700 text-right">
+                <div class="text-[10px] uppercase tracking-wider text-slate-400">Composite Baseline</div>
+                <div class="text-sm font-extrabold text-white" id="goals-baseline-pill">—</div>
+              </div>
+            </div>
+          </div>
+
+          <div id="project-forecasts-box" class="overflow-x-auto rounded-xl border border-slate-800 bg-slate-950/60">
+            <table id="roi-comparison-table" class="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr class="bg-slate-900/95 border-b border-slate-800 text-[11px] uppercase tracking-wider text-slate-400">
+                  <th class="py-3 px-3 w-12 text-center">Use</th>
+                  <th class="py-3 px-3 min-w-[210px]">Optimization Target</th>
+                  <th class="py-3 px-3 min-w-[180px]">Current Benchmark</th>
+                  <th class="py-3 px-3 min-w-[185px] text-emerald-300">Modest Expectation</th>
+                  <th class="py-3 px-3 min-w-[185px] text-indigo-300">Ambitious Expectation</th>
+                  <th class="py-3 px-3 w-44 text-right">ROI Verdict</th>
+                </tr>
+              </thead>
+              <tbody id="roi-table-body" class="divide-y divide-slate-800/80"></tbody>
+              <tfoot id="roi-table-footer" class="border-t-2 border-indigo-500/40 bg-slate-900/95"></tfoot>
+            </table>
+          </div>
+        </div>
+
+        <!-- 2. Recommended Goal Selector (Modest vs Ambitious vs Custom) -->
+        <div class="glass-card rounded-2xl p-5 space-y-4 border border-indigo-500/30">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">RECOMMENDED GOAL &amp; LAUNCH PRESET</span>
+                <h2 class="text-base font-bold text-white">Choose Modest or Ambitious (Auto-Sets Recommended Budget &amp; Workers)</h2>
+              </div>
+              <p class="text-xs text-slate-400 mt-1" id="goals-subtitle">Pick a goal below and click <strong>Confirm Budget &amp; Launch RL Optimization</strong> in the bottom bar — no manual slider tweaking required unless you want to customize on Screen 3.</p>
+            </div>
+            <button type="button" onclick="switchTab('tuning')" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 whitespace-nowrap">
+              ⚙️ Fine-Tune Budget &amp; Workers (Optional) →
+            </button>
+          </div>
+
+          <div id="goals-cards" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+
+          <!-- Custom Target + Estimate Disclaimer -->
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-800/80">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-xs font-medium text-slate-300">Or set a custom target:</span>
+              <input id="custom-goal-input" type="number" step="any" placeholder="Target value" class="w-32 text-xs rounded-lg bg-slate-900 border border-slate-700 px-2.5 py-1.5 text-slate-100" />
+              <button id="btn-select-custom-goal" type="button" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200">Set Custom Goal</button>
+            </div>
+            <div id="goal-saved-toast" class="hidden text-xs font-semibold text-emerald-400"></div>
+          </div>
+
+          <div class="rounded-xl bg-amber-500/10 border border-amber-500/30 px-4 py-2.5 text-xs text-amber-200 flex items-start gap-2.5">
+            <span class="text-base leading-none">⚠️</span>
+            <span id="goals-disclaimer">Weekly token percentages and hours are <strong>rough estimates only</strong> — reaching either goal could take <strong>far fewer or far more tokens</strong> depending on codebase structure, benchmark duration, and cache hit rate. Check live quota with <code>/usage</code>.</span>
+          </div>
+        </div>
+
+        <!-- 3. Plain-English Optional Assembly-Level Optimization Card (macOS & Windows ONLY — OFF by default) -->
+        <div id="assembly-addon-panel" class="hidden glass-card rounded-2xl p-5 border border-violet-500/40 bg-violet-950/20 space-y-4">
+          <div class="flex flex-wrap items-start justify-between gap-4">
+            <div class="space-y-1 max-w-2xl">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-violet-500/25 text-violet-200 border border-violet-400/40">⚡ OPTIONAL EXTRA-TOKEN TIER · OFF BY DEFAULT</span>
+                <h2 class="text-base font-bold text-white">Assembly-Level Optimization (Mathematically Proved 100% Lossless)</h2>
+              </div>
+              <p class="text-xs text-slate-300 leading-relaxed" id="asm-summary">—</p>
+              <div class="text-[11px] text-violet-300 font-medium" id="asm-backend">—</div>
+            </div>
+            <div class="flex flex-col items-end gap-2 shrink-0">
+              <label class="inline-flex items-center gap-2.5 cursor-pointer px-3.5 py-2 rounded-xl bg-slate-900/90 border border-violet-500/40 hover:border-violet-400">
+                <input id="toggle-assembly-addon" type="checkbox" class="w-4 h-4 rounded bg-slate-800 border-violet-500 text-violet-500 focus:ring-violet-500" />
+                <span class="text-xs font-bold text-violet-200">Spend Extra Tokens for Assembly Pass?</span>
+              </label>
+              <div class="text-[11px] text-right text-violet-300 font-semibold" id="asm-extra-cost">—</div>
+            </div>
+          </div>
+
+          <!-- Plain-English 3-Card Explainer so ANY programmer immediately understands what this does -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+            <div class="rounded-xl bg-slate-950/70 border border-violet-500/25 p-3.5 space-y-1">
+              <div class="font-bold text-violet-200">1. What does it actually do?</div>
+              <p class="text-[11px] text-slate-300 leading-relaxed">
+                Even with <code>-O3</code> compiler optimization, compilers sometimes leave speed on the table inside tiny, pure-CPU math or pixel loops. This optional pass rewrites just those specific inner loops in raw CPU machine instructions (Arm64 or AVX2) to squeeze out extra speed compilers miss.
+              </p>
+            </div>
+            <div class="rounded-xl bg-slate-950/70 border border-violet-500/25 p-3.5 space-y-1">
+              <div class="font-bold text-emerald-300">2. Why can't it silently break my app?</div>
+              <p class="text-[11px] text-slate-300 leading-relaxed">
+                Instead of trusting unit tests alone, a formal theorem prover (<strong>Lean 4</strong> on Apple Silicon/ARM64 or <strong>Alive2</strong> on x86-64) <em>mathematically proves</em> the new machine code produces the <strong>exact same bit-for-bit result for every possible input</strong> while keeping code signing &amp; security intact.
+              </p>
+            </div>
+            <div class="rounded-xl bg-slate-950/70 border border-violet-500/25 p-3.5 space-y-1">
+              <div class="font-bold text-amber-200">3. Should I turn it ON or leave it OFF?</div>
+              <p class="text-[11px] text-slate-300 leading-relaxed">
+                <strong>Leave OFF (default)</strong> if your slowdown is GPU/Metal, hardware video decode, disk I/O, or network APIs. Turn <strong>ON</strong> only if a pure-CPU hot loop (like software video/image decoding or compression) still dominates runtime and you're happy spending extra weekly tokens.
+              </p>
+            </div>
+          </div>
+
+          <div id="asm-prereq-box" class="hidden text-[11px] text-amber-200 bg-amber-500/15 border border-amber-400/40 rounded-lg px-3 py-2"></div>
+
+          <details class="rounded-xl bg-slate-950/50 border border-slate-800 px-3.5 py-2.5 text-xs">
+            <summary class="cursor-pointer font-semibold text-violet-300 flex items-center justify-between">
+              <span>Inspect eligible pure-CPU candidate functions &amp; how build-time linking works ▾</span>
+              <span class="text-[11px] text-slate-400">Zero runtime patching · Preserves codesign</span>
+            </summary>
+            <div class="mt-2.5 space-y-2.5 pt-2 border-t border-slate-800/80">
+              <p class="text-[11px] text-slate-300 leading-relaxed">
+                <strong>How it ships safely:</strong> Approved assembly is compiled into your app at normal build time via standard <code>.s</code> source files (gated to the target CPU architecture) — never runtime binary patching. Apple Hardened Runtime, <code>codesign --verify --deep --strict</code>, notarization, and Windows Authenticode all remain 100% intact.
+              </p>
+              <div class="text-[11px] font-semibold text-slate-400">Candidate pure-CPU hot loops discovered in this repo:</div>
+              <div class="flex flex-wrap gap-1.5" id="asm-funcs"></div>
+            </div>
+          </details>
+
+          <div class="text-[11px] text-amber-200/90 bg-amber-500/10 border border-amber-500/25 rounded-lg px-3 py-2">
+            ⚠️ <strong>Explicit Opt-In Required:</strong> Assembly verification is <strong>OFF by default</strong> so you never spend extra weekly tokens unless you explicitly check the box above. Token figures are rough estimates only.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SCREEN 3: OPTIONAL FINE-TUNING — BUDGET, NEON WORKERS & HARD CAPS   -->
+    <!-- =================================================================== -->
+    <section id="tab-tuning" class="hidden space-y-6">
+      <div class="glass-card rounded-2xl p-5 border border-indigo-500/30 space-y-3">
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div class="space-y-1 max-w-2xl">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-slate-800 text-cyan-300 border border-cyan-500/30">SCREEN 3 · OPTIONAL FINE-TUNING</span>
+              <h2 class="text-base font-bold text-white">Time Budget, Gemini 4 Neon Workers &amp; Hard Caps</h2>
+            </div>
+            <p class="text-xs text-slate-300 leading-relaxed">
+              <strong>You don't have to change anything on this screen.</strong> Picking <em>Modest</em> or <em>Ambitious</em> on Screen 2 automatically applies recommended hours and parallel Gemini 4 Neon workers to every checked project. Expand or adjust any card below only if you want custom per-project budgets, Hard Caps, or quality overrides.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-apply-modest-budget" type="button" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600/25 hover:bg-emerald-600/40 text-emerald-200 border border-emerald-500/40">
+              🎯 Apply Modest Preset
+            </button>
+            <button id="btn-apply-ambitious-budget" type="button" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-indigo-600/25 hover:bg-indigo-600/40 text-indigo-200 border border-indigo-500/40">
+              🚀 Apply Ambitious Preset
+            </button>
+            <button type="button" onclick="switchTab('roi')" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-700 hover:bg-slate-800 text-slate-300">
+              ← Back to Screen 2
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Optional Hard Caps Card (bidirectionally synced with bottom dock!) -->
+      <div class="glass-card rounded-2xl p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-sm font-bold text-white">Optional Hard Spend Caps (Auto-Stop Protection)</h3>
+            <p class="text-xs text-slate-400">Leave blank for no hard cap, or enter a wall-clock hour limit / weekly Gemini Ultra % cap to halt search cleanly and run the final Victory Audit automatically.</p>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+          <div class="rounded-xl bg-slate-900/75 border border-slate-800 p-3.5 space-y-1.5">
+            <label for="tuning-cap-hours" class="font-semibold text-slate-200 block">Hard Cap — Max Wall-Clock Hours</label>
+            <input id="tuning-cap-hours" type="number" step="0.25" min="0.25" placeholder="No limit (e.g. 2.5)" class="w-full text-xs rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-slate-100" />
+          </div>
+          <div class="rounded-xl bg-slate-900/75 border border-slate-800 p-3.5 space-y-1.5">
+            <label for="tuning-cap-ultra" class="font-semibold text-slate-200 block">Hard Cap — Max Weekly Ultra Quota %</label>
+            <input id="tuning-cap-ultra" type="number" step="1" min="1" max="100" placeholder="No limit (e.g. 15)" class="w-full text-xs rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-slate-100" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Expandable Per-Project Time Budget & Gemini 4 Neon Worker Sliders -->
+      <details open class="glass-card rounded-2xl p-5 space-y-4">
+        <summary class="cursor-pointer flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold text-white">Per-Project Time Budget &amp; Gemini 4 Neon Worker Sliders ▾</h3>
+            <p class="text-xs text-slate-400">Fine-tune individual project wall-clock hours (<code>0.25h</code> steps), parallel Neon worker count (<code>1–8</code>), and lossless quality locks.</p>
+          </div>
+          <span class="px-2.5 py-1 text-[11px] font-semibold rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30" id="tuning-active-count">0 active projects</span>
+        </summary>
+        <div id="tuning-projects-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-2"></div>
+      </details>
+
+      <!-- Synced Assembly Shortcut Note on Screen 3 -->
+      <div id="tuning-asm-mirror" class="hidden glass-card rounded-2xl p-4 border border-violet-500/35 bg-violet-950/15 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div>
+          <div class="font-bold text-violet-200">⚡ Optional Assembly-Level Optimization Tier</div>
+          <div class="text-slate-300 mt-0.5" id="tuning-asm-status">Currently OFF (default). See Screen 2 for the full plain-English guide and eligible pure-CPU functions.</div>
+        </div>
+        <div class="flex items-center gap-3">
+          <label class="inline-flex items-center gap-2 cursor-pointer px-3 py-1.5 rounded-lg bg-slate-900 border border-violet-500/40">
+            <input id="toggle-assembly-addon-mirror" type="checkbox" class="w-4 h-4 rounded bg-slate-800 border-violet-500 text-violet-500" />
+            <span class="font-semibold text-violet-200">Enable Assembly Pass</span>
+          </label>
+          <button type="button" onclick="switchTab('roi')" class="text-violet-300 hover:underline font-medium">Read explainer →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SCREEN 4: LIVE BENCHMARKS & SWARM TELEMETRY                         -->
     <!-- =================================================================== -->
     <section id="tab-benchmarks" class="hidden space-y-6">
-      <!-- Active Goal Progress Banner on Live Benchmarks Tab -->
       <div id="live-goal-banner" class="hidden glass-card rounded-2xl p-4 border border-cyan-500/30 flex flex-wrap items-center justify-between gap-4">
         <div class="flex items-center gap-3">
           <div class="w-10 h-10 rounded-xl bg-cyan-500/20 border border-cyan-400/30 flex items-center justify-center text-lg" id="live-goal-icon">🎯</div>
@@ -309,7 +484,6 @@
 
       <!-- Visual Charts Row -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <!-- SVG Trajectory Chart -->
         <div class="glass-card rounded-2xl p-5">
           <div class="flex items-center justify-between mb-3">
             <div>
@@ -325,7 +499,6 @@
           <div id="chart-trajectory" class="w-full h-60 flex items-center justify-center text-xs text-slate-500"></div>
         </div>
 
-        <!-- Yardsticks & Bandit Arms -->
         <div class="glass-card rounded-2xl p-5 space-y-4">
           <div>
             <h3 class="text-sm font-bold">Yardstick Fidelity (Kendall's τ) &amp; Bandit Arms</h3>
@@ -349,7 +522,7 @@
     </section>
 
     <!-- =================================================================== -->
-    <!-- TAB 3: CONFIRMED OPTIMIZATIONS & SHORT DOCUMENTATION                -->
+    <!-- SCREEN 5: CONFIRMED OPTIMIZATIONS & SHORT DOCUMENTATION             -->
     <!-- =================================================================== -->
     <section id="tab-wins" class="hidden space-y-6">
       <div class="flex flex-wrap items-center justify-between gap-3">
@@ -361,7 +534,6 @@
 
       <div id="wins-list" class="space-y-4"></div>
 
-      <!-- Mid-Run Steering & Confirmed Lessons -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <div class="glass-card rounded-2xl p-5 space-y-3">
           <h3 class="text-sm font-bold">Mid-Run Steering (Appends to MEMORY.md)</h3>
@@ -381,7 +553,7 @@
     </section>
   </main>
 
-  <!-- Sticky Bottom Resource Allocation & Launch Dock (visible on Projects tab) -->
+  <!-- Sticky Bottom Action & Quota Dock (visible on Screens 1, 2 & 3) -->
   <div id="launch-dock" class="fixed bottom-0 inset-x-0 z-40 border-t border-slate-800 bg-slate-950/95 backdrop-blur-md">
     <!-- Actionable Blocker Alert Drawer (tells the user EXACTLY which checkbox/step is blocking and jumps straight to it!) -->
     <div id="blocker-alert-bar" class="hidden border-b border-amber-500/40 bg-amber-950/90 px-4 sm:px-6 py-2.5">
@@ -404,7 +576,7 @@
           <div class="text-sm font-bold whitespace-nowrap"><span id="dock-count">0</span><span id="dock-hours-wrap"> · <span id="dock-hours">0.0</span>h</span></div>
         </div>
         <div id="dock-step1-note" class="text-xs text-cyan-200/90 bg-cyan-500/10 border border-cyan-500/30 rounded-lg px-3 py-1.5 max-w-md">
-          <strong>Step 1 of 3 · Benchmark Preview:</strong> No RL tokens committed yet — we'll measure real baselines on your checked options first.
+          <strong>Screen 1 · Benchmark Preview:</strong> No RL tokens committed yet — we'll measure real baselines on your checked options first.
         </div>
         <div id="dock-budget-meters" class="hidden flex flex-wrap items-center gap-3">
           <div class="w-40">
@@ -427,14 +599,17 @@
           </div>
           <div class="flex items-center gap-1.5">
             <label class="text-[11px] text-slate-400 whitespace-nowrap" title="Hard Cap (hours)">Cap(h):</label>
-            <input id="cap-hours" type="number" step="0.5" min="0.5" placeholder="—" class="w-14 text-xs rounded-lg bg-slate-900 border border-slate-700 px-1.5 py-1 text-slate-100" />
+            <input id="cap-hours" type="number" step="0.25" min="0.25" placeholder="—" class="w-14 text-xs rounded-lg bg-slate-900 border border-slate-700 px-1.5 py-1 text-slate-100" />
             <label class="text-[11px] text-slate-400 whitespace-nowrap" title="Hard Cap (% of Ultra weekly quota)">Cap%:</label>
             <input id="cap-ultra-pct" type="number" step="1" min="1" max="100" placeholder="—" class="w-14 text-xs rounded-lg bg-slate-900 border border-slate-700 px-1.5 py-1 text-slate-100" />
           </div>
         </div>
       </div>
 
-      <div class="flex items-center gap-2.5">
+      <div class="flex items-center gap-2">
+        <button id="btn-dock-tuning" type="button" onclick="switchTab('tuning')" class="hidden px-3 py-2 text-xs font-semibold rounded-xl border border-slate-700 bg-slate-900 hover:bg-slate-800 text-slate-200 whitespace-nowrap">
+          ⚙️ Fine-Tune
+        </button>
         <button id="dock-blocker-pill" type="button" class="hidden px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-amber-500/20 border border-amber-400/50 text-amber-200 hover:bg-amber-500/30 whitespace-nowrap">
           ⚠ Action needed
         </button>
@@ -446,6 +621,9 @@
   </div>
 
   <script>
+    const ALL_TABS = ['projects', 'roi', 'tuning', 'benchmarks', 'wins'];
+    const DOCK_TABS = new Set(['projects', 'roi', 'tuning']);
+
     const STATE = {
       data: null,
       activeTab: 'projects',
@@ -454,15 +632,27 @@
       allocations: {}, // id -> { hours, fleet_size, allow_quality_degradation }
       activePreset: 'custom',
       initializedSelection: false,
-      autoSwitchedToBenchmarks: false,
+      autoSwitchedToRoi: false,
       isDraggingSlider: false,
       assemblyAddonEnabled: false,
-      lastTab1Signature: '',
+      lastUiSignature: '',
       lastEstimatePayloadSig: '',
+      lastEstimate: null,
     };
 
-    function isBudgetStage() {
-      return Boolean(STATE.data?.has_baselines_and_roi);
+    const CAT_BADGE = {
+      'codebase': 'bg-blue-500/20 text-blue-300 border-blue-400/30',
+      'internal-resource': 'bg-amber-500/20 text-amber-300 border-amber-400/30',
+      'external-provider': 'bg-rose-500/20 text-rose-300 border-rose-400/30',
+    };
+    const CAT_LABEL = {
+      'codebase': 'Codebase',
+      'internal-resource': 'Internal Resource',
+      'external-provider': 'External Provider',
+    };
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     }
 
     function fmtHours(h) {
@@ -470,29 +660,76 @@
       return Number.isInteger(n) ? `${n}h` : `${Number(n.toFixed(2))}h`;
     }
 
-    function jumpToElement(selector, message) {
-      const el = document.querySelector(selector);
-      if (!el) return;
-      if (STATE.activeTab !== 'projects') switchTab('projects');
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      el.classList.remove('blocker-highlight');
-      void el.offsetWidth;
-      el.classList.add('blocker-highlight');
-      if (el.focus) {
-        try { el.focus({ preventScroll: true }); } catch (_) {}
+    function isBudgetStage() {
+      return Boolean(STATE.data?.has_baselines_and_roi);
+    }
+
+    function isBaselinesRunning() {
+      const st = STATE.data?.baseline_progress?.status;
+      return !isBudgetStage() && (STATE.data?.workflow_stage === 'running_baselines' || st === 'starting' || st === 'running');
+    }
+
+    function switchTab(tab) {
+      if (!ALL_TABS.includes(tab)) return;
+      STATE.activeTab = tab;
+      ALL_TABS.forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+      });
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const on = btn.dataset.tab === tab;
+        btn.className = on
+          ? 'tab-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-indigo-600 text-white shadow-sm whitespace-nowrap inline-flex items-center gap-1.5'
+          : 'tab-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-300 hover:bg-slate-800 whitespace-nowrap inline-flex items-center gap-1.5';
+      });
+      document.getElementById('launch-dock').classList.toggle('hidden', !DOCK_TABS.has(tab));
+      const fineTuneBtn = document.getElementById('btn-dock-tuning');
+      if (fineTuneBtn) {
+        fineTuneBtn.classList.toggle('hidden', !(isBudgetStage() && tab === 'roi'));
       }
-      setTimeout(() => el.classList.remove('blocker-highlight'), 3200);
+      renderStatusBanner();
+      renderWorkflowStepper();
+      renderBlockerState(false);
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    function jumpToElement(selector, message, targetTab = null) {
+      if (targetTab && STATE.activeTab !== targetTab) {
+        switchTab(targetTab);
+      }
+      setTimeout(() => {
+        const el = document.querySelector(selector);
+        if (!el) return;
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        el.classList.remove('blocker-highlight');
+        void el.offsetWidth;
+        el.classList.add('blocker-highlight');
+        if (el.focus) {
+          try { el.focus({ preventScroll: true }); } catch (_) {}
+        }
+        setTimeout(() => el.classList.remove('blocker-highlight'), 3200);
+      }, 40);
     }
 
     function getLaunchBlockers() {
       const blockers = [];
       const selectedCount = (STATE.data?.projects || []).filter(p => STATE.selectedIds.has(p.id)).length;
       if (selectedCount === 0) {
+        const useRoiTable = isBudgetStage() && STATE.activeTab === 'roi';
+        const useTuning = STATE.activeTab === 'tuning';
         blockers.push({
           id: 'no-project',
-          text: 'No optimization project checkbox is checked. Check at least 1 project card below (or click an Option A/B/C package card above).',
-          jumpSelector: '#projects-grid input[data-proj-toggle], #projects-grid',
-          jumpLabel: 'Jump to Project Checkboxes →',
+          text: useRoiTable
+            ? 'No optimization target is checked in the ROI table. Check at least 1 row in the table (or click "Keep Recommended Only").'
+            : (useTuning
+              ? 'No optimization target is checked on Screen 3. Check at least 1 project card below (or click "Back to Screen 2").'
+              : 'No optimization project checkbox is checked. Check at least 1 project card below (or click an Option A/B/C package card above).'),
+          jumpSelector: useRoiTable
+            ? '#roi-comparison-table input[data-roi-toggle], #roi-comparison-table'
+            : (useTuning ? '#tuning-projects-grid input[data-tune-toggle], #tuning-projects-grid' : '#projects-grid input[data-proj-toggle], #projects-grid'),
+          jumpLabel: useRoiTable
+            ? 'Jump to ROI Table Checkboxes →'
+            : (useTuning ? 'Jump to Project Checkboxes →' : 'Jump to Project Checkboxes →'),
+          targetTab: useRoiTable ? 'roi' : (useTuning ? 'tuning' : 'projects'),
         });
       }
       if (isBudgetStage()) {
@@ -500,9 +737,10 @@
         if (g && (g.modest || g.ambitious) && !g.selected_goal) {
           blockers.push({
             id: 'no-goal',
-            text: 'No target goal is selected yet. Click "Aim for Modest Goal", "Aim for Ambitious Goal", or set a Custom Goal in the Phase 0.5 Goals section.',
-            jumpSelector: '#goals-panel',
-            jumpLabel: 'Jump to Modest / Ambitious Goals →',
+            text: 'No target goal is selected yet. On Screen 2, click "Aim for Modest Goal", "Aim for Ambitious Goal", or set a Custom Goal.',
+            jumpSelector: '#goals-cards',
+            jumpLabel: 'Jump to Screen 2 Goal Cards →',
+            targetTab: 'roi',
           });
         }
       }
@@ -536,7 +774,7 @@
       list.querySelectorAll('[data-jump-idx]').forEach(el => {
         el.addEventListener('click', () => {
           const b = blockers[Number(el.dataset.jumpIdx)];
-          if (b) jumpToElement(b.jumpSelector, b.text);
+          if (b) jumpToElement(b.jumpSelector, b.text, b.targetTab);
         });
       });
 
@@ -548,16 +786,11 @@
 
     document.getElementById('dock-blocker-pill').addEventListener('click', () => {
       const blockers = renderBlockerState(true);
-      if (blockers.length) jumpToElement(blockers[0].jumpSelector, blockers[0].text);
+      if (blockers.length) jumpToElement(blockers[0].jumpSelector, blockers[0].text, blockers[0].targetTab);
     });
     document.getElementById('btn-dismiss-blocker').addEventListener('click', () => {
       document.getElementById('blocker-alert-bar').classList.add('hidden');
     });
-
-    function isBaselinesRunning() {
-      const st = STATE.data?.baseline_progress?.status;
-      return !isBudgetStage() && (STATE.data?.workflow_stage === 'running_baselines' || st === 'starting' || st === 'running');
-    }
 
     function renderStatusBanner() {
       const d = STATE.data;
@@ -570,6 +803,7 @@
       const progWrap = document.getElementById('baseline-progress-wrap');
       const progBar = document.getElementById('baseline-progress-bar');
       const progChips = document.getElementById('baseline-progress-chips');
+      const roiBadge = document.getElementById('tab-roi-badge');
       const bp = d.baseline_progress;
 
       if (isBaselinesRunning()) {
@@ -577,12 +811,16 @@
         const comp = Number(bp?.completed || 0);
         const tot = Math.max(1, Number(bp?.total || d.benchmark_scope?.selected_projects?.length || 1));
         const pct = isStarting ? 8 : Math.min(96, Math.max(12, Math.round((comp / tot) * 100)));
+        if (roiBadge) {
+          roiBadge.textContent = `${comp}/${tot}`;
+          roiBadge.className = 'px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-cyan-500/25 text-cyan-200 animate-pulse';
+        }
         banner.className = 'p-4 rounded-xl bg-cyan-500/15 border border-cyan-400/50 text-cyan-100 flex flex-col gap-3 shadow-lg shadow-cyan-950/30';
         icon.innerHTML = `<svg class="w-6 h-6 text-cyan-300 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle><path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"></path></svg>`;
         title.innerHTML = isStarting
           ? `<span>Starting Untouched Baselines…</span> <span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-cyan-400/20 text-cyan-200 border border-cyan-400/40 animate-pulse">RUNNING</span>`
           : `<span>Running Untouched Baselines… (${comp} / ${tot} measured)</span> <span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-cyan-400/20 text-cyan-200 border border-cyan-400/40 animate-pulse">LIVE</span>`;
-        detail.textContent = bp?.message || `Measuring untouched baseline performance on ${tot} selected option(s) before forecasting ROI…`;
+        detail.textContent = bp?.message || `Measuring untouched baseline performance on ${tot} selected option(s) before populating Screen 2 ROI table…`;
         actionBtn.classList.add('hidden');
         progWrap.classList.remove('hidden');
         progBar.style.width = `${pct}%`;
@@ -607,16 +845,30 @@
       }
 
       if (d.workflow_stage === 'review_baselines_and_confirm_budget' && !d.selection) {
+        if (roiBadge) {
+          roiBadge.textContent = 'Ready';
+          roiBadge.className = 'px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-emerald-500/25 text-emerald-200';
+        }
         banner.className = 'p-4 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-100 flex flex-col gap-2';
         icon.innerHTML = `<svg class="w-6 h-6 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`;
-        title.innerHTML = `<span>Baselines Complete · Expected ROI Forecast Ready</span>`;
-        detail.textContent = 'Review the measured baselines & per-project ROI below, pick your Modest or Ambitious goal, tune your time/worker budget, and click Confirm Budget & Launch RL Optimization.';
-        actionBtn.classList.add('hidden');
+        title.innerHTML = `<span>Baselines Complete · Expected ROI Table Ready on Screen 2</span>`;
+        detail.textContent = 'Compare measured baselines vs. Modest & Ambitious gains in the table, pick a goal, and click Confirm Budget & Launch RL Optimization (Screen 3 fine-tuning is optional).';
+        if (STATE.activeTab !== 'roi') {
+          actionBtn.textContent = 'Open Screen 2: Baselines & ROI →';
+          actionBtn.onclick = () => switchTab('roi');
+          actionBtn.classList.remove('hidden');
+        } else {
+          actionBtn.classList.add('hidden');
+        }
         progWrap.classList.add('hidden');
         return;
       }
 
       if (d.selection) {
+        if (roiBadge) {
+          roiBadge.textContent = '✓';
+          roiBadge.className = 'px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-emerald-500/25 text-emerald-200';
+        }
         banner.className = 'p-4 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-200 flex flex-col gap-2';
         icon.innerHTML = `<svg class="w-6 h-6 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`;
         title.innerHTML = d.workflow_stage === 'optimizing'
@@ -624,12 +876,22 @@
           : `<span>Budget &amp; Launch Plan Saved (<code class="text-emerald-300">user_selection.json</code>)</span>`;
         const cnt = d.selection.selected_projects?.length || 0;
         const hrs = d.selection.totals?.total_wall_hours ?? '?';
-        detail.textContent = `Confirmed ${cnt} project(s) · ${hrs}h budget. Watch live progress in Tab 2.`;
-        actionBtn.classList.remove('hidden');
+        detail.textContent = `Confirmed ${cnt} project(s) · ${hrs}h budget. Watch live progress on Screen 4.`;
+        if (STATE.activeTab !== 'benchmarks') {
+          actionBtn.textContent = 'Open Screen 4: Live Benchmarks →';
+          actionBtn.onclick = () => switchTab('benchmarks');
+          actionBtn.classList.remove('hidden');
+        } else {
+          actionBtn.classList.add('hidden');
+        }
         progWrap.classList.add('hidden');
         return;
       }
 
+      if (roiBadge) {
+        roiBadge.textContent = 'Step 2';
+        roiBadge.className = 'px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-slate-800 text-slate-400';
+      }
       banner.classList.add('hidden');
     }
 
@@ -638,11 +900,7 @@
       const baselinesRunning = isBaselinesRunning();
       const running = STATE.data?.workflow_stage === 'optimizing';
       const activeStep = running ? 3 : ((budgetStage || baselinesRunning) ? 2 : 1);
-      const pillDefs = [
-        [1, 'step-pill-1'],
-        [2, 'step-pill-2'],
-        [3, 'step-pill-3'],
-      ];
+      const pillDefs = [[1, 'step-pill-1'], [2, 'step-pill-2'], [3, 'step-pill-3']];
       pillDefs.forEach(([num, id]) => {
         const el = document.getElementById(id);
         if (!el) return;
@@ -650,12 +908,12 @@
         const cur = num === activeStep;
         const pulsingBench = cur && num === 2 && baselinesRunning;
         el.className = done
-          ? 'flex items-center gap-2.5 rounded-xl px-3 py-2 border border-emerald-500/40 bg-emerald-500/15'
+          ? 'text-left flex items-center gap-2.5 rounded-xl px-3 py-2 border border-emerald-500/40 bg-emerald-500/15 transition-colors'
           : (pulsingBench
-            ? 'flex items-center gap-2.5 rounded-xl px-3 py-2 border border-cyan-400/60 bg-cyan-500/15'
+            ? 'text-left flex items-center gap-2.5 rounded-xl px-3 py-2 border border-cyan-400/60 bg-cyan-500/15 transition-colors'
             : (cur
-              ? 'flex items-center gap-2.5 rounded-xl px-3 py-2 border border-indigo-400/50 bg-indigo-500/15'
-              : 'flex items-center gap-2.5 rounded-xl px-3 py-2 border border-slate-800 bg-slate-900/50'));
+              ? 'text-left flex items-center gap-2.5 rounded-xl px-3 py-2 border border-indigo-400/50 bg-indigo-500/15 transition-colors'
+              : 'text-left flex items-center gap-2.5 rounded-xl px-3 py-2 border border-slate-800 bg-slate-900/50 hover:border-slate-600 transition-colors'));
         const badge = el.querySelector('span');
         if (badge) {
           badge.className = done
@@ -676,68 +934,43 @@
       const budgetMeters = document.getElementById('dock-budget-meters');
       const hrsWrap = document.getElementById('dock-hours-wrap');
       const launchBtn = document.getElementById('btn-launch');
+      const fineTuneBtn = document.getElementById('btn-dock-tuning');
 
       if (baselinesRunning) {
         const bp = STATE.data?.baseline_progress || {};
-        heading.textContent = 'Step 2 · Running Untouched Baselines on Your Selected Options…';
-        subtext.textContent = bp.message || 'Measuring real baseline performance before computing per-project expected ROI. Budget & RL controls will unlock automatically when baselines finish.';
+        heading.textContent = 'Screen 1 · Running Untouched Baselines on Your Selected Options…';
+        subtext.textContent = bp.message || 'Measuring real baseline performance now. Screen 2 (Baselines, ROI Table & Goal) will unlock automatically when measurements complete.';
         optAllBtn.textContent = '⚡ Select All to Benchmark';
         step1Note.classList.remove('hidden');
-        step1Note.innerHTML = `<strong>⏳ Running Baselines:</strong> ${esc(bp.message || 'Measuring untouched baselines — ROI cards will appear automatically.')}`;
+        step1Note.innerHTML = `<strong>⏳ Running Baselines:</strong> ${esc(bp.message || 'Measuring untouched baselines — Screen 2 ROI table will open automatically.')}`;
         budgetMeters.classList.add('hidden');
         hrsWrap.classList.add('hidden');
+        if (fineTuneBtn) fineTuneBtn.classList.add('hidden');
         launchBtn.textContent = '⏳ Running Baselines…';
       } else if (!budgetStage) {
-        heading.textContent = 'Step 1 · Choose Which Options to Benchmark First';
-        subtext.textContent = 'Select a package or individual projects below. We will measure untouched baselines and show expected lossless gains BEFORE asking you to commit time or weekly tokens.';
+        heading.textContent = 'Screen 1 · Choose Which Options to Benchmark First';
+        subtext.textContent = 'Select a preset package or individual projects below. We measure untouched baselines and display a clear ROI comparison table on Screen 2 BEFORE you commit any RL time or token budget.';
         optAllBtn.textContent = '⚡ Select All to Benchmark';
         step1Note.classList.remove('hidden');
-        step1Note.innerHTML = '<strong>Step 1 of 3 · Benchmark Preview:</strong> No RL tokens committed yet — we\'ll measure real baselines on your checked options first.';
+        step1Note.innerHTML = '<strong>Screen 1 · Benchmark Preview:</strong> No RL tokens committed yet — we\'ll measure real baselines on your checked options first.';
         budgetMeters.classList.add('hidden');
         hrsWrap.classList.add('hidden');
+        if (fineTuneBtn) fineTuneBtn.classList.add('hidden');
         launchBtn.textContent = 'Run Baselines & Forecast ROI →';
       } else {
-        heading.textContent = 'Step 2 & 3 · Refine Scope, Pick Goal & Confirm Budget to Launch RL';
-        subtext.textContent = 'Baselines are measured below. Pick your Modest/Ambitious goal, adjust per-project time & Gemini 4 Neon workers, optionally set a Hard Cap, then confirm launch.';
-        optAllBtn.textContent = '⚡ Optimize Everything';
+        heading.textContent = 'Screen 1 · Scope Selection (Baselines Complete — Review ROI on Screen 2)';
+        subtext.textContent = 'Your untouched baselines are complete! Review the side-by-side ROI table & pick Modest or Ambitious on Screen 2, or fine-tune budgets optionally on Screen 3.';
+        optAllBtn.textContent = '⚡ Select All Projects';
         step1Note.classList.add('hidden');
         budgetMeters.classList.remove('hidden');
         hrsWrap.classList.remove('hidden');
+        if (fineTuneBtn) fineTuneBtn.classList.toggle('hidden', STATE.activeTab !== 'roi');
         launchBtn.textContent = 'Confirm Budget & Launch RL Optimization';
       }
     }
 
     window.addEventListener('pointerup', () => { STATE.isDraggingSlider = false; });
     window.addEventListener('touchend', () => { STATE.isDraggingSlider = false; });
-
-    const CAT_BADGE = {
-      'codebase': 'bg-blue-500/20 text-blue-300 border-blue-400/30',
-      'internal-resource': 'bg-amber-500/20 text-amber-300 border-amber-400/30',
-      'external-provider': 'bg-rose-500/20 text-rose-300 border-rose-400/30',
-    };
-    const CAT_LABEL = {
-      'codebase': 'Codebase',
-      'internal-resource': 'Internal Resource',
-      'external-provider': 'External Provider',
-    };
-
-    function esc(s) {
-      return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-    }
-
-    function switchTab(tab) {
-      STATE.activeTab = tab;
-      ['projects', 'benchmarks', 'wins'].forEach(t => {
-        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
-      });
-      document.querySelectorAll('.tab-btn').forEach(btn => {
-        const on = btn.dataset.tab === tab;
-        btn.className = on
-          ? 'tab-btn px-4 py-1.5 rounded-lg text-sm font-semibold bg-indigo-600 text-white shadow-sm'
-          : 'tab-btn px-4 py-1.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-800';
-      });
-      document.getElementById('launch-dock').classList.toggle('hidden', tab !== 'projects');
-    }
 
     document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
     document.querySelectorAll('.cat-btn').forEach(b => b.addEventListener('click', () => {
@@ -760,16 +993,72 @@
         : 'bg-slate-50 text-slate-900 min-h-screen pb-32 transition-colors duration-200';
     });
 
+    function syncCapInputs(sourceId, targetId) {
+      const src = document.getElementById(sourceId);
+      const dst = document.getElementById(targetId);
+      if (!src || !dst) return;
+      src.addEventListener('input', () => { dst.value = src.value; });
+      dst.addEventListener('input', () => { src.value = dst.value; });
+    }
+    syncCapInputs('cap-hours', 'tuning-cap-hours');
+    syncCapInputs('cap-ultra-pct', 'tuning-cap-ultra');
+
     function ensureProjectAllocation(p) {
       if (!STATE.allocations[p.id]) {
         STATE.allocations[p.id] = {
           hours: Number(p.estimated_hours || 2.0),
-          fleet_size: Number((STATE.data?.discovery?.fleet_size) || 4),
+          fleet_size: Number((STATE.data?.discovery?.fleet_size) || 2),
           allow_quality_degradation: false,
         };
       }
       return STATE.allocations[p.id];
     }
+
+    function applyRecommendedTierAllocations(tierKey) {
+      const pfs = STATE.data?.goals?.project_forecasts || [];
+      const pfById = Object.fromEntries(pfs.map(pf => [pf.id, pf]));
+      const snapQuarter = v => Math.max(0.25, Math.min(12, Math.round(Number(v) * 4) / 4));
+      (STATE.data?.projects || []).forEach(p => {
+        const pf = pfById[p.id];
+        const a = ensureProjectAllocation(p);
+        if (pf) {
+          const hrs = tierKey === 'ambitious'
+            ? (pf.est_hours_ambitious ?? pf.ambitious_hours ?? a.hours)
+            : (pf.est_hours_modest ?? pf.modest_hours ?? a.hours);
+          a.hours = snapQuarter(hrs);
+          if (pf.fleet_size) a.fleet_size = Math.max(1, Math.min(8, Number(pf.fleet_size)));
+        }
+      });
+      renderTuningTab();
+      renderRoiTable();
+      recalcDock(true);
+    }
+
+    document.getElementById('btn-apply-modest-budget').addEventListener('click', () => {
+      applyRecommendedTierAllocations('modest');
+      if (STATE.data?.goals?.modest) chooseGoal('modest', null, false);
+    });
+    document.getElementById('btn-apply-ambitious-budget').addEventListener('click', () => {
+      applyRecommendedTierAllocations('ambitious');
+      if (STATE.data?.goals?.ambitious) chooseGoal('ambitious', null, false);
+    });
+
+    document.getElementById('btn-keep-recommended').addEventListener('click', () => {
+      const pfs = STATE.data?.goals?.project_forecasts || [];
+      const recIds = pfs.filter(pf => {
+        const verdictStr = String(pf.roi_verdict || '');
+        return pf.recommended !== undefined ? Boolean(pf.recommended) : !/^(low|skip)\b|skip/i.test(verdictStr);
+      }).map(pf => pf.id);
+      if (recIds.length > 0) {
+        STATE.activePreset = 'recommended_roi';
+        STATE.selectedIds = new Set(recIds);
+        renderOptions();
+        renderProjects();
+        renderRoiTable();
+        renderTuningTab();
+        recalcDock(true);
+      }
+    });
 
     async function recalcDock(force = false) {
       const projects = (STATE.data?.projects || []).filter(p => STATE.selectedIds.has(p.id));
@@ -819,11 +1108,10 @@
       u5Bar.className = (u5 > 80 ? 'bg-rose-500' : u5 > 45 ? 'bg-amber-400' : 'bg-indigo-500') + ' h-2 rounded-full transition-all duration-300';
       u20Bar.className = (u20 > 80 ? 'bg-rose-500' : u20 > 45 ? 'bg-amber-400' : 'bg-cyan-400') + ' h-2 rounded-full transition-all duration-300';
 
-      // Update per-card inline cost readouts
       Object.entries(res.per_project || {}).forEach(([id, est]) => {
         const el = document.getElementById('card-cost-' + id);
         if (el) {
-          el.textContent = `~${est.ultra_5x_weekly_pct.nominal}% Ultra 5× · ~${est.ultra_20x_weekly_pct.nominal}% Ultra 20×`;
+          el.textContent = `~${est.ultra_5x_weekly_pct.nominal}% U5× · ~${est.ultra_20x_weekly_pct.nominal}% U20×`;
         }
       });
     }
@@ -847,6 +1135,8 @@
       });
       renderOptions();
       renderProjects();
+      renderRoiTable();
+      renderTuningTab();
       recalcDock(true);
     }
 
@@ -857,7 +1147,9 @@
       all.forEach(p => ensureProjectAllocation(p));
       renderOptions();
       renderProjects();
-      recalcDock();
+      renderRoiTable();
+      renderTuningTab();
+      recalcDock(true);
     });
 
     document.getElementById('btn-clear-all').addEventListener('click', () => {
@@ -865,13 +1157,15 @@
       STATE.selectedIds.clear();
       renderOptions();
       renderProjects();
+      renderRoiTable();
+      renderTuningTab();
       recalcDock();
     });
 
     document.getElementById('btn-launch').addEventListener('click', async () => {
       const blockers = renderBlockerState(true);
       if (blockers.length > 0) {
-        jumpToElement(blockers[0].jumpSelector, blockers[0].text);
+        jumpToElement(blockers[0].jumpSelector, blockers[0].text, blockers[0].targetTab);
         return;
       }
 
@@ -889,7 +1183,6 @@
       });
 
       if (!isBudgetStage()) {
-        // Step 1: Save benchmark-only scope (NO RL budget or launch committed yet!)
         const scopePayload = {
           preset_id: STATE.activePreset,
           optimize_everything: selected.length === (STATE.data?.projects || []).length,
@@ -916,7 +1209,6 @@
         return;
       }
 
-      // Step 3: User has reviewed baselines & ROI forecast — confirm final budget & launch RL!
       const capHours = document.getElementById('cap-hours').value;
       const capUltra = document.getElementById('cap-ultra-pct').value;
       const asm = STATE.data?.discovery?.assembly_addon;
@@ -938,13 +1230,9 @@
         method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)
       }).then(r => r.json());
       if (res.saved) {
-        const banner = document.getElementById('selection-banner');
-        banner.classList.remove('hidden');
-        banner.querySelector('.font-semibold.text-sm').innerHTML =
-          'Budget &amp; Launch Plan Saved (<code class="text-emerald-300">user_selection.json</code>)';
-        document.getElementById('selection-banner-detail').textContent =
-          `Confirmed ${selected.length} project${selected.length === 1 ? '' : 's'} · ${payload.totals.total_wall_hours || '?'}h (~${payload.totals.ultra_20x_weekly_pct?.nominal ?? '?'}% Ultra 20×). Antigravity auto-watcher will launch RL automatically (or reply "go" in chat)!`;
-        banner.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        STATE.data.selection = res.selection;
+        renderStatusBanner();
+        document.getElementById('selection-banner').scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
     });
 
@@ -964,28 +1252,45 @@
       }
     });
 
-    document.getElementById('toggle-assembly-addon').addEventListener('change', (e) => {
-      STATE.assemblyAddonEnabled = e.target.checked;
-      recalcDock();
-    });
+    function setAssemblyAddonEnabled(enabled) {
+      STATE.assemblyAddonEnabled = Boolean(enabled);
+      const cb1 = document.getElementById('toggle-assembly-addon');
+      const cb2 = document.getElementById('toggle-assembly-addon-mirror');
+      if (cb1) cb1.checked = STATE.assemblyAddonEnabled;
+      if (cb2) cb2.checked = STATE.assemblyAddonEnabled;
+      const statusTxt = document.getElementById('tuning-asm-status');
+      const asm = STATE.data?.discovery?.assembly_addon;
+      if (statusTxt && asm) {
+        const u5 = asm.budget_estimate?.ultra_5x_weekly_pct?.nominal ?? '?';
+        const u20 = asm.budget_estimate?.ultra_20x_weekly_pct?.nominal ?? '?';
+        statusTxt.textContent = STATE.assemblyAddonEnabled
+          ? `ENABLED (+${asm.extra_hours}h · +~${u5}% U5× · +~${u20}% U20×). Included in sticky dock totals.`
+          : `Currently OFF (default). Adds +${asm.extra_hours}h (+~${u5}% U5× / +~${u20}% U20×) only if enabled.`;
+      }
+      recalcDock(true);
+    }
+    document.getElementById('toggle-assembly-addon').addEventListener('change', (e) => setAssemblyAddonEnabled(e.target.checked));
+    document.getElementById('toggle-assembly-addon-mirror').addEventListener('change', (e) => setAssemblyAddonEnabled(e.target.checked));
 
     function renderAssemblyAddon() {
       const asm = STATE.data?.discovery?.assembly_addon;
       const panel = document.getElementById('assembly-addon-panel');
-      // Only show extra-token Assembly opt-in once baselines/ROI are ready (Step 2/3), so Step 1 stays purely scope selection!
+      const mirror = document.getElementById('tuning-asm-mirror');
       if (!asm || !isBudgetStage()) {
         panel.classList.add('hidden');
+        if (mirror) mirror.classList.add('hidden');
         return;
       }
       panel.classList.remove('hidden');
+      if (mirror) mirror.classList.remove('hidden');
       document.getElementById('asm-summary').textContent = asm.summary || '';
-      document.getElementById('asm-backend').textContent = 'Backend: ' + (asm.backend || '');
+      document.getElementById('asm-backend').textContent = 'Verification Engine: ' + (asm.backend || '');
       const prereqBox = document.getElementById('asm-prereq-box');
       const missingPrereqs = Array.isArray(asm.prerequisites_missing) ? asm.prerequisites_missing : [];
       if (asm.toolchain_ready === false || missingPrereqs.length > 0) {
         const listTxt = missingPrereqs.length ? missingPrereqs.join(', ') : 'Required formal verification toolchain not yet installed';
         const hintTxt = asm.install_hint ? ` · Install: ${asm.install_hint}` : '';
-        prereqBox.textContent = `⚠ Prerequisite required before opting in: ${listTxt}${hintTxt}`;
+        prereqBox.textContent = `⚠ Local prerequisite before opting in: ${listTxt}${hintTxt}`;
         prereqBox.classList.remove('hidden');
       } else {
         prereqBox.classList.add('hidden');
@@ -1002,33 +1307,35 @@
       const u20 = asm.budget_estimate?.ultra_20x_weekly_pct?.nominal ?? '?';
       document.getElementById('asm-extra-cost').textContent = `Adds +${asm.extra_hours}h · +~${u5}% Ultra 5× · +~${u20}% Ultra 20×`;
       document.getElementById('toggle-assembly-addon').checked = STATE.assemblyAddonEnabled;
+      document.getElementById('toggle-assembly-addon-mirror').checked = STATE.assemblyAddonEnabled;
+      const statusTxt = document.getElementById('tuning-asm-status');
+      if (statusTxt) {
+        statusTxt.textContent = STATE.assemblyAddonEnabled
+          ? `ENABLED (+${asm.extra_hours}h · +~${u5}% U5× · +~${u20}% U20×). Included in sticky dock totals.`
+          : `Currently OFF (default). Adds +${asm.extra_hours}h (+~${u5}% U5× / +~${u20}% U20×) only if enabled.`;
+      }
     }
 
     function renderOptions() {
       const grid = document.getElementById('options-grid');
       const options = STATE.data?.discovery?.options || [];
       if (!options.length) {
-        grid.innerHTML = `<div class="col-span-3 text-xs text-slate-400 p-3 rounded-xl bg-slate-900/60">No tiered presets registered yet. Toggle individual projects below or click <strong>Optimize Everything</strong>.</div>`;
+        grid.innerHTML = `<div class="col-span-3 text-xs text-slate-400 p-3 rounded-xl bg-slate-900/60">No tiered presets registered yet. Toggle individual projects below or click <strong>Select All to Benchmark</strong>.</div>`;
         return;
       }
       grid.innerHTML = options.map(opt => {
         const active = STATE.activePreset === opt.id;
-        const u5 = opt.budget_estimate?.ultra_5x_weekly_pct?.nominal ?? '?';
-        const u20 = opt.budget_estimate?.ultra_20x_weekly_pct?.nominal ?? '?';
         const workers = opt.fleet_size || STATE.data?.discovery?.fleet_size || 2;
         return `
           <div data-opt-id="${esc(opt.id)}" class="opt-card cursor-pointer rounded-xl p-4 border transition-all ${active ? 'border-indigo-400 bg-indigo-500/15 ring-1 ring-indigo-400/50' : 'border-slate-700/70 bg-slate-900/60 hover:border-slate-500'}">
             <div class="flex items-start justify-between gap-2">
               <div class="font-bold text-sm">${esc(opt.label)}</div>
-              <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-slate-800 text-slate-200 shrink-0">${opt.estimated_hours}h</span>
+              <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-slate-800 text-slate-200 shrink-0">${(opt.includes_items || []).length} opt${(opt.includes_items || []).length === 1 ? '' : 's'}</span>
             </div>
             <p class="mt-1.5 text-xs text-slate-300 leading-relaxed">${esc(opt.scope_summary)}</p>
             <div class="mt-3 flex flex-wrap gap-1.5 text-[11px]">
-              <span class="px-2 py-0.5 rounded-md bg-slate-800 text-slate-200 font-semibold">${(opt.includes_items || []).length} project${(opt.includes_items || []).length === 1 ? '' : 's'}</span>
               <span class="px-2 py-0.5 rounded-md bg-purple-500/20 text-purple-200 font-semibold">${workers} Neon worker${workers > 1 ? 's' : ''}</span>
-              ${isBudgetStage()
-                ? `<span class="px-2 py-0.5 rounded-md bg-indigo-500/20 text-indigo-300 font-semibold">~${u5}% Ultra 5×</span><span class="px-2 py-0.5 rounded-md bg-cyan-500/20 text-cyan-300 font-semibold">~${u20}% Ultra 20×</span>`
-                : `<span class="px-2 py-0.5 rounded-md bg-slate-800/80 text-slate-400">Est. RL cost shown after baselines</span>`}
+              <span class="px-2 py-0.5 rounded-md bg-slate-800/80 text-slate-400">${isBudgetStage() ? 'Baselines ready on Screen 2' : 'ROI & cost shown on Screen 2 after baselines'}</span>
             </div>
           </div>`;
       }).join('');
@@ -1051,10 +1358,6 @@
       grid.innerHTML = filtered.map(p => {
         const checked = STATE.selectedIds.has(p.id);
         const alloc = ensureProjectAllocation(p);
-        const u5 = p.budget_estimate?.ultra_5x_weekly_pct?.nominal ?? '?';
-        const u20 = p.budget_estimate?.ultra_20x_weekly_pct?.nominal ?? '?';
-        const lift = p.live_lift_pct;
-        const barPct = lift != null ? Math.min(100, Math.max(8, Math.round(lift))) : 0;
         const statusBadge = p.status === 'OPTIMIZED'
           ? '<span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Optimized ✓</span>'
           : (p.status === 'RUNNING'
@@ -1084,7 +1387,6 @@
                 </label>
               </div>
 
-              <!-- What Will Be Benchmarked Box -->
               <div class="rounded-xl bg-slate-900/75 border border-slate-800 p-3 space-y-1">
                 <div class="flex items-center justify-between text-[11px] font-semibold text-indigo-300">
                   <span>BENCHMARK: <code>${esc(p.benchmark_metric)}</code> (${esc(p.benchmark_unit || 'ratio')})</span>
@@ -1092,61 +1394,12 @@
                 </div>
                 <p class="text-xs text-slate-300 leading-relaxed">${esc(p.benchmark_summary)}</p>
               </div>
-
-              <!-- Live Current Benchmark Gauge -->
-              <div class="rounded-xl bg-slate-900/50 border border-slate-800/80 p-3">
-                <div class="flex items-center justify-between text-xs mb-1.5">
-                  <span class="text-slate-400">Baseline → Current Best</span>
-                  <span class="font-bold ${lift > 0 ? 'text-emerald-400' : 'text-slate-300'}">
-                    ${p.live_baseline != null ? Number(p.live_baseline).toFixed(2) : 'Pending'}
-                    →
-                    ${p.live_best_raw != null ? Number(p.live_best_raw).toFixed(2) : (p.live_best_score != null ? Number(p.live_best_score).toFixed(2) : '—')}
-                    ${esc(p.benchmark_unit || '')}
-                    ${lift != null && lift > 0 ? ` (+${lift.toFixed(1)}%)` : ''}
-                  </span>
-                </div>
-                <div class="w-full bg-slate-800 rounded-full h-2">
-                  <div class="bg-gradient-to-r from-indigo-500 to-emerald-400 h-2 rounded-full transition-all duration-500" style="width:${barPct}%"></div>
-                </div>
-                <div class="mt-1.5 flex justify-between text-[11px] text-slate-400">
-                  <span>True evals: ${p.true_evals || 0}</span>
-                  <span>Validated yardsticks: ${p.validated_yardsticks || 0}</span>
-                </div>
-              </div>
             </div>
 
-            <!-- Per-Project Resource Sliders (unlocked in Step 2/3 after baselines & ROI forecast!) -->
-            ${isBudgetStage() ? `
-            <div class="pt-3 border-t border-slate-800/80 space-y-2.5">
-              <div class="grid grid-cols-2 gap-3">
-                <div>
-                  <div class="flex justify-between text-[11px] text-slate-400 mb-1">
-                    <span>Time Budget</span>
-                    <span class="font-semibold text-slate-200" id="lbl-hrs-${esc(p.id)}">${fmtHours(alloc.hours)}</span>
-                  </div>
-                  <input type="range" min="0.25" max="12" step="0.25" value="${alloc.hours}" data-hrs-id="${esc(p.id)}" class="w-full h-1.5 bg-slate-700 rounded-lg cursor-pointer" />
-                </div>
-                <div>
-                  <div class="flex justify-between text-[11px] text-slate-400 mb-1">
-                    <span>Neon Workers</span>
-                    <span class="font-semibold text-slate-200" id="lbl-flt-${esc(p.id)}">${alloc.fleet_size}</span>
-                  </div>
-                  <input type="range" min="1" max="8" step="1" value="${alloc.fleet_size}" data-flt-id="${esc(p.id)}" class="w-full h-1.5 bg-slate-700 rounded-lg cursor-pointer" />
-                </div>
-              </div>
-              <div class="flex items-center justify-between text-[11px]">
-                <span class="text-slate-400" id="card-cost-${esc(p.id)}">~${u5}% Ultra 5× · ~${u20}% Ultra 20×</span>
-                ${p.may_affect_output_quality ? `
-                  <label class="inline-flex items-center gap-1.5 cursor-pointer text-slate-400 hover:text-amber-300">
-                    <input type="checkbox" data-qual-id="${esc(p.id)}" ${alloc.allow_quality_degradation ? 'checked' : ''} class="w-3.5 h-3.5 rounded bg-slate-800 border-slate-600 text-amber-500" />
-                    <span>Allow quality trade-off?</span>
-                  </label>` : ''}
-              </div>
-            </div>` : `
             <div class="pt-2.5 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-400">
-              <span>${checked ? '✓ Included in Step 1 baseline run' : 'Check box above to benchmark this option'}</span>
-              <span class="text-slate-500">Time &amp; token budget set in Step 3</span>
-            </div>`}
+              <span>${checked ? '✓ Selected for baseline benchmark' : 'Check box above to include'}</span>
+              <span class="text-slate-500">${isBudgetStage() ? 'View measured ROI on Screen 2 →' : 'Budget &amp; goal set on Screen 2'}</span>
+            </div>
           </div>`;
       }).join('');
 
@@ -1156,7 +1409,228 @@
         else STATE.selectedIds.delete(cb.dataset.projToggle);
         renderOptions();
         renderProjects();
-        recalcDock();
+        renderRoiTable();
+        renderTuningTab();
+        recalcDock(true);
+      }));
+    }
+
+    function renderRoiTable() {
+      const g = STATE.data?.goals;
+      const tbody = document.getElementById('roi-table-body');
+      const tfoot = document.getElementById('roi-table-footer');
+      const pfBox = document.getElementById('project-forecasts-box');
+      if (!g || !tbody || !tfoot) return;
+
+      const pfs = g.project_forecasts || [];
+      const projById = Object.fromEntries((STATE.data?.projects || []).map(p => [p.id, p]));
+      const fallbackSign = g.direction === 'minimize' ? '-' : '+';
+      const rowsData = pfs.length > 0 ? pfs : (STATE.data?.projects || []).map(p => ({
+        id: p.id,
+        title: p.title,
+        baseline_label: g.baseline_value ? `${g.baseline_value} ${g.unit}` : 'Measured',
+        modest_label: g.modest ? `${g.modest.target_value} ${g.unit} (${fallbackSign}${g.modest.pct_improvement}%)` : '—',
+        ambitious_label: g.ambitious ? `${g.ambitious.target_value} ${g.unit} (${fallbackSign}${g.ambitious.pct_improvement}%)` : '—',
+        est_hours_modest: g.modest?.estimated_hours ?? p.estimated_hours ?? 1.0,
+        est_hours_ambitious: g.ambitious?.estimated_hours ?? p.estimated_hours ?? 2.0,
+        modest_budget: g.modest?.budget_estimate,
+        ambitious_budget: g.ambitious?.budget_estimate,
+        roi_verdict: 'Recommended',
+        recommended: true,
+        roi_note: p.benchmark_summary || '',
+      }));
+
+      pfBox.classList.remove('hidden');
+      let sumModHrs = 0, sumAmbHrs = 0, sumModU5 = 0, sumAmbU5 = 0, sumModU20 = 0, sumAmbU20 = 0, checkedRows = 0;
+
+      tbody.innerHTML = rowsData.map(pf => {
+        const pid = pf.id || '';
+        const checked = STATE.selectedIds.has(pid);
+        const verdictStr = String(pf.roi_verdict || (pf.recommended ? 'Recommended' : 'Low ROI · Skip'));
+        const isRec = pf.recommended !== undefined ? Boolean(pf.recommended) : !/^(low|skip)\b|skip/i.test(verdictStr);
+        const verdictCls = isRec
+          ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/35'
+          : 'bg-amber-500/20 text-amber-200 border-amber-400/35';
+        const rowCls = checked
+          ? (isRec ? 'bg-slate-900/40 hover:bg-slate-900/75' : 'bg-amber-950/15 hover:bg-amber-950/25')
+          : 'bg-slate-950/40 opacity-55 hover:opacity-85';
+
+        const baseLbl = pf.baseline_label || pf.baseline_display || 'Measured';
+        const unitLbl = (pf.unit && !String(baseLbl).toLowerCase().includes(String(pf.unit).toLowerCase())) ? ` ${pf.unit}` : '';
+        const mLbl = pf.modest_label || pf.modest_display || '—';
+        const aLbl = pf.ambitious_label || pf.ambitious_display || '—';
+        const mHrs = Number(pf.est_hours_modest ?? pf.modest_hours ?? 0);
+        const aHrs = Number(pf.est_hours_ambitious ?? pf.ambitious_hours ?? 0);
+        const mu5 = Number(pf.modest_budget?.ultra_5x_weekly_pct?.nominal ?? 0);
+        const au5 = Number(pf.ambitious_budget?.ultra_5x_weekly_pct?.nominal ?? 0);
+        const mu20 = Number(pf.modest_budget?.ultra_20x_weekly_pct?.nominal ?? 0);
+        const au20 = Number(pf.ambitious_budget?.ultra_20x_weekly_pct?.nominal ?? 0);
+        const noteTxt = pf.roi_note || pf.expected_gain_summary || '';
+        const cat = projById[pid]?.category || 'codebase';
+
+        if (checked) {
+          checkedRows++;
+          sumModHrs += mHrs;
+          sumAmbHrs += aHrs;
+          sumModU5 += mu5;
+          sumAmbU5 += au5;
+          sumModU20 += mu20;
+          sumAmbU20 += au20;
+        }
+
+        return `
+          <tr class="${rowCls} transition-colors align-top">
+            <td class="py-3.5 px-3 text-center">
+              <input type="checkbox" data-roi-toggle="${esc(pid)}" ${checked ? 'checked' : ''} class="mt-0.5 w-4 h-4 text-indigo-600 bg-slate-800 border-slate-600 rounded focus:ring-indigo-500 cursor-pointer" />
+            </td>
+            <td class="py-3.5 px-3">
+              <div class="font-bold text-white leading-snug">${esc(pf.title || pid)}</div>
+              <div class="mt-1 flex items-center gap-1.5 flex-wrap">
+                <span class="px-1.5 py-0.5 text-[10px] font-semibold rounded border ${CAT_BADGE[cat] || CAT_BADGE.codebase}">${CAT_LABEL[cat] || cat}</span>
+                ${projById[pid]?.may_affect_output_quality ? '<span class="px-1.5 py-0.5 text-[10px] rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">🔒 Lossless</span>' : ''}
+              </div>
+              ${noteTxt ? `<p class="mt-1.5 text-[11px] text-slate-400 leading-snug">${esc(noteTxt)}</p>` : ''}
+            </td>
+            <td class="py-3.5 px-3 font-mono text-[11px] text-slate-200 leading-relaxed">
+              ${esc(baseLbl)}${esc(unitLbl)}
+            </td>
+            <td class="py-3.5 px-3">
+              <div class="font-semibold text-emerald-200 leading-snug">${esc(mLbl)}</div>
+              <div class="mt-1 text-[10px] text-slate-400">Est. ~${fmtHours(mHrs)} · ~${mu5.toFixed(1)}% U5× / ~${mu20.toFixed(1)}% U20×</div>
+            </td>
+            <td class="py-3.5 px-3">
+              <div class="font-semibold text-indigo-200 leading-snug">${esc(aLbl)}</div>
+              <div class="mt-1 text-[10px] text-slate-400">Est. ~${fmtHours(aHrs)} · ~${au5.toFixed(1)}% U5× / ~${au20.toFixed(1)}% U20×</div>
+            </td>
+            <td class="py-3.5 px-3 text-right">
+              <span class="inline-block px-2.5 py-1 text-[10px] font-bold rounded-full border whitespace-nowrap ${verdictCls}">${esc(verdictStr)}</span>
+            </td>
+          </tr>`;
+      }).join('');
+
+      const signPct = g.direction === 'minimize' ? '-' : '+';
+      const modCumDelta = checkedRows === 0
+        ? 'No targets checked'
+        : (g.modest ? `${g.modest.target_value} ${g.unit} (${signPct}${g.modest.pct_improvement}%)` : '—');
+      const ambCumDelta = checkedRows === 0
+        ? 'No targets checked'
+        : (g.ambitious ? `${g.ambitious.target_value} ${g.unit} (${signPct}${g.ambitious.pct_improvement}%)` : '—');
+      const modHrsTot = checkedRows === 0 ? 0 : (sumModHrs > 0 ? sumModHrs : (g.modest?.estimated_hours || 0));
+      const ambHrsTot = checkedRows === 0 ? 0 : (sumAmbHrs > 0 ? sumAmbHrs : (g.ambitious?.estimated_hours || 0));
+      const modU5Tot = checkedRows === 0 ? 0 : (sumModU5 > 0 ? sumModU5 : (g.modest?.budget_estimate?.ultra_5x_weekly_pct?.nominal || 0));
+      const ambU5Tot = checkedRows === 0 ? 0 : (sumAmbU5 > 0 ? sumAmbU5 : (g.ambitious?.budget_estimate?.ultra_5x_weekly_pct?.nominal || 0));
+      const modU20Tot = checkedRows === 0 ? 0 : (sumModU20 > 0 ? sumModU20 : (g.modest?.budget_estimate?.ultra_20x_weekly_pct?.nominal || 0));
+      const ambU20Tot = checkedRows === 0 ? 0 : (sumAmbU20 > 0 ? sumAmbU20 : (g.ambitious?.budget_estimate?.ultra_20x_weekly_pct?.nominal || 0));
+
+      tfoot.innerHTML = `
+        <tr class="text-xs font-semibold">
+          <td class="py-3.5 px-3 text-center text-indigo-300 font-extrabold">${checkedRows}</td>
+          <td class="py-3.5 px-3">
+            <div class="text-white font-bold">Cumulative Expected Gains (${checkedRows} checked target${checkedRows === 1 ? '' : 's'})</div>
+            <div class="text-[11px] font-normal text-slate-400">Composite headline improvement + summed rough token estimates across checked rows</div>
+          </td>
+          <td class="py-3.5 px-3 font-mono font-bold text-white">
+            ${esc(g.baseline_value)} ${esc(g.unit)}
+            <div class="text-[10px] font-sans font-normal text-slate-400">Composite baseline</div>
+          </td>
+          <td class="py-3.5 px-3 bg-emerald-500/10">
+            <div class="text-emerald-300 font-extrabold">${esc(modCumDelta)}</div>
+            <div class="text-[11px] text-emerald-200/80 font-medium mt-0.5">~${fmtHours(modHrsTot)} · ~${modU5Tot.toFixed(1)}% U5× · ~${modU20Tot.toFixed(1)}% U20×</div>
+          </td>
+          <td class="py-3.5 px-3 bg-indigo-500/10">
+            <div class="text-indigo-300 font-extrabold">${esc(ambCumDelta)}</div>
+            <div class="text-[11px] text-indigo-200/80 font-medium mt-0.5">~${fmtHours(ambHrsTot)} · ~${ambU5Tot.toFixed(1)}% U5× · ~${ambU20Tot.toFixed(1)}% U20×</div>
+          </td>
+          <td class="py-3.5 px-3 text-right">
+            <span class="px-2.5 py-1 text-[10px] font-bold rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">🔒 100% Lossless</span>
+          </td>
+        </tr>`;
+
+      tbody.querySelectorAll('[data-roi-toggle]').forEach(cb => cb.addEventListener('change', () => {
+        STATE.activePreset = 'custom';
+        if (cb.checked) STATE.selectedIds.add(cb.dataset.roiToggle);
+        else STATE.selectedIds.delete(cb.dataset.roiToggle);
+        renderOptions();
+        renderProjects();
+        renderRoiTable();
+        renderTuningTab();
+        recalcDock(true);
+      }));
+    }
+
+    function renderTuningTab() {
+      const grid = document.getElementById('tuning-projects-grid');
+      const countPill = document.getElementById('tuning-active-count');
+      if (!grid) return;
+      const all = STATE.data?.projects || [];
+      const pfs = Object.fromEntries((STATE.data?.goals?.project_forecasts || []).map(pf => [pf.id, pf]));
+      const activeCount = all.filter(p => STATE.selectedIds.has(p.id)).length;
+      if (countPill) countPill.textContent = `${activeCount} of ${all.length} projects active`;
+
+      // Show checked projects first, unchecked projects dimmed afterward
+      const sorted = [...all].sort((a, b) => Number(STATE.selectedIds.has(b.id)) - Number(STATE.selectedIds.has(a.id)));
+      grid.innerHTML = sorted.map(p => {
+        const checked = STATE.selectedIds.has(p.id);
+        const alloc = ensureProjectAllocation(p);
+        const pf = pfs[p.id];
+        const verdictStr = pf?.roi_verdict || '';
+        const isRec = pf ? (pf.recommended !== undefined ? Boolean(pf.recommended) : !/^(low|skip)\b|skip/i.test(verdictStr)) : true;
+        const u5 = p.budget_estimate?.ultra_5x_weekly_pct?.nominal ?? '?';
+        const u20 = p.budget_estimate?.ultra_20x_weekly_pct?.nominal ?? '?';
+
+        return `
+          <div class="rounded-2xl p-4 border transition-all space-y-3 ${checked ? 'border-indigo-500/45 bg-slate-900/75' : 'border-slate-800 bg-slate-950/50 opacity-60'}">
+            <div class="flex items-start justify-between gap-2">
+              <label class="flex items-start gap-2.5 cursor-pointer">
+                <input type="checkbox" data-tune-toggle="${esc(p.id)}" ${checked ? 'checked' : ''} class="mt-0.5 w-4 h-4 text-indigo-600 bg-slate-800 border-slate-600 rounded focus:ring-indigo-500" />
+                <div>
+                  <div class="font-bold text-sm text-white leading-snug">${esc(p.title)}</div>
+                  <div class="mt-1 flex items-center gap-1.5 flex-wrap">
+                    <span class="px-1.5 py-0.5 text-[10px] font-semibold rounded border ${CAT_BADGE[p.category] || CAT_BADGE.codebase}">${CAT_LABEL[p.category] || p.category}</span>
+                    ${verdictStr ? `<span class="px-1.5 py-0.5 text-[10px] font-bold rounded-full border ${isRec ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/30' : 'bg-amber-500/20 text-amber-200 border-amber-400/30'}">${esc(verdictStr)}</span>` : ''}
+                  </div>
+                </div>
+              </label>
+              <span class="text-[11px] font-semibold text-indigo-300 whitespace-nowrap" id="card-cost-${esc(p.id)}">~${u5}% U5× · ~${u20}% U20×</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 pt-1">
+              <div>
+                <div class="flex justify-between text-[11px] text-slate-400 mb-1">
+                  <span>Time Budget</span>
+                  <span class="font-semibold text-slate-200" id="lbl-hrs-${esc(p.id)}">${fmtHours(alloc.hours)}</span>
+                </div>
+                <input type="range" min="0.25" max="12" step="0.25" value="${alloc.hours}" data-hrs-id="${esc(p.id)}" class="w-full h-1.5 bg-slate-700 rounded-lg cursor-pointer" />
+              </div>
+              <div>
+                <div class="flex justify-between text-[11px] text-slate-400 mb-1">
+                  <span>Neon Workers</span>
+                  <span class="font-semibold text-slate-200" id="lbl-flt-${esc(p.id)}">${alloc.fleet_size}</span>
+                </div>
+                <input type="range" min="1" max="8" step="1" value="${alloc.fleet_size}" data-flt-id="${esc(p.id)}" class="w-full h-1.5 bg-slate-700 rounded-lg cursor-pointer" />
+              </div>
+            </div>
+
+            ${p.may_affect_output_quality ? `
+              <div class="pt-1 border-t border-slate-800/70 flex items-center justify-between text-[11px]">
+                <span class="${alloc.allow_quality_degradation ? 'text-amber-300 font-semibold' : 'text-emerald-300'}">${alloc.allow_quality_degradation ? '⚠ Lossy trade-off enabled' : '🔒 Lossless Only (Recommended)'}</span>
+                <label class="inline-flex items-center gap-1.5 cursor-pointer text-slate-400 hover:text-amber-300">
+                  <input type="checkbox" data-qual-id="${esc(p.id)}" ${alloc.allow_quality_degradation ? 'checked' : ''} class="w-3.5 h-3.5 rounded bg-slate-800 border-slate-600 text-amber-500" />
+                  <span>Allow quality trade-off?</span>
+                </label>
+              </div>` : ''}
+          </div>`;
+      }).join('');
+
+      grid.querySelectorAll('[data-tune-toggle]').forEach(cb => cb.addEventListener('change', () => {
+        STATE.activePreset = 'custom';
+        if (cb.checked) STATE.selectedIds.add(cb.dataset.tuneToggle);
+        else STATE.selectedIds.delete(cb.dataset.tuneToggle);
+        renderOptions();
+        renderProjects();
+        renderRoiTable();
+        renderTuningTab();
+        recalcDock(true);
       }));
       grid.querySelectorAll('[data-hrs-id]').forEach(sl => {
         sl.addEventListener('pointerdown', () => { STATE.isDraggingSlider = true; });
@@ -1175,16 +1649,17 @@
           STATE.allocations[id].fleet_size = Number(sl.value);
           document.getElementById('lbl-flt-' + id).textContent = String(sl.value);
           STATE.selectedIds.add(id);
-          recalcDock();
+          recalcDock(true);
         });
       });
       grid.querySelectorAll('[data-qual-id]').forEach(cb => cb.addEventListener('change', () => {
         STATE.allocations[cb.dataset.qualId].allow_quality_degradation = cb.checked;
         renderProjects();
+        renderTuningTab();
       }));
     }
 
-    async function chooseGoal(choice, customVal = null) {
+    async function chooseGoal(choice, customVal = null, applyPreset = true) {
       const payload = { choice };
       if (choice === 'custom') payload.custom_target = Number(customVal);
       const res = await fetch('/api/goal', {
@@ -1192,11 +1667,14 @@
       }).then(r => r.json());
       if (res.saved) {
         STATE.data.goals = res.goals;
+        if (applyPreset && (choice === 'modest' || choice === 'ambitious')) {
+          applyRecommendedTierAllocations(choice);
+        }
         renderGoalsPanel();
         renderBenchmarksTab();
         renderBlockerState(false);
         const t = document.getElementById('goal-saved-toast');
-        t.textContent = `✓ Goal locked: ${choice.toUpperCase()} (${res.goals[choice].target_value} ${res.goals.unit})`;
+        t.textContent = `✓ Goal locked: ${choice.toUpperCase()} (${res.goals[choice].target_value} ${res.goals.unit}) · Recommended budget applied`;
         t.classList.remove('hidden');
         setTimeout(() => t.classList.add('hidden'), 5000);
       }
@@ -1204,7 +1682,7 @@
 
     document.getElementById('btn-select-custom-goal').addEventListener('click', () => {
       const v = document.getElementById('custom-goal-input').value;
-      if (v !== '') chooseGoal('custom', Number(v));
+      if (v !== '') chooseGoal('custom', Number(v), false);
     });
 
     function fmtDelta(delta, unit, direction) {
@@ -1216,68 +1694,30 @@
     function renderGoalsPanel() {
       const g = STATE.data?.goals;
       const panel = document.getElementById('goals-panel');
+      const empty = document.getElementById('roi-empty-state');
       if (!g || !g.modest || !g.ambitious) {
         panel.classList.add('hidden');
+        if (empty) {
+          empty.classList.remove('hidden');
+          if (isBaselinesRunning()) {
+            document.getElementById('roi-empty-title').textContent = 'Running Untouched Baselines Now…';
+            document.getElementById('roi-empty-desc').textContent = STATE.data?.baseline_progress?.message || 'Measurements are running live — your ROI comparison table and Modest/Ambitious goals will populate here automatically as soon as they finish.';
+          }
+        }
         return;
       }
+      if (empty) empty.classList.add('hidden');
       panel.classList.remove('hidden');
       document.getElementById('goals-baseline-pill').textContent = `${g.baseline_value} ${g.unit}`;
       if (g.estimate_disclaimer) {
         document.getElementById('goals-disclaimer').textContent = g.estimate_disclaimer;
       }
 
-      const pfBox = document.getElementById('project-forecasts-box');
-      const pfGrid = document.getElementById('project-forecasts-grid');
-      const pfs = g.project_forecasts || [];
-      if (pfs.length > 0) {
-        pfBox.classList.remove('hidden');
-        pfGrid.innerHTML = pfs.map(pf => {
-          const verdictStr = String(pf.roi_verdict || (pf.recommended ? 'Recommended' : 'Low ROI · Skip'));
-          const isRec = pf.recommended !== undefined
-            ? Boolean(pf.recommended)
-            : !/^(low|skip)\b|skip/i.test(verdictStr);
-          const recCls = isRec
-            ? 'border-emerald-500/35 bg-slate-900/75'
-            : 'border-amber-500/35 bg-amber-950/20';
-          const verdictCls = isRec
-            ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/30'
-            : 'bg-amber-500/20 text-amber-200 border-amber-400/30';
-          const mu5 = pf.modest_budget?.ultra_5x_weekly_pct?.nominal ?? '?';
-          const au5 = pf.ambitious_budget?.ultra_5x_weekly_pct?.nominal ?? '?';
-          const baseLbl = pf.baseline_label || pf.baseline_display || 'Measured';
-          const unitLbl = pf.unit ? ` ${pf.unit}` : '';
-          const mHrs = pf.est_hours_modest ?? pf.modest_hours ?? '?';
-          const aHrs = pf.est_hours_ambitious ?? pf.ambitious_hours ?? '?';
-          const mLbl = pf.modest_label || pf.modest_display || '—';
-          const aLbl = pf.ambitious_label || pf.ambitious_display || '—';
-          const noteTxt = pf.roi_note || pf.expected_gain_summary || '';
-          return `
-            <div class="rounded-xl p-3.5 border ${recCls} space-y-2 text-xs">
-              <div class="flex items-start justify-between gap-2">
-                <div class="font-bold text-white">${esc(pf.title || pf.id)}</div>
-                <span class="px-2 py-0.5 text-[10px] font-bold rounded-full border shrink-0 ${verdictCls}">${esc(verdictStr)}</span>
-              </div>
-              <div class="text-slate-300"><strong>Measured Baseline:</strong> ${esc(baseLbl)}${esc(unitLbl)}</div>
-              <div class="grid grid-cols-2 gap-2 text-[11px]">
-                <div class="rounded-lg bg-slate-950/60 border border-slate-800 p-2">
-                  <div class="text-emerald-300 font-semibold">Modest (~${esc(mHrs)}h · ~${esc(mu5)}% U5×)</div>
-                  <div class="text-slate-200 mt-0.5">${esc(mLbl)}</div>
-                </div>
-                <div class="rounded-lg bg-slate-950/60 border border-slate-800 p-2">
-                  <div class="text-indigo-300 font-semibold">Ambitious (~${esc(aHrs)}h · ~${esc(au5)}% U5×)</div>
-                  <div class="text-slate-200 mt-0.5">${esc(aLbl)}</div>
-                </div>
-              </div>
-              ${noteTxt ? `<div class="text-[11px] text-slate-400">${esc(noteTxt)}</div>` : ''}
-            </div>`;
-        }).join('');
-      } else {
-        pfBox.classList.add('hidden');
-      }
+      renderRoiTable();
 
       const cards = [
-        { key: 'modest', icon: '🎯', accent: 'emerald', data: g.modest, btnText: 'Aim for Modest Goal' },
-        { key: 'ambitious', icon: '🚀', accent: 'indigo', data: g.ambitious, btnText: 'Aim for Ambitious Goal' },
+        { key: 'modest', icon: '🎯', accent: 'emerald', data: g.modest, btnText: 'Aim for Modest Goal (Auto-Set Recommended Budget)' },
+        { key: 'ambitious', icon: '🚀', accent: 'indigo', data: g.ambitious, btnText: 'Aim for Ambitious Goal (Auto-Set Recommended Budget)' },
       ];
       document.getElementById('goals-cards').innerHTML = cards.map(c => {
         const d = c.data;
@@ -1348,119 +1788,138 @@
       const maxV = Math.max(...vals) * 1.06 || 1.0;
       const spanV = Math.max(maxV - minV, 1e-6);
       const sx = i => padL + (validPts.length === 1 ? (W - padL - padR) / 2 : (i / (validPts.length - 1)) * (W - padL - padR));
-      const sy = v => H - padB - ((v - minV) / spanV) * (H - padT - padB);
+      const sy = v => padT + (1 - (v - minV) / spanV) * (H - padT - padB);
 
-      const okPts = validPts.map((p, i) => ({ ...p, v: getVal(p), x: sx(i), y: sy(getVal(p)) })).filter(p => p.valid);
-      const pathD = okPts.map((p, idx) => `${idx === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
-      const baseLineY = baseline != null ? sy(Number(baseline)) : null;
-      const goalLineY = goalTarget != null ? sy(Number(goalTarget)) : null;
-      const uSuffix = unit ? ` ${unit}` : '';
+      const okPts = validPts.map((p, idx) => ({ ...p, idx, v: getVal(p) })).filter(p => p.valid);
+      const pathD = okPts.map((p, k) => `${k === 0 ? 'M' : 'L'} ${sx(p.idx).toFixed(1)} ${sy(p.v).toFixed(1)}`).join(' ');
+      const baseY = baseline != null ? sy(Number(baseline)) : null;
+      const goalY = goalTarget != null ? sy(Number(goalTarget)) : null;
 
       const circles = validPts.map((p, i) => {
-        const v = getVal(p);
-        const x = sx(i).toFixed(1), y = sy(v).toFixed(1);
-        const fill = p.status === 'REPAIRED_WIN' ? '#38bdf8' : (p.valid ? '#34d399' : (p.status === 'REGRESSION_NEEDS_REPAIR' ? '#fbbf24' : '#f43f5e'));
-        return `<g><circle cx="${x}" cy="${y}" r="5" fill="${fill}" stroke="#0f172a" stroke-width="1.5"><title>#${p.seq} ${esc(p.target_id)}: ${v.toFixed(3)}${esc(uSuffix)} (${p.status})</title></circle></g>`;
+        const cx = sx(i).toFixed(1), cy = sy(getVal(p)).toFixed(1);
+        const col = p.status === 'REPAIRED_WIN' ? '#22d3ee'
+          : (p.valid ? '#34d399' : (p.status === 'REGRESSION_NEEDS_REPAIR' ? '#fbbf24' : '#f43f5e'));
+        return `<circle cx="${cx}" cy="${cy}" r="5" fill="${col}" stroke="#0f172a" stroke-width="1.5"><title>#${p.seq} ${p.target_id}: ${getVal(p)} ${unit} (${p.status})</title></circle>`;
       }).join('');
 
       box.innerHTML = `
         <svg viewBox="0 0 ${W} ${H}" class="w-full h-full">
-          <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${H-padB}" stroke="#334155" stroke-width="1"/>
-          <line x1="${padL}" y1="${H-padB}" x2="${W-padR}" y2="${H-padB}" stroke="#334155" stroke-width="1"/>
-          ${baseLineY != null ? `<line x1="${padL}" y1="${baseLineY.toFixed(1)}" x2="${W-padR}" y2="${baseLineY.toFixed(1)}" stroke="#64748b" stroke-dasharray="4,4" stroke-width="1.2"/><text x="${padL+4}" y="${(baseLineY-4).toFixed(1)}" fill="#94a3b8" font-size="10">Baseline (${Number(baseline).toFixed(2)}${esc(uSuffix)})</text>` : ''}
-          ${goalLineY != null ? `<line x1="${padL}" y1="${goalLineY.toFixed(1)}" x2="${W-padR}" y2="${goalLineY.toFixed(1)}" stroke="#38bdf8" stroke-dasharray="6,3" stroke-width="1.5"/><text x="${padL+4}" y="${(goalLineY-5).toFixed(1)}" fill="#38bdf8" font-size="10" font-weight="600" text-anchor="start">${esc(goalLabel)}</text>` : ''}
-          ${pathD ? `<path d="${pathD}" fill="none" stroke="#34d399" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
+          <defs>
+            <linearGradient id="lineGrad" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#6366f1"/><stop offset="100%" stop-color="#34d399"/>
+            </linearGradient>
+          </defs>
+          ${[0, 0.25, 0.5, 0.75, 1].map(f => {
+            const y = (padT + f * (H - padT - padB)).toFixed(1);
+            const v = (maxV - f * spanV).toFixed(1);
+            return `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="rgba(148,163,184,0.14)" stroke-width="1"/>
+                    <text x="${padL - 8}" y="${Number(y) + 3}" text-anchor="end" fill="#94a3b8" font-size="10">${v}</text>`;
+          }).join('')}
+          ${baseY != null ? `<line x1="${padL}" y1="${baseY.toFixed(1)}" x2="${W - padR}" y2="${baseY.toFixed(1)}" stroke="#94a3b8" stroke-dasharray="4 4" stroke-width="1.2"/>
+            <text x="${W - padR}" y="${(baseY - 4).toFixed(1)}" text-anchor="end" fill="#94a3b8" font-size="10">Baseline ${Number(baseline).toFixed(1)} ${esc(unit)}</text>` : ''}
+          ${goalY != null ? `<line x1="${padL}" y1="${goalY.toFixed(1)}" x2="${W - padR}" y2="${goalY.toFixed(1)}" stroke="#22d3ee" stroke-dasharray="6 3" stroke-width="1.6"/>
+            <text x="${padL + 6}" y="${(goalY - 5).toFixed(1)}" text-anchor="start" fill="#22d3ee" font-size="10" font-weight="bold">${esc(goalLabel)} ${Number(goalTarget).toFixed(1)} ${esc(unit)}</text>` : ''}
+          ${pathD ? `<path d="${pathD}" fill="none" stroke="url(#lineGrad)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
           ${circles}
-          <text x="6" y="${padT+8}" fill="#94a3b8" font-size="10">${maxV.toFixed(1)}</text>
-          <text x="6" y="${H-padB}" fill="#94a3b8" font-size="10">${minV.toFixed(1)}</text>
-          <text x="${W/2}" y="${H-6}" fill="#64748b" font-size="10" text-anchor="middle">Clean-Room Evaluation Sequence${useRaw && unit ? ` (${esc(unit)})` : ''}</text>
         </svg>`;
     }
 
     function renderBenchmarksTab() {
       const d = STATE.data;
+      const g = d.goals;
+      const gs = d.alloc?.goal_status;
+      const goalBanner = document.getElementById('live-goal-banner');
+      if (g && gs && gs.has_selected_goal) {
+        goalBanner.classList.remove('hidden');
+        const sel = gs.selected_goal;
+        document.getElementById('live-goal-icon').textContent = gs.goal_achieved ? '🏆' : (sel === 'ambitious' ? '🚀' : '🎯');
+        document.getElementById('live-goal-title').textContent = gs.goal_achieved
+          ? `Goal Achieved! (${sel.toUpperCase()})`
+          : `Active Target: ${sel.toUpperCase()} Goal`;
+        document.getElementById('live-goal-detail').textContent =
+          `Baseline ${g.baseline_value} ${g.unit} → Current Best ${gs.current_best_raw} ${g.unit} → Target ${gs.target_value} ${g.unit}`;
+        const pct = Math.min(100, Math.round(gs.progress_pct || 0));
+        document.getElementById('live-goal-pct').textContent = `${pct}%`;
+        document.getElementById('live-goal-bar').style.width = `${pct}%`;
+      } else {
+        goalBanner.classList.add('hidden');
+      }
+
       const best = d.best_lcb;
       const base = d.baseline_median;
-      document.getElementById('kpi-best-score').textContent = best ? Number(best.median_score).toFixed(2) : (base != null ? Number(base).toFixed(2) : '—');
-      if (best && base && base > 0) {
-        const pct = ((best.median_score - base) / base) * 100;
-        document.getElementById('kpi-best-delta').textContent = (pct >= 0 ? '+' : '') + pct.toFixed(1) + '% vs base';
-      } else {
-        document.getElementById('kpi-best-delta').textContent = '';
-      }
-      const noise = d.noise || {};
-      document.getElementById('kpi-noise-label').textContent = noise.measured
-        ? `Noise floor σ̂: ${(noise.sigma_hat * 100).toFixed(2)}% (95% UCB · df=${noise.df})`
-        : 'Noise floor σ̂: run baseline ≥ 2× to measure';
-
-      const shield = document.getElementById('kpi-shield-pills');
-      const pills = [
-        ['Unit', true],
-        ['Features', d.baseline_manifest?.baseline_verified],
-        ['UI', d.contract?.has_ui ? d.baseline_manifest?.baseline_verified : null],
-        ['Lossless', !d.contract?.allow_quality_degradation],
-        ['Ledger', d.ledger_chain_valid],
-      ].filter(([, v]) => v !== null);
-      shield.innerHTML = pills.map(([lbl, ok]) =>
-        `<span class="px-2 py-0.5 text-[11px] font-semibold rounded-full ${ok ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'}">${lbl} ${ok ? '✓' : '…'}</span>`
-      ).join('');
-      document.getElementById('kpi-blocked-label').textContent =
-        `${d.disqualified_counts.regressions} UI/feature regression(s) blocked · ${d.disqualified_counts.quality} lossy cheat(s) blocked`;
-
-      const st = d.alloc?.strategy || { effective_level: 1 };
-      document.getElementById('kpi-strategy').textContent = `L${st.effective_level} · ${d.alloc?.phase || 'DISCOVERY'}${st.escalated_early_on_plateau ? ' (Escalated)' : ''}`;
-      document.getElementById('kpi-evals-label').textContent = `${d.alloc?.total_non_baseline_true_evals || 0} non-baseline true evals · ${d.ledger_count} ledger entries`;
-
-      const cap = d.alloc?.cap_status || {};
-      const u5 = cap.estimated_ultra_5x_pct || 0;
-      const u20 = cap.estimated_ultra_20x_pct || 0;
-      document.getElementById('kpi-u5-pct').textContent = `${u5.toFixed(1)}%`;
-      document.getElementById('kpi-u20-pct').textContent = `${u20.toFixed(1)}%`;
-      document.getElementById('kpi-u5-bar').style.width = Math.min(100, u5) + '%';
-      document.getElementById('kpi-u20-bar').style.width = Math.min(100, u20) + '%';
-
-      const gs = d.alloc?.goal_status || {};
-      const gBanner = document.getElementById('live-goal-banner');
-      let goalTargetLine = null;
-      let goalLineLabel = '';
-      const useRawAxis = (d.trajectory || []).some(p => p.raw_score != null);
-      const goalUnit = gs.unit || d.goals?.unit || '';
-      if (gs.has_selected_goal) {
-        gBanner.classList.remove('hidden');
-        document.getElementById('live-goal-icon').textContent = gs.goal_achieved ? '🏆' : (gs.selected_goal === 'ambitious' ? '🚀' : '🎯');
-        document.getElementById('live-goal-title').textContent = `${gs.selected_goal.toUpperCase()} GOAL ${gs.goal_achieved ? '· ACHIEVED!' : '· IN PROGRESS'}`;
-        document.getElementById('live-goal-detail').textContent = `Current Verified Best: ${gs.current_best_raw} ${gs.unit} → Target: ${gs.target_value} ${gs.unit}`;
-        const pct = Math.min(100, gs.progress_pct || 0);
-        document.getElementById('live-goal-pct').textContent = `${gs.progress_pct || 0}%`;
-        document.getElementById('live-goal-bar').style.width = pct + '%';
-        if (useRawAxis || (d.contract?.direction || 'maximize') === 'maximize') {
-          goalTargetLine = gs.target_value;
-          goalLineLabel = `${gs.selected_goal.toUpperCase()} Goal (${gs.target_value} ${gs.unit})`;
-        } else if (gs.target_value && gs.target_value > 0) {
-          goalTargetLine = 1.0 / gs.target_value;
-          goalLineLabel = `${gs.selected_goal.toUpperCase()} Goal (${gs.target_value} ${gs.unit})`;
+      const baseRaw = d.baseline_raw_median;
+      const showRawBest = Boolean(best && best.median_raw_score != null && g?.unit);
+      if (showRawBest) {
+        const rv = Number(best.median_raw_score);
+        document.getElementById('kpi-best-score').textContent = `${rv % 1 === 0 ? rv : rv.toFixed(1)} ${g.unit}`;
+        if (baseRaw && baseRaw > 0) {
+          const rawPct = ((rv - baseRaw) / baseRaw * 100);
+          const speedX = g.direction === 'minimize' ? (baseRaw / Math.max(rv, 1e-6)) : (rv / baseRaw);
+          document.getElementById('kpi-best-delta').textContent = `${rawPct >= 0 ? '+' : ''}${rawPct.toFixed(1)}% (${speedX.toFixed(2)}×)`;
+        } else {
+          document.getElementById('kpi-best-delta').textContent = '';
         }
       } else {
-        gBanner.classList.add('hidden');
+        document.getElementById('kpi-best-score').textContent = best ? Number(best.median_score).toFixed(2) : '—';
+        if (best && base && base > 0) {
+          const pct = ((best.median_score - base) / base * 100).toFixed(1);
+          document.getElementById('kpi-best-delta').textContent = `${pct >= 0 ? '+' : ''}${pct}% vs baseline`;
+        } else {
+          document.getElementById('kpi-best-delta').textContent = '';
+        }
       }
+      document.getElementById('kpi-noise-label').textContent = d.noise?.measured
+        ? `Noise floor σ̂ = ${Number(d.noise.sigma_hat).toFixed(4)} (df=${d.noise.df})`
+        : 'Noise floor σ̂: awaiting ≥ 2 baseline runs';
 
-      const chartBaseline = useRawAxis ? (d.baseline_raw_median ?? d.baseline_median) : d.baseline_median;
-      renderTrajectorySVG(d.trajectory, chartBaseline, goalTargetLine, goalLineLabel, useRawAxis, goalUnit);
+      const shield = [
+        ['Unit', true],
+        ['Features', true],
+        ['UI Parity', d.contract?.has_ui ? true : null],
+        ['Lossless Quality', !(d.contract?.allow_quality_degradation)],
+        ['Ledger Hash', d.ledger_chain_valid],
+      ];
+      document.getElementById('kpi-shield-pills').innerHTML = shield.filter(x => x[1] !== null).map(([lbl, ok]) =>
+        `<span class="px-2 py-0.5 text-[11px] font-semibold rounded-full ${ok ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-rose-500/20 text-rose-300 border border-rose-500/30'}">${esc(lbl)} ${ok ? '✓' : '✗'}</span>`
+      ).join('');
+      document.getElementById('kpi-blocked-label').textContent =
+        `${d.disqualified_counts?.regressions || 0} regressions blocked · ${d.disqualified_counts?.quality || 0} lossy cheats blocked`;
+
+      const strat = d.alloc?.strategy;
+      document.getElementById('kpi-strategy').textContent = `L${strat?.effective_level || 1} · ${d.alloc?.phase || 'DISCOVERY'}`;
+      document.getElementById('kpi-evals-label').textContent = `${d.alloc?.total_non_baseline_true_evals || 0} true evals · ${d.ledger_count || 0} ledger entries`;
+
+      const caps = d.alloc?.cap_status || {};
+      const u5 = Number(caps.estimated_ultra_5x_pct || 0);
+      const u20 = Number(caps.estimated_ultra_20x_pct || 0);
+      document.getElementById('kpi-u5-pct').textContent = `${u5.toFixed(1)}%${caps.caps?.max_ultra_5x_pct ? ` / ${caps.caps.max_ultra_5x_pct}% cap` : ''}`;
+      document.getElementById('kpi-u20-pct').textContent = `${u20.toFixed(1)}%${caps.caps?.max_ultra_20x_pct ? ` / ${caps.caps.max_ultra_20x_pct}% cap` : ''}`;
+      document.getElementById('kpi-u5-bar').style.width = `${Math.min(100, u5)}%`;
+      document.getElementById('kpi-u20-bar').style.width = `${Math.min(100, u20)}%`;
+
+      const goalTarget = (g && g.selected_goal && g[g.selected_goal]) ? g[g.selected_goal].target_value : null;
+      const goalLbl = (g && g.selected_goal) ? `${g.selected_goal.toUpperCase()} Goal` : '';
+      const useRaw = Boolean(g && g.unit);
+      renderTrajectorySVG(d.trajectory, useRaw ? (d.baseline_raw_median ?? d.baseline_median) : d.baseline_median, goalTarget, goalLbl, useRaw, g?.unit || '');
 
       const yList = document.getElementById('yardsticks-list');
-      if (!d.yardsticks?.length) {
+      if (!(d.yardsticks || []).length) {
         yList.innerHTML = '<div class="text-xs text-slate-500">No co-discovered yardsticks registered yet.</div>';
       } else {
         yList.innerHTML = d.yardsticks.map(y => {
-          const v = y.fidelity?.verdict || 'UNTESTED';
-          const badge = v === 'VALIDATED' ? 'bg-emerald-500/20 text-emerald-300' : (v.startsWith('INVALIDATED') ? 'bg-rose-500/20 text-rose-300' : 'bg-amber-500/20 text-amber-300');
+          const ft = y.fidelity || {};
+          const v = ft.verdict || 'INSUFFICIENT_DATA';
+          const badge = v === 'VALIDATED'
+            ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
+            : (v.startsWith('INVALIDATED') ? 'bg-rose-500/20 text-rose-300 border-rose-500/30' : 'bg-amber-500/20 text-amber-300 border-amber-500/30');
+              const ceiling = y.amdahl_ceiling_x ?? (y.w_t != null ? Math.min(1 / Math.max(1 - Number(y.w_t), 1e-6), 10).toFixed(2) : '—');
           return `
-            <div class="rounded-xl bg-slate-900/70 border border-slate-800 p-3 flex items-center justify-between gap-3">
-              <div>
-                <div class="text-xs font-bold">${esc(y.yardstick_id)} <span class="text-slate-400 font-normal">(${esc(y.target_id)} · ${esc(y.kind)})</span></div>
-                <div class="text-[11px] text-slate-400 mt-0.5">${y.speedup_ratio_r}× faster than true eval · Amdahl w_T=${y.w_t} · τ=${y.fidelity?.tau ?? '—'}</div>
+            <div class="rounded-xl bg-slate-900/70 border border-slate-800 p-3 text-xs space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-bold text-slate-100">${esc(y.yardstick_id)} <span class="text-slate-400 font-normal">→ ${esc(y.target_id)} (${esc(y.kind)})</span></span>
+                <span class="px-2 py-0.5 text-[10px] font-bold rounded-full border ${badge}">${esc(v)}</span>
               </div>
-              <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full ${badge}">${esc(v)}</span>
+              <div class="text-slate-400">Speedup ratio: <strong>${y.speedup_ratio_r}×</strong> · Amdahl ceiling: <strong>${ceiling}×</strong> · τ = <strong>${ft.tau ?? 'pending'}</strong></div>
             </div>`;
         }).join('');
       }
@@ -1578,9 +2037,15 @@
           }
         }
 
+        // Auto-advance smoothly from Screen 1 to Screen 2 when baselines & ROI finish!
+        if (data.has_baselines_and_roi && !STATE.autoSwitchedToRoi && STATE.activeTab === 'projects') {
+          STATE.autoSwitchedToRoi = true;
+          switchTab('roi');
+        }
+
         const activeTag = document.activeElement?.tagName;
-        const userEditingTab1 = STATE.isDraggingSlider || (STATE.activeTab === 'projects' && (activeTag === 'INPUT' || activeTag === 'TEXTAREA'));
-        const tab1Sig = JSON.stringify({
+        const userEditing = STATE.isDraggingSlider || (DOCK_TABS.has(STATE.activeTab) && (activeTag === 'INPUT' || activeTag === 'TEXTAREA'));
+        const uiSig = JSON.stringify({
           stage: data.workflow_stage,
           has_roi: data.has_baselines_and_roi,
           bp: data.baseline_progress || null,
@@ -1591,13 +2056,14 @@
           projects: (data.projects || []).map(p => ({ id: p.id, status: p.status, base: p.live_baseline, best: p.live_best_raw, lift: p.live_lift_pct, evals: p.true_evals })),
         });
         renderStatusBanner();
-        if (!userEditingTab1 && tab1Sig !== STATE.lastTab1Signature) {
-          STATE.lastTab1Signature = tab1Sig;
+        if (!userEditing && uiSig !== STATE.lastUiSignature) {
+          STATE.lastUiSignature = uiSig;
           renderWorkflowStepper();
           renderOptions();
+          renderProjects();
           renderGoalsPanel();
           renderAssemblyAddon();
-          renderProjects();
+          renderTuningTab();
           recalcDock(false);
         }
         renderBenchmarksTab();

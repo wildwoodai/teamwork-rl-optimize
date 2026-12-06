@@ -22,42 +22,48 @@
 
 ---
 
-## Visual Project Manager Preview (`v2.1.1`)
+## Visual Project Manager Preview (`v2.2.0` · 5-Screen Architecture)
 
-All screenshots below show an anonymized demo workspace (`Kestrel Analytics (Demo)`) inside Antigravity's browser:
+All screenshots below show an anonymized demo workspace (`Kestrel Analytics (Demo)`) inside Antigravity's browser across all **5 focused screens**:
 
-### 1. Stage 1 — Pick Options to Benchmark *(Zero Budget Committed Yet)*
-![Stage 1: Scope Selection](docs/screenshots/01-stage1-scope-selection.png)
+### Screen 1 — Pick Options to Benchmark *(Zero Budget Committed Yet)*
+![Screen 1: Pick Options to Benchmark](docs/screenshots/01-stage1-scope-selection.png)
 
-### 2. Stage 2 — Live Running Baselines Progress *(New in v2.1.1)*
-![Stage 2: Live Running Baselines Progress](docs/screenshots/02-stage2-running-baselines.png)
+### Screen 1 (Live) — Running Untouched Baselines Progress
+![Screen 1 Live: Running Untouched Baselines Progress](docs/screenshots/02-stage2-running-baselines.png)
 
-### 3. Stage 3 — Measured Per-Project Expected ROI & Modest vs. Ambitious Goals
-![Stage 3: Measured Baselines & Per-Project Expected Lossless ROI](docs/screenshots/03-stage3-roi-and-goals.png)
+### Screen 2 — Measured Baselines & Expected Lossless ROI Table *(Cumulative Footer)*
+![Screen 2: Measured Baselines & Expected Lossless ROI Comparison Table](docs/screenshots/03-stage3-roi-and-goals.png)
 
-![Stage 3: Modest vs. Ambitious Goals & Ultra 5x/20x Estimates](docs/screenshots/03b-stage3-modest-vs-ambitious-goals.png)
+### Screen 2 (Lower) — Modest vs. Ambitious Auto-Configured Goals & Plain-English Assembly Explainer
+![Screen 2 Lower: Modest vs. Ambitious Auto-Configured Goals](docs/screenshots/03b-stage3-modest-vs-ambitious-goals.png)
 
-### 4. Stage 3 — Opt-In Lean 4 Arm64 Assembly Tier & Per-Project Resource Sliders
-![Stage 3: Opt-In Lean 4 Assembly Tier & 0.25h Sliders](docs/screenshots/04-stage3-assembly-and-sliders.png)
+![Screen 2 Assembly Explainer: Plain-English 3-Card Guide & Candidate Pure-CPU Loops](docs/screenshots/03c-stage3-assembly-explainer.png)
 
-### 5. Live Benchmarks, Clean-Room Trajectory & Yardstick Fidelity (Tab 2)
-![Tab 2: Live Benchmarks & DuoDiscover RL Swarm](docs/screenshots/05-live-benchmarks-swarm.png)
+### Screen 3 — Budget, Gemini 4 Neon Workers & Hard Caps *(Optional Fine-Tuning)*
+![Screen 3: Optional Budget, Neon Workers & Hard Caps Fine-Tuning](docs/screenshots/04-stage3-assembly-and-sliders.png)
 
-### 6. Confirmed Lossless Optimizations & Documentation Feed (Tab 3)
-![Tab 3: Confirmed Lossless Optimizations & Docs](docs/screenshots/06-confirmed-wins-docs.png)
+### Screen 4 — Live Benchmarks, Clean-Room Trajectory & Yardstick Fidelity
+![Screen 4: Live Benchmarks & DuoDiscover RL Swarm](docs/screenshots/05-live-benchmarks-swarm.png)
+
+### Screen 5 — Confirmed Lossless Optimizations & Documentation Feed
+![Screen 5: Confirmed Lossless Optimizations & Docs](docs/screenshots/06-confirmed-wins-docs.png)
 
 ---
 
 ## What It Does
 
-1. **Launches a 3-Stage Benchmark-First Visual Project Manager Inside Antigravity's Browser (`pm_server.py` + `pm_ui.html`):**
+1. **Launches a 5-Screen Benchmark-First Visual Project Manager Inside Antigravity's Browser (`pm_server.py` + `pm_ui.html`):**
    - Replaces giant chat walls with an interactive dark/light visual dashboard at `http://127.0.0.1:<PORT>` auto-refreshing every 2.5s (without rebuilding DOM while dragging sliders or typing) and automatic reactive wakeup (`dd_campaign.py wait-for-selection`).
-   - **Step 1 — Pick Options to Benchmark (Zero Budget Committed Yet!):** Displays every discovered **benchmarkable** optimization across **Codebase**, **Internal Resources**, and **External Paid Providers** with a brief explanation of what will be benchmarked, tiered **Option A / Option B / Option C** & **Select All** presets, and `🔒 Lossless Only` badges. Budget sliders, quota commitments, and RL launch controls stay hidden until real baselines are measured — you only click **`Run Baselines & Forecast ROI →`**.
-   - **Step 2 — Live Running Baselines Progress & Per-Project Expected ROI:** Streams a live **`Running Untouched Baselines… (completed / total)`** progress bar and per-card **`⏳ Running Baseline…` / `✓ Baselined`** badges (`dd_campaign.py baseline-progress`) while running untouched baselines (`≥ 4×` repeats for fast evals) **only on the options you selected**, then populates per-project **Measured Baseline → Modest / Ambitious Expected ROI** cards (explicitly flagging `Low ROI · Skip` items!) plus side-by-side **🎯 Modest Goal** and **🚀 Ambitious Goal** cards with exact native-unit deltas (`+540 qps`, `-320 ms`, `-450 ns`), `%` improvements, rationale, and rough weekly token `%` estimates (noting actual usage could take **far fewer or far more** tokens).
-   - **Step 3 — Confirm Budget & Launch RL Optimization:** ONLY AFTER reviewing measured baselines and expected ROI do per-project **Time Budget (`0.25h` steps)** & **Gemini 4 Neon Worker** sliders, live single-line **Gemini Ultra 5× & 20× weekly quota %** meters, optional **Hard Cap** inputs, and the **Opt-In Assembly-Level Optimization Add-On** (macOS & Windows ONLY — OFF by default) unlock for final launch confirmation.
-   - **Actionable Blocker Alerts + One-Click Jump-to-Checkbox:** The primary CTA button is never silently disabled. If anything blocks clicking **`Run Baselines & Forecast ROI →`** or **`Confirm Budget & Launch RL Optimization`** (such as forgetting to check a project checkbox or pick a Modest/Ambitious goal), an amber alert bar explicitly names every missing checkbox/step and provides a one-click **`Jump to ... →`** button that scrolls directly to, focuses, and highlights it.
-   - **Tab 2 — Live Benchmarks & Swarm:** Hero KPI strip (Student-$t$ LCB gain, Zero-Regression & Lossless Quality shield, L1–L4 escalation & Bandit phase, Ultra 5×/20× burn vs cap), active Goal Progress Bar, live **SVG Benchmark Trajectory Chart** (with Baseline + Target Goal lines), Yardstick Kendall's $\tau$ fidelity panel, and the **Keep-Gains-Fix-Regressions** tracker.
-   - **Tab 3 — Confirmed Optimizations & Docs (`document-win`):** Short visual documentation card (**What Changed**, **Why It Worked**, before → after delta pill, 5-gate parity badges, files modified) for every confirmed lossless speedup, plus `LESSONS.md` and a live **Mid-Run Steering** box writing straight to `MEMORY.md`.
+   - **Screen 1 — Pick Options to Benchmark *(Zero Budget Committed Yet!)*:** Displays every discovered **benchmarkable** optimization across **Codebase**, **Internal Resources**, and **External Paid Providers** with a brief explanation of what will be benchmarked, tiered **Option A / Option B / Option C** & **Select All** presets, and `🔒 Lossless Only` badges. Budget sliders and RL launch controls stay off Screen 1 — you simply click **`Run Baselines & Forecast ROI →`**, which immediately streams a live **`Running Untouched Baselines… (completed / total)`** progress bar and per-project `⏳ Running` / `✓ Done` chips (`dd_campaign.py baseline-progress`) while measuring untouched $x_0$ baselines (`≥ 4×` repeats for fast evals) **only on your selected options**.
+   - **Screen 2 — Baselines, ROI Table & Goal *(Auto-Opens When Baselines Finish!)*:**
+     - **Measured Baselines & Expected Lossless ROI Comparison Table:** Side-by-side columns (`Use` checkbox, `Optimization Target`, `Current Benchmark`, `Modest Expectation`, `Ambitious Expectation`, `ROI Verdict`), a one-click **`✓ Keep Recommended Only`** button to uncheck Low-ROI targets, and a dynamic **Cumulative Expected Gains** summary footer summing total Modest and Ambitious gains, hours, and rough Ultra 5×/20× estimates across checked rows.
+     - **Recommended Goal Selector (Modest vs. Ambitious vs. Custom):** Clicking **Modest** or **Ambitious** automatically applies recommended per-project hours & Neon workers so you can click **`Confirm Budget & Launch RL Optimization`** right away — zero manual slider tuning required!
+     - **Plain-English Assembly-Level Optimization Explainer** *(macOS & Windows ONLY — OFF by default)*: A clear 3-card jargon-free guide (*1. What does it actually do?*, *2. Why can't it silently break my app?*, *3. Should I turn it ON or leave it OFF?*), expandable candidate pure-CPU function & build-time `.s` linking panel, prerequisite alert, and explicit opt-in checkbox.
+   - **Screen 3 — Budget & Workers *(Optional Fine-Tuning)*:** Completely optional — you don't need to touch anything here if you're happy with the Modest or Ambitious preset from Screen 2. Expand anytime to tweak per-project **Time Budget (`0.25h` steps)**, **Gemini 4 Neon Workers (`1–8`)**, **Hard Spend Caps (`Max Hours`, `Max Ultra %`)**, or quality policy overrides, plus one-click **`Apply Modest Preset`** / **`Apply Ambitious Preset`** reset buttons.
+   - **Actionable Blocker Alerts + Cross-Screen Jump-to-Checkbox:** The primary CTA button is never silently disabled. If anything blocks clicking **`Run Baselines & Forecast ROI →`** or **`Confirm Budget & Launch RL Optimization`** (such as 0 rows checked or no Modest/Ambitious goal selected), an amber alert bar names every missing item with a one-click **`Jump to ... →`** button that switches to the right screen, scrolls directly to, focuses, and pulses the exact control.
+   - **Screen 4 — Live Benchmarks & Swarm:** Hero KPI strip (Student-$t$ LCB gain, Zero-Regression & Lossless Quality shield, L1–L4 escalation & Bandit phase, Ultra 5×/20× burn vs cap), active Goal Progress Bar, live **SVG Benchmark Trajectory Chart** (with Baseline + Target Goal lines), Yardstick Kendall's $\tau$ fidelity panel, and the **Keep-Gains-Fix-Regressions** tracker.
+   - **Screen 5 — Confirmed Wins & Docs (`document-win`):** Short visual documentation card (**What Changed**, **Why It Worked**, before → after delta pill, 5-gate parity badges, files modified) for every confirmed lossless speedup, plus `LESSONS.md` and a live **Mid-Run Steering** box writing straight to `MEMORY.md`.
 
 2. **Constrained Lossless Zero-Regression RL Reward:**
    $$f(x) = \begin{cases} R_{\text{perf}}(x) & \text{if } C_{\text{unit}}(x)=1 \;\land\; I_{\text{func}}(x)=1 \;\land\; I_{\text{UI}}(x)=1 \;\land\; I_{\text{qual}}(x)=1 \;\land\; A_{\text{cleanroom}}(x)=1 \\ \bot & \text{otherwise (STRICTLY DISQUALIFIED — never promoted, never returned)} \end{cases}$$
