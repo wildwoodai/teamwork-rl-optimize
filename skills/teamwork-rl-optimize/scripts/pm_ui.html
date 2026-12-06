@@ -30,6 +30,18 @@
       border: 1px solid rgba(15, 23, 42, 0.10);
     }
     input[type="range"] { accent-color: #6366f1; }
+    /* Offline-safe fallback essentials in case Tailwind/Flowbite CDN is blocked */
+    .hidden { display: none !important; }
+    @keyframes blockerPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.85); }
+      50% { box-shadow: 0 0 0 6px rgba(251, 191, 36, 0.35); }
+    }
+    .blocker-highlight {
+      outline: 2px solid #fbbf24 !important;
+      outline-offset: 3px;
+      animation: blockerPulse 0.9s ease-in-out 3;
+      border-radius: 12px;
+    }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen pb-32 transition-colors duration-200" id="app-body">
@@ -98,16 +110,43 @@
     <!-- TAB 1: PROJECTS & INTERACTIVE RESOURCE ALLOCATION                   -->
     <!-- =================================================================== -->
     <section id="tab-projects" class="space-y-6">
+      <!-- 3-Step Workflow Stepper (Select Options -> Benchmark & ROI Forecast -> Confirm Budget & Launch RL) -->
+      <div id="workflow-stepper" class="glass-card rounded-2xl px-5 py-3.5 border border-slate-700/70">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+          <div id="step-pill-1" class="flex items-center gap-2.5 rounded-xl px-3 py-2 border border-indigo-400/50 bg-indigo-500/15">
+            <span class="w-6 h-6 rounded-full bg-indigo-500 text-white font-bold flex items-center justify-center shrink-0">1</span>
+            <div>
+              <div class="font-bold text-white">Pick Options to Benchmark</div>
+              <div class="text-[11px] text-slate-300">No time or token budget committed yet</div>
+            </div>
+          </div>
+          <div id="step-pill-2" class="flex items-center gap-2.5 rounded-xl px-3 py-2 border border-slate-800 bg-slate-900/50">
+            <span class="w-6 h-6 rounded-full bg-slate-700 text-slate-300 font-bold flex items-center justify-center shrink-0">2</span>
+            <div>
+              <div class="font-bold text-slate-300">Review Baselines &amp; Expected ROI</div>
+              <div class="text-[11px] text-slate-400">See real gains before spending tokens</div>
+            </div>
+          </div>
+          <div id="step-pill-3" class="flex items-center gap-2.5 rounded-xl px-3 py-2 border border-slate-800 bg-slate-900/50">
+            <span class="w-6 h-6 rounded-full bg-slate-700 text-slate-300 font-bold flex items-center justify-center shrink-0">3</span>
+            <div>
+              <div class="font-bold text-slate-300">Confirm Budget &amp; Launch RL</div>
+              <div class="text-[11px] text-slate-400">Adjust hours, workers &amp; hard caps</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- Tiered Option A / B / C Presets -->
       <div class="glass-card rounded-2xl p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 class="text-base font-bold">Choose an Optimization Package (or Customize Below)</h2>
-            <p class="text-xs text-slate-400">Compare scope vs. estimated wall-clock time &amp; weekly Gemini Ultra quota on <strong>Gemini 4 Neon</strong>. Verify live headroom with <code>/usage</code>.</p>
+            <h2 class="text-base font-bold" id="options-heading">Step 1 · Choose Which Options to Benchmark First</h2>
+            <p class="text-xs text-slate-400" id="options-subtext">Pick a package or individual projects below. First we'll run untouched baseline benchmarks and show you expected lossless gains — you only confirm your time/token budget afterward.</p>
           </div>
           <div class="flex items-center gap-2">
             <button id="btn-optimize-all" type="button" class="px-3.5 py-2 text-xs font-semibold rounded-lg bg-gradient-to-r from-indigo-600 to-cyan-600 hover:from-indigo-500 hover:to-cyan-500 text-white shadow">
-              ⚡ Optimize Everything
+              ⚡ Select All Options
             </button>
             <button id="btn-clear-all" type="button" class="px-3 py-2 text-xs font-medium rounded-lg border border-slate-700 hover:bg-slate-800 text-slate-300">
               Clear
@@ -131,7 +170,7 @@
       </div>
 
       <!-- Phase 0.5 Modest vs Ambitious Goal Selector (Appears once initial baseline is measured) -->
-      <div id="goals-panel" class="hidden glass-card rounded-2xl p-5 space-y-4 border border-indigo-500/30">
+      <div id="goals-panel" class="hidden glass-card rounded-2xl p-5 space-y-4 border border-indigo-500/30 scroll-mt-28">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <div class="flex items-center gap-2 flex-wrap">
@@ -144,6 +183,12 @@
             <div class="text-[10px] uppercase tracking-wider text-slate-400">Initial Measured Baseline</div>
             <div class="text-lg font-extrabold text-white" id="goals-baseline-pill">—</div>
           </div>
+        </div>
+
+        <!-- Per-Project Measured Baselines & ROI Forecast Table (for multi-project selections) -->
+        <div id="project-forecasts-box" class="hidden space-y-2.5">
+          <div class="text-xs font-bold uppercase tracking-wider text-cyan-300">Measured Baselines &amp; Expected Lossless ROI per Selected Project</div>
+          <div id="project-forecasts-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
         </div>
 
         <div id="goals-cards" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
@@ -174,6 +219,7 @@
             </div>
             <p class="text-xs text-slate-300 leading-relaxed" id="asm-summary">—</p>
             <div class="text-[11px] text-violet-300 font-medium" id="asm-backend">—</div>
+            <div id="asm-prereq-box" class="hidden text-[11px] text-amber-200 bg-amber-500/15 border border-amber-400/40 rounded-lg px-2.5 py-1.5"></div>
             <div class="flex flex-wrap gap-1.5 pt-1" id="asm-funcs"></div>
           </div>
           <div class="flex flex-col items-end gap-2 shrink-0">
@@ -190,7 +236,7 @@
       </div>
 
       <!-- Visual Project Cards Grid -->
-      <div id="projects-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-5"></div>
+      <div id="projects-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-5 scroll-mt-28"></div>
     </section>
 
     <!-- =================================================================== -->
@@ -327,41 +373,65 @@
 
   <!-- Sticky Bottom Resource Allocation & Launch Dock (visible on Projects tab) -->
   <div id="launch-dock" class="fixed bottom-0 inset-x-0 z-40 border-t border-slate-800 bg-slate-950/95 backdrop-blur-md">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-4">
-      <div class="flex flex-wrap items-center gap-5">
+    <!-- Actionable Blocker Alert Drawer (tells the user EXACTLY which checkbox/step is blocking and jumps straight to it!) -->
+    <div id="blocker-alert-bar" class="hidden border-b border-amber-500/40 bg-amber-950/90 px-4 sm:px-6 py-2.5">
+      <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-start gap-2.5 text-xs text-amber-100">
+          <span class="text-base leading-none shrink-0">⚠️</span>
+          <div>
+            <div class="font-bold text-amber-200" id="blocker-alert-title">Complete required step(s) before continuing:</div>
+            <ul id="blocker-alert-list" class="mt-1 space-y-1"></ul>
+          </div>
+        </div>
+        <button id="btn-dismiss-blocker" type="button" class="px-2.5 py-1 text-[11px] font-semibold rounded-lg border border-amber-500/40 text-amber-200 hover:bg-amber-900/60 shrink-0">Dismiss</button>
+      </div>
+    </div>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-3.5">
         <div>
-          <div class="text-[11px] text-slate-400">Selected Projects</div>
-          <div class="text-sm font-bold"><span id="dock-count">0</span> · <span id="dock-hours">0.0</span>h total</div>
+          <div class="text-[11px] text-slate-400">Selected</div>
+          <div class="text-sm font-bold whitespace-nowrap"><span id="dock-count">0</span><span id="dock-hours-wrap"> · <span id="dock-hours">0.0</span>h</span></div>
         </div>
-        <div class="w-40">
-          <div class="flex justify-between text-[11px]">
-            <span class="text-slate-400">Ultra 5× Weekly</span>
-            <span id="dock-u5-text" class="font-bold text-indigo-300">0%</span>
-          </div>
-          <div class="w-full bg-slate-800 rounded-full h-2 mt-1">
-            <div id="dock-u5-bar" class="bg-indigo-500 h-2 rounded-full transition-all duration-300" style="width:0%"></div>
-          </div>
+        <div id="dock-step1-note" class="text-xs text-cyan-200/90 bg-cyan-500/10 border border-cyan-500/30 rounded-lg px-3 py-1.5 max-w-md">
+          <strong>Step 1 of 3 · Benchmark Preview:</strong> No RL tokens committed yet — we'll measure real baselines on your checked options first.
         </div>
-        <div class="w-40">
-          <div class="flex justify-between text-[11px]">
-            <span class="text-slate-400">Ultra 20× Weekly</span>
-            <span id="dock-u20-text" class="font-bold text-cyan-300">0%</span>
+        <div id="dock-budget-meters" class="hidden flex flex-wrap items-center gap-3.5">
+          <div class="w-36">
+            <div class="flex justify-between gap-1.5 text-[11px] whitespace-nowrap">
+              <span class="text-slate-400">Ultra 5×</span>
+              <span id="dock-u5-text" class="font-bold text-indigo-300 whitespace-nowrap">0%</span>
+            </div>
+            <div class="w-full bg-slate-800 rounded-full h-2 mt-1">
+              <div id="dock-u5-bar" class="bg-indigo-500 h-2 rounded-full transition-all duration-300" style="width:0%"></div>
+            </div>
           </div>
-          <div class="w-full bg-slate-800 rounded-full h-2 mt-1">
-            <div id="dock-u20-bar" class="bg-cyan-400 h-2 rounded-full transition-all duration-300" style="width:0%"></div>
+          <div class="w-36">
+            <div class="flex justify-between gap-1.5 text-[11px] whitespace-nowrap">
+              <span class="text-slate-400">Ultra 20×</span>
+              <span id="dock-u20-text" class="font-bold text-cyan-300 whitespace-nowrap">0%</span>
+            </div>
+            <div class="w-full bg-slate-800 rounded-full h-2 mt-1">
+              <div id="dock-u20-bar" class="bg-cyan-400 h-2 rounded-full transition-all duration-300" style="width:0%"></div>
+            </div>
           </div>
-        </div>
-        <div class="flex items-center gap-2">
-          <label class="text-[11px] text-slate-400">Hard Cap (h):</label>
-          <input id="cap-hours" type="number" step="0.5" min="0.5" placeholder="None" class="w-16 text-xs rounded-lg bg-slate-900 border border-slate-700 px-2 py-1 text-slate-100" />
-          <label class="text-[11px] text-slate-400">Ultra % Cap:</label>
-          <input id="cap-ultra-pct" type="number" step="1" min="1" max="100" placeholder="None" class="w-16 text-xs rounded-lg bg-slate-900 border border-slate-700 px-2 py-1 text-slate-100" />
+          <div class="flex items-center gap-1.5">
+            <label class="text-[11px] text-slate-400 whitespace-nowrap" title="Hard Cap (hours)">Cap (h):</label>
+            <input id="cap-hours" type="number" step="0.5" min="0.5" placeholder="None" class="w-14 text-xs rounded-lg bg-slate-900 border border-slate-700 px-1.5 py-1 text-slate-100" />
+            <label class="text-[11px] text-slate-400 whitespace-nowrap" title="Hard Cap (% of Ultra weekly quota)">Cap %:</label>
+            <input id="cap-ultra-pct" type="number" step="1" min="1" max="100" placeholder="None" class="w-14 text-xs rounded-lg bg-slate-900 border border-slate-700 px-1.5 py-1 text-slate-100" />
+          </div>
         </div>
       </div>
 
-      <button id="btn-launch" type="button" class="px-5 py-2.5 text-sm font-bold rounded-xl bg-gradient-to-r from-indigo-600 via-blue-600 to-cyan-600 hover:from-indigo-500 hover:to-cyan-500 text-white shadow-lg shadow-indigo-600/25 disabled:opacity-40">
-        Confirm Plan &amp; Launch RL Optimization
-      </button>
+      <div class="flex items-center gap-2.5">
+        <button id="dock-blocker-pill" type="button" class="hidden px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-amber-500/20 border border-amber-400/50 text-amber-200 hover:bg-amber-500/30 whitespace-nowrap">
+          ⚠ Action needed
+        </button>
+        <button id="btn-launch" type="button" class="px-4 py-2 text-sm font-bold rounded-xl bg-gradient-to-r from-indigo-600 via-blue-600 to-cyan-600 hover:from-indigo-500 hover:to-cyan-500 text-white shadow-lg shadow-indigo-600/25 whitespace-nowrap">
+          Run Baselines &amp; Forecast ROI →
+        </button>
+      </div>
     </div>
   </div>
 
@@ -377,7 +447,159 @@
       autoSwitchedToBenchmarks: false,
       isDraggingSlider: false,
       assemblyAddonEnabled: false,
+      lastTab1Signature: '',
+      lastEstimatePayloadSig: '',
     };
+
+    function isBudgetStage() {
+      return Boolean(STATE.data?.has_baselines_and_roi);
+    }
+
+    function fmtHours(h) {
+      const n = Number(h || 0);
+      return Number.isInteger(n) ? `${n}h` : `${Number(n.toFixed(2))}h`;
+    }
+
+    function jumpToElement(selector, message) {
+      const el = document.querySelector(selector);
+      if (!el) return;
+      if (STATE.activeTab !== 'projects') switchTab('projects');
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      el.classList.remove('blocker-highlight');
+      void el.offsetWidth;
+      el.classList.add('blocker-highlight');
+      if (el.focus) {
+        try { el.focus({ preventScroll: true }); } catch (_) {}
+      }
+      setTimeout(() => el.classList.remove('blocker-highlight'), 3200);
+    }
+
+    function getLaunchBlockers() {
+      const blockers = [];
+      const selectedCount = (STATE.data?.projects || []).filter(p => STATE.selectedIds.has(p.id)).length;
+      if (selectedCount === 0) {
+        blockers.push({
+          id: 'no-project',
+          text: 'No optimization project checkbox is checked. Check at least 1 project card below (or click an Option A/B/C package card above).',
+          jumpSelector: '#projects-grid input[data-proj-toggle], #projects-grid',
+          jumpLabel: 'Jump to Project Checkboxes →',
+        });
+      }
+      if (isBudgetStage()) {
+        const g = STATE.data?.goals;
+        if (g && (g.modest || g.ambitious) && !g.selected_goal) {
+          blockers.push({
+            id: 'no-goal',
+            text: 'No target goal is selected yet. Click "Aim for Modest Goal", "Aim for Ambitious Goal", or set a Custom Goal in the Phase 0.5 Goals section.',
+            jumpSelector: '#goals-panel',
+            jumpLabel: 'Jump to Modest / Ambitious Goals →',
+          });
+        }
+      }
+      return blockers;
+    }
+
+    function renderBlockerState(showDrawer = false) {
+      const blockers = getLaunchBlockers();
+      const pill = document.getElementById('dock-blocker-pill');
+      const drawer = document.getElementById('blocker-alert-bar');
+      const list = document.getElementById('blocker-alert-list');
+      const btn = document.getElementById('btn-launch');
+
+      if (blockers.length === 0) {
+        pill.classList.add('hidden');
+        drawer.classList.add('hidden');
+        btn.className = 'px-4 py-2 text-sm font-bold rounded-xl bg-gradient-to-r from-indigo-600 via-blue-600 to-cyan-600 hover:from-indigo-500 hover:to-cyan-500 text-white shadow-lg shadow-indigo-600/25 whitespace-nowrap';
+        return blockers;
+      }
+
+      pill.classList.remove('hidden');
+      pill.textContent = `⚠ ${blockers.length} item${blockers.length > 1 ? 's' : ''} needed`;
+      btn.className = 'px-4 py-2 text-sm font-bold rounded-xl bg-amber-600/80 hover:bg-amber-500 text-white border border-amber-400/50 shadow whitespace-nowrap';
+
+      list.innerHTML = blockers.map((b, i) => `
+        <li class="flex flex-wrap items-center gap-2">
+          <span>• ${esc(b.text)}</span>
+          <button type="button" data-jump-idx="${i}" class="px-2.5 py-0.5 text-[11px] font-bold rounded-md bg-amber-400 hover:bg-amber-300 text-slate-950">${esc(b.jumpLabel)}</button>
+        </li>
+      `).join('');
+      list.querySelectorAll('[data-jump-idx]').forEach(el => {
+        el.addEventListener('click', () => {
+          const b = blockers[Number(el.dataset.jumpIdx)];
+          if (b) jumpToElement(b.jumpSelector, b.text);
+        });
+      });
+
+      if (showDrawer) {
+        drawer.classList.remove('hidden');
+      }
+      return blockers;
+    }
+
+    document.getElementById('dock-blocker-pill').addEventListener('click', () => {
+      const blockers = renderBlockerState(true);
+      if (blockers.length) jumpToElement(blockers[0].jumpSelector, blockers[0].text);
+    });
+    document.getElementById('btn-dismiss-blocker').addEventListener('click', () => {
+      document.getElementById('blocker-alert-bar').classList.add('hidden');
+    });
+
+    function renderWorkflowStepper() {
+      const budgetStage = isBudgetStage();
+      const running = STATE.data?.workflow_stage === 'optimizing';
+      const activeStep = running ? 3 : (budgetStage ? 2 : 1);
+      const pillDefs = [
+        [1, 'step-pill-1'],
+        [2, 'step-pill-2'],
+        [3, 'step-pill-3'],
+      ];
+      pillDefs.forEach(([num, id]) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const done = num < activeStep || (running && num <= 3);
+        const cur = num === activeStep;
+        el.className = done
+          ? 'flex items-center gap-2.5 rounded-xl px-3 py-2 border border-emerald-500/40 bg-emerald-500/15'
+          : (cur
+            ? 'flex items-center gap-2.5 rounded-xl px-3 py-2 border border-indigo-400/50 bg-indigo-500/15'
+            : 'flex items-center gap-2.5 rounded-xl px-3 py-2 border border-slate-800 bg-slate-900/50');
+        const badge = el.querySelector('span');
+        if (badge) {
+          badge.className = done
+            ? 'w-6 h-6 rounded-full bg-emerald-500 text-slate-950 font-bold flex items-center justify-center shrink-0'
+            : (cur
+              ? 'w-6 h-6 rounded-full bg-indigo-500 text-white font-bold flex items-center justify-center shrink-0'
+              : 'w-6 h-6 rounded-full bg-slate-700 text-slate-300 font-bold flex items-center justify-center shrink-0');
+          badge.textContent = done ? '✓' : String(num);
+        }
+      });
+
+      const heading = document.getElementById('options-heading');
+      const subtext = document.getElementById('options-subtext');
+      const optAllBtn = document.getElementById('btn-optimize-all');
+      const step1Note = document.getElementById('dock-step1-note');
+      const budgetMeters = document.getElementById('dock-budget-meters');
+      const hrsWrap = document.getElementById('dock-hours-wrap');
+      const launchBtn = document.getElementById('btn-launch');
+
+      if (!budgetStage) {
+        heading.textContent = 'Step 1 · Choose Which Options to Benchmark First';
+        subtext.textContent = 'Select a package or individual projects below. We will measure untouched baselines and show expected lossless gains BEFORE asking you to commit time or weekly tokens.';
+        optAllBtn.textContent = '⚡ Select All to Benchmark';
+        step1Note.classList.remove('hidden');
+        budgetMeters.classList.add('hidden');
+        hrsWrap.classList.add('hidden');
+        launchBtn.textContent = 'Run Baselines & Forecast ROI →';
+      } else {
+        heading.textContent = 'Step 2 & 3 · Refine Scope, Pick Goal & Confirm Budget to Launch RL';
+        subtext.textContent = 'Baselines are measured below. Pick your Modest/Ambitious goal, adjust per-project time & Gemini 4 Neon workers, optionally set a Hard Cap, then confirm launch.';
+        optAllBtn.textContent = '⚡ Optimize Everything';
+        step1Note.classList.add('hidden');
+        budgetMeters.classList.remove('hidden');
+        hrsWrap.classList.remove('hidden');
+        launchBtn.textContent = 'Confirm Budget & Launch RL Optimization';
+      }
+    }
 
     window.addEventListener('pointerup', () => { STATE.isDraggingSlider = false; });
     window.addEventListener('touchend', () => { STATE.isDraggingSlider = false; });
@@ -443,16 +665,20 @@
       return STATE.allocations[p.id];
     }
 
-    async function recalcDock() {
+    async function recalcDock(force = false) {
       const projects = (STATE.data?.projects || []).filter(p => STATE.selectedIds.has(p.id));
       document.getElementById('dock-count').textContent = String(projects.length);
-      document.getElementById('btn-launch').disabled = projects.length === 0;
+      renderBlockerState(false);
       if (projects.length === 0) {
         document.getElementById('dock-hours').textContent = '0.0';
         document.getElementById('dock-u5-text').textContent = '0%';
         document.getElementById('dock-u20-text').textContent = '0%';
         document.getElementById('dock-u5-bar').style.width = '0%';
         document.getElementById('dock-u20-bar').style.width = '0%';
+        STATE.lastEstimatePayloadSig = '';
+        return;
+      }
+      if (!isBudgetStage()) {
         return;
       }
       const asm = STATE.data?.discovery?.assembly_addon;
@@ -465,8 +691,13 @@
           ? { enabled: true, hours: asm.extra_hours, fleet_size: asm.fleet_size }
           : { enabled: false },
       };
+      const payloadSig = JSON.stringify(payload);
+      if (!force && payloadSig === STATE.lastEstimatePayloadSig && STATE.lastEstimate) {
+        return;
+      }
+      STATE.lastEstimatePayloadSig = payloadSig;
       const res = await fetch('/api/estimate', {
-        method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)
+        method: 'POST', headers: {'Content-Type': 'application/json'}, body: payloadSig
       }).then(r => r.json());
       STATE.lastEstimate = res;
 
@@ -493,19 +724,24 @@
 
     function applyOptionPreset(opt) {
       STATE.activePreset = opt.id;
-      STATE.selectedIds = new Set(opt.includes_items || []);
-      const n = Math.max(1, (opt.includes_items || []).length);
-      const perItemHours = Math.max(0.5, Math.round((opt.estimated_hours / n) * 2) / 2);
-      (opt.includes_items || []).forEach(id => {
+      const ids = opt.includes_items || [];
+      STATE.selectedIds = new Set(ids);
+      const projById = Object.fromEntries((STATE.data?.projects || []).map(p => [p.id, p]));
+      const rawSum = ids.reduce((acc, id) => acc + Number(projById[id]?.estimated_hours || 1.0), 0);
+      const targetSum = Number(opt.estimated_hours || rawSum || 1.0);
+      const scale = rawSum > 0 ? (targetSum / rawSum) : 1.0;
+      const snapQuarter = v => Math.max(0.25, Math.min(12, Math.round(v * 4) / 4));
+      ids.forEach(id => {
+        const baseH = Number(projById[id]?.estimated_hours || (targetSum / Math.max(1, ids.length)));
         STATE.allocations[id] = {
           ...(STATE.allocations[id] || { allow_quality_degradation: false }),
-          hours: perItemHours,
+          hours: snapQuarter(baseH * scale),
           fleet_size: Number(opt.fleet_size || 4),
         };
       });
       renderOptions();
       renderProjects();
-      recalcDock();
+      recalcDock(true);
     }
 
     document.getElementById('btn-optimize-all').addEventListener('click', () => {
@@ -527,6 +763,12 @@
     });
 
     document.getElementById('btn-launch').addEventListener('click', async () => {
+      const blockers = renderBlockerState(true);
+      if (blockers.length > 0) {
+        jumpToElement(blockers[0].jumpSelector, blockers[0].text);
+        return;
+      }
+
       const selected = (STATE.data?.projects || []).filter(p => STATE.selectedIds.has(p.id)).map(p => {
         const a = ensureProjectAllocation(p);
         return {
@@ -539,6 +781,30 @@
           allow_quality_degradation: a.allow_quality_degradation,
         };
       });
+
+      if (!isBudgetStage()) {
+        // Step 1: Save benchmark-only scope (NO RL budget or launch committed yet!)
+        const scopePayload = {
+          preset_id: STATE.activePreset,
+          optimize_everything: selected.length === (STATE.data?.projects || []).length,
+          selected_projects: selected.map(s => ({ id: s.id, title: s.title, category: s.category, benchmark_metric: s.benchmark_metric })),
+        };
+        const res = await fetch('/api/benchmark-scope', {
+          method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(scopePayload)
+        }).then(r => r.json());
+        if (res.saved) {
+          const banner = document.getElementById('selection-banner');
+          banner.classList.remove('hidden');
+          banner.querySelector('.font-semibold.text-sm').innerHTML =
+            'Step 1 Saved · Ready to Run Baselines (<code class="text-emerald-300">benchmark_scope.json</code>)';
+          document.getElementById('selection-banner-detail').textContent =
+            `Selected ${selected.length} project${selected.length === 1 ? '' : 's'} for baseline benchmarking & ROI forecast (no RL budget committed yet). Antigravity auto-watcher will resume automatically (or reply in chat anytime)!`;
+          banner.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        return;
+      }
+
+      // Step 3: User has reviewed baselines & ROI forecast — confirm final budget & launch RL!
       const capHours = document.getElementById('cap-hours').value;
       const capUltra = document.getElementById('cap-ultra-pct').value;
       const asm = STATE.data?.discovery?.assembly_addon;
@@ -546,6 +812,7 @@
         preset_id: STATE.activePreset,
         optimize_everything: selected.length === (STATE.data?.projects || []).length,
         selected_projects: selected,
+        selected_goal: STATE.data?.goals?.selected_goal || null,
         assembly_addon: (asm && STATE.assemblyAddonEnabled)
           ? { enabled: true, hours: asm.extra_hours, fleet_size: asm.fleet_size, backend: asm.backend, eligible_functions: asm.eligible_functions }
           : { enabled: false },
@@ -561,8 +828,11 @@
       if (res.saved) {
         const banner = document.getElementById('selection-banner');
         banner.classList.remove('hidden');
+        banner.querySelector('.font-semibold.text-sm').innerHTML =
+          'Budget &amp; Launch Plan Saved (<code class="text-emerald-300">user_selection.json</code>)';
         document.getElementById('selection-banner-detail').textContent =
-          `Saved ${selected.length} project(s) · ${payload.totals.total_wall_hours || '?'}h (~${payload.totals.ultra_20x_weekly_pct?.nominal ?? '?'}% Ultra 20×). Tell Antigravity "go" or continue in chat!`;
+          `Confirmed ${selected.length} project${selected.length === 1 ? '' : 's'} · ${payload.totals.total_wall_hours || '?'}h (~${payload.totals.ultra_20x_weekly_pct?.nominal ?? '?'}% Ultra 20×). Antigravity auto-watcher will launch RL automatically (or reply "go" in chat)!`;
+        banner.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
     });
 
@@ -576,7 +846,7 @@
       if (res.saved) {
         inp.value = '';
         const fb = document.getElementById('steer-feedback');
-        fb.textContent = '✓ Appended to .duodiscover/MEMORY.md ## User Steering Notes';
+        fb.textContent = '✓ Appended to MEMORY.md ## User Steering Notes';
         fb.classList.remove('hidden');
         setTimeout(() => fb.classList.add('hidden'), 4000);
       }
@@ -590,16 +860,32 @@
     function renderAssemblyAddon() {
       const asm = STATE.data?.discovery?.assembly_addon;
       const panel = document.getElementById('assembly-addon-panel');
-      if (!asm) {
+      // Only show extra-token Assembly opt-in once baselines/ROI are ready (Step 2/3), so Step 1 stays purely scope selection!
+      if (!asm || !isBudgetStage()) {
         panel.classList.add('hidden');
         return;
       }
       panel.classList.remove('hidden');
       document.getElementById('asm-summary').textContent = asm.summary || '';
       document.getElementById('asm-backend').textContent = 'Backend: ' + (asm.backend || '');
-      document.getElementById('asm-funcs').innerHTML = (asm.eligible_functions || []).map(fn =>
-        `<code class="px-2 py-0.5 text-[11px] rounded bg-slate-900 border border-violet-500/30 text-violet-200">${esc(fn)}</code>`
-      ).join('');
+      const prereqBox = document.getElementById('asm-prereq-box');
+      const missingPrereqs = Array.isArray(asm.prerequisites_missing) ? asm.prerequisites_missing : [];
+      if (asm.toolchain_ready === false || missingPrereqs.length > 0) {
+        const listTxt = missingPrereqs.length ? missingPrereqs.join(', ') : 'Required formal verification toolchain not yet installed';
+        const hintTxt = asm.install_hint ? ` · Install: ${asm.install_hint}` : '';
+        prereqBox.textContent = `⚠ Prerequisite required before opting in: ${listTxt}${hintTxt}`;
+        prereqBox.classList.remove('hidden');
+      } else {
+        prereqBox.classList.add('hidden');
+      }
+      document.getElementById('asm-funcs').innerHTML = (asm.eligible_functions || []).map(fn => {
+        if (fn && typeof fn === 'object') {
+          const sym = fn.symbol || fn.name || 'kernel';
+          const meta = [fn.file, fn.instructions ? `${fn.instructions} insns` : '', fn.note].filter(Boolean).join(' · ');
+          return `<div class="px-2.5 py-1 text-[11px] rounded-lg bg-slate-900 border border-violet-500/30 text-violet-200 max-w-full"><code class="font-semibold">${esc(sym)}</code>${meta ? `<span class="text-slate-400 ml-1.5">${esc(meta)}</span>` : ''}</div>`;
+        }
+        return `<code class="px-2 py-0.5 text-[11px] rounded bg-slate-900 border border-violet-500/30 text-violet-200 break-all">${esc(fn)}</code>`;
+      }).join('');
       const u5 = asm.budget_estimate?.ultra_5x_weekly_pct?.nominal ?? '?';
       const u20 = asm.budget_estimate?.ultra_20x_weekly_pct?.nominal ?? '?';
       document.getElementById('asm-extra-cost').textContent = `Adds +${asm.extra_hours}h · +~${u5}% Ultra 5× · +~${u20}% Ultra 20×`;
@@ -617,17 +903,20 @@
         const active = STATE.activePreset === opt.id;
         const u5 = opt.budget_estimate?.ultra_5x_weekly_pct?.nominal ?? '?';
         const u20 = opt.budget_estimate?.ultra_20x_weekly_pct?.nominal ?? '?';
+        const workers = opt.fleet_size || STATE.data?.discovery?.fleet_size || 2;
         return `
           <div data-opt-id="${esc(opt.id)}" class="opt-card cursor-pointer rounded-xl p-4 border transition-all ${active ? 'border-indigo-400 bg-indigo-500/15 ring-1 ring-indigo-400/50' : 'border-slate-700/70 bg-slate-900/60 hover:border-slate-500'}">
             <div class="flex items-start justify-between gap-2">
               <div class="font-bold text-sm">${esc(opt.label)}</div>
-              <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-slate-800 text-slate-200">${opt.estimated_hours}h</span>
+              <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-slate-800 text-slate-200 shrink-0">${opt.estimated_hours}h</span>
             </div>
             <p class="mt-1.5 text-xs text-slate-300 leading-relaxed">${esc(opt.scope_summary)}</p>
             <div class="mt-3 flex flex-wrap gap-1.5 text-[11px]">
-              <span class="px-2 py-0.5 rounded-md bg-indigo-500/20 text-indigo-300 font-semibold">~${u5}% Ultra 5×</span>
-              <span class="px-2 py-0.5 rounded-md bg-cyan-500/20 text-cyan-300 font-semibold">~${u20}% Ultra 20×</span>
-              <span class="px-2 py-0.5 rounded-md bg-slate-800 text-slate-300">${(opt.includes_items || []).length} project(s)</span>
+              <span class="px-2 py-0.5 rounded-md bg-slate-800 text-slate-200 font-semibold">${(opt.includes_items || []).length} project${(opt.includes_items || []).length === 1 ? '' : 's'}</span>
+              <span class="px-2 py-0.5 rounded-md bg-purple-500/20 text-purple-200 font-semibold">${workers} Neon worker${workers > 1 ? 's' : ''}</span>
+              ${isBudgetStage()
+                ? `<span class="px-2 py-0.5 rounded-md bg-indigo-500/20 text-indigo-300 font-semibold">~${u5}% Ultra 5×</span><span class="px-2 py-0.5 rounded-md bg-cyan-500/20 text-cyan-300 font-semibold">~${u20}% Ultra 20×</span>`
+                : `<span class="px-2 py-0.5 rounded-md bg-slate-800/80 text-slate-400">Est. RL cost shown after baselines</span>`}
             </div>
           </div>`;
       }).join('');
@@ -710,15 +999,16 @@
               </div>
             </div>
 
-            <!-- Per-Project Resource Sliders -->
+            <!-- Per-Project Resource Sliders (unlocked in Step 2/3 after baselines & ROI forecast!) -->
+            ${isBudgetStage() ? `
             <div class="pt-3 border-t border-slate-800/80 space-y-2.5">
               <div class="grid grid-cols-2 gap-3">
                 <div>
                   <div class="flex justify-between text-[11px] text-slate-400 mb-1">
                     <span>Time Budget</span>
-                    <span class="font-semibold text-slate-200" id="lbl-hrs-${esc(p.id)}">${alloc.hours.toFixed(1)}h</span>
+                    <span class="font-semibold text-slate-200" id="lbl-hrs-${esc(p.id)}">${fmtHours(alloc.hours)}</span>
                   </div>
-                  <input type="range" min="0.5" max="12" step="0.5" value="${alloc.hours}" data-hrs-id="${esc(p.id)}" class="w-full h-1.5 bg-slate-700 rounded-lg cursor-pointer" />
+                  <input type="range" min="0.25" max="12" step="0.25" value="${alloc.hours}" data-hrs-id="${esc(p.id)}" class="w-full h-1.5 bg-slate-700 rounded-lg cursor-pointer" />
                 </div>
                 <div>
                   <div class="flex justify-between text-[11px] text-slate-400 mb-1">
@@ -736,7 +1026,11 @@
                     <span>Allow quality trade-off?</span>
                   </label>` : ''}
               </div>
-            </div>
+            </div>` : `
+            <div class="pt-2.5 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-400">
+              <span>${checked ? '✓ Included in Step 1 baseline run' : 'Check box above to benchmark this option'}</span>
+              <span class="text-slate-500">Time &amp; token budget set in Step 3</span>
+            </div>`}
           </div>`;
       }).join('');
 
@@ -753,9 +1047,9 @@
         sl.addEventListener('input', () => {
           const id = sl.dataset.hrsId;
           STATE.allocations[id].hours = Number(sl.value);
-          document.getElementById('lbl-hrs-' + id).textContent = Number(sl.value).toFixed(1) + 'h';
+          document.getElementById('lbl-hrs-' + id).textContent = fmtHours(sl.value);
           STATE.selectedIds.add(id);
-          recalcDock();
+          recalcDock(true);
         });
       });
       grid.querySelectorAll('[data-flt-id]').forEach(sl => {
@@ -784,6 +1078,7 @@
         STATE.data.goals = res.goals;
         renderGoalsPanel();
         renderBenchmarksTab();
+        renderBlockerState(false);
         const t = document.getElementById('goal-saved-toast');
         t.textContent = `✓ Goal locked: ${choice.toUpperCase()} (${res.goals[choice].target_value} ${res.goals.unit})`;
         t.classList.remove('hidden');
@@ -813,6 +1108,55 @@
       document.getElementById('goals-baseline-pill').textContent = `${g.baseline_value} ${g.unit}`;
       if (g.estimate_disclaimer) {
         document.getElementById('goals-disclaimer').textContent = g.estimate_disclaimer;
+      }
+
+      const pfBox = document.getElementById('project-forecasts-box');
+      const pfGrid = document.getElementById('project-forecasts-grid');
+      const pfs = g.project_forecasts || [];
+      if (pfs.length > 0) {
+        pfBox.classList.remove('hidden');
+        pfGrid.innerHTML = pfs.map(pf => {
+          const verdictStr = String(pf.roi_verdict || (pf.recommended ? 'Recommended' : 'Low ROI · Skip'));
+          const isRec = pf.recommended !== undefined
+            ? Boolean(pf.recommended)
+            : !/^(low|skip)\b|skip/i.test(verdictStr);
+          const recCls = isRec
+            ? 'border-emerald-500/35 bg-slate-900/75'
+            : 'border-amber-500/35 bg-amber-950/20';
+          const verdictCls = isRec
+            ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/30'
+            : 'bg-amber-500/20 text-amber-200 border-amber-400/30';
+          const mu5 = pf.modest_budget?.ultra_5x_weekly_pct?.nominal ?? '?';
+          const au5 = pf.ambitious_budget?.ultra_5x_weekly_pct?.nominal ?? '?';
+          const baseLbl = pf.baseline_label || pf.baseline_display || 'Measured';
+          const unitLbl = pf.unit ? ` ${pf.unit}` : '';
+          const mHrs = pf.est_hours_modest ?? pf.modest_hours ?? '?';
+          const aHrs = pf.est_hours_ambitious ?? pf.ambitious_hours ?? '?';
+          const mLbl = pf.modest_label || pf.modest_display || '—';
+          const aLbl = pf.ambitious_label || pf.ambitious_display || '—';
+          const noteTxt = pf.roi_note || pf.expected_gain_summary || '';
+          return `
+            <div class="rounded-xl p-3.5 border ${recCls} space-y-2 text-xs">
+              <div class="flex items-start justify-between gap-2">
+                <div class="font-bold text-white">${esc(pf.title || pf.id)}</div>
+                <span class="px-2 py-0.5 text-[10px] font-bold rounded-full border shrink-0 ${verdictCls}">${esc(verdictStr)}</span>
+              </div>
+              <div class="text-slate-300"><strong>Measured Baseline:</strong> ${esc(baseLbl)}${esc(unitLbl)}</div>
+              <div class="grid grid-cols-2 gap-2 text-[11px]">
+                <div class="rounded-lg bg-slate-950/60 border border-slate-800 p-2">
+                  <div class="text-emerald-300 font-semibold">Modest (~${esc(mHrs)}h · ~${esc(mu5)}% U5×)</div>
+                  <div class="text-slate-200 mt-0.5">${esc(mLbl)}</div>
+                </div>
+                <div class="rounded-lg bg-slate-950/60 border border-slate-800 p-2">
+                  <div class="text-indigo-300 font-semibold">Ambitious (~${esc(aHrs)}h · ~${esc(au5)}% U5×)</div>
+                  <div class="text-slate-200 mt-0.5">${esc(aLbl)}</div>
+                </div>
+              </div>
+              ${noteTxt ? `<div class="text-[11px] text-slate-400">${esc(noteTxt)}</div>` : ''}
+            </div>`;
+        }).join('');
+      } else {
+        pfBox.classList.add('hidden');
       }
 
       const cards = [
@@ -872,15 +1216,16 @@
       }).join('');
     }
 
-    function renderTrajectorySVG(points, baseline, goalTarget = null, goalLabel = '') {
+    function renderTrajectorySVG(points, baseline, goalTarget = null, goalLabel = '', useRaw = false, unit = '') {
       const box = document.getElementById('chart-trajectory');
-      const validPts = (points || []).filter(p => p.score != null);
+      const getVal = p => (useRaw && p.raw_score != null ? Number(p.raw_score) : Number(p.score));
+      const validPts = (points || []).filter(p => (useRaw ? (p.raw_score != null || p.score != null) : p.score != null));
       if (!validPts.length) {
         box.innerHTML = 'Waiting for Clean-Room Evaluator benchmark runs...';
         return;
       }
-      const W = 560, H = 220, padL = 48, padR = 18, padT = 18, padB = 28;
-      const vals = validPts.map(p => Number(p.score));
+      const W = 560, H = 220, padL = 52, padR = 18, padT = 18, padB = 28;
+      const vals = validPts.map(getVal);
       if (baseline != null) vals.push(Number(baseline));
       if (goalTarget != null) vals.push(Number(goalTarget));
       const minV = Math.min(...vals) * 0.94;
@@ -889,28 +1234,30 @@
       const sx = i => padL + (validPts.length === 1 ? (W - padL - padR) / 2 : (i / (validPts.length - 1)) * (W - padL - padR));
       const sy = v => H - padB - ((v - minV) / spanV) * (H - padT - padB);
 
-      const okPts = validPts.map((p, i) => ({ ...p, x: sx(i), y: sy(Number(p.score)) })).filter(p => p.valid);
+      const okPts = validPts.map((p, i) => ({ ...p, v: getVal(p), x: sx(i), y: sy(getVal(p)) })).filter(p => p.valid);
       const pathD = okPts.map((p, idx) => `${idx === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
       const baseLineY = baseline != null ? sy(Number(baseline)) : null;
       const goalLineY = goalTarget != null ? sy(Number(goalTarget)) : null;
+      const uSuffix = unit ? ` ${unit}` : '';
 
       const circles = validPts.map((p, i) => {
-        const x = sx(i).toFixed(1), y = sy(Number(p.score)).toFixed(1);
+        const v = getVal(p);
+        const x = sx(i).toFixed(1), y = sy(v).toFixed(1);
         const fill = p.status === 'REPAIRED_WIN' ? '#38bdf8' : (p.valid ? '#34d399' : (p.status === 'REGRESSION_NEEDS_REPAIR' ? '#fbbf24' : '#f43f5e'));
-        return `<g><circle cx="${x}" cy="${y}" r="5" fill="${fill}" stroke="#0f172a" stroke-width="1.5"><title>#${p.seq} ${esc(p.target_id)}: ${Number(p.score).toFixed(3)} (${p.status})</title></circle></g>`;
+        return `<g><circle cx="${x}" cy="${y}" r="5" fill="${fill}" stroke="#0f172a" stroke-width="1.5"><title>#${p.seq} ${esc(p.target_id)}: ${v.toFixed(3)}${esc(uSuffix)} (${p.status})</title></circle></g>`;
       }).join('');
 
       box.innerHTML = `
         <svg viewBox="0 0 ${W} ${H}" class="w-full h-full">
           <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${H-padB}" stroke="#334155" stroke-width="1"/>
           <line x1="${padL}" y1="${H-padB}" x2="${W-padR}" y2="${H-padB}" stroke="#334155" stroke-width="1"/>
-          ${baseLineY != null ? `<line x1="${padL}" y1="${baseLineY.toFixed(1)}" x2="${W-padR}" y2="${baseLineY.toFixed(1)}" stroke="#64748b" stroke-dasharray="4,4" stroke-width="1.2"/><text x="${padL+4}" y="${(baseLineY-4).toFixed(1)}" fill="#94a3b8" font-size="10">Baseline (${Number(baseline).toFixed(2)})</text>` : ''}
+          ${baseLineY != null ? `<line x1="${padL}" y1="${baseLineY.toFixed(1)}" x2="${W-padR}" y2="${baseLineY.toFixed(1)}" stroke="#64748b" stroke-dasharray="4,4" stroke-width="1.2"/><text x="${padL+4}" y="${(baseLineY-4).toFixed(1)}" fill="#94a3b8" font-size="10">Baseline (${Number(baseline).toFixed(2)}${esc(uSuffix)})</text>` : ''}
           ${goalLineY != null ? `<line x1="${padL}" y1="${goalLineY.toFixed(1)}" x2="${W-padR}" y2="${goalLineY.toFixed(1)}" stroke="#38bdf8" stroke-dasharray="6,3" stroke-width="1.5"/><text x="${W-padR-4}" y="${(goalLineY-4).toFixed(1)}" fill="#38bdf8" font-size="10" text-anchor="end">${esc(goalLabel)}</text>` : ''}
           ${pathD ? `<path d="${pathD}" fill="none" stroke="#34d399" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
           ${circles}
           <text x="6" y="${padT+8}" fill="#94a3b8" font-size="10">${maxV.toFixed(1)}</text>
           <text x="6" y="${H-padB}" fill="#94a3b8" font-size="10">${minV.toFixed(1)}</text>
-          <text x="${W/2}" y="${H-6}" fill="#64748b" font-size="10" text-anchor="middle">Clean-Room Evaluation Sequence</text>
+          <text x="${W/2}" y="${H-6}" fill="#64748b" font-size="10" text-anchor="middle">Clean-Room Evaluation Sequence${useRaw && unit ? ` (${esc(unit)})` : ''}</text>
         </svg>`;
     }
 
@@ -960,6 +1307,8 @@
       const gBanner = document.getElementById('live-goal-banner');
       let goalTargetLine = null;
       let goalLineLabel = '';
+      const useRawAxis = (d.trajectory || []).some(p => p.raw_score != null);
+      const goalUnit = gs.unit || d.goals?.unit || '';
       if (gs.has_selected_goal) {
         gBanner.classList.remove('hidden');
         document.getElementById('live-goal-icon').textContent = gs.goal_achieved ? '🏆' : (gs.selected_goal === 'ambitious' ? '🚀' : '🎯');
@@ -968,15 +1317,19 @@
         const pct = Math.min(100, gs.progress_pct || 0);
         document.getElementById('live-goal-pct').textContent = `${gs.progress_pct || 0}%`;
         document.getElementById('live-goal-bar').style.width = pct + '%';
-        if ((d.contract?.direction || 'maximize') === 'maximize') {
+        if (useRawAxis || (d.contract?.direction || 'maximize') === 'maximize') {
           goalTargetLine = gs.target_value;
+          goalLineLabel = `${gs.selected_goal.toUpperCase()} Goal (${gs.target_value} ${gs.unit})`;
+        } else if (gs.target_value && gs.target_value > 0) {
+          goalTargetLine = 1.0 / gs.target_value;
           goalLineLabel = `${gs.selected_goal.toUpperCase()} Goal (${gs.target_value} ${gs.unit})`;
         }
       } else {
         gBanner.classList.add('hidden');
       }
 
-      renderTrajectorySVG(d.trajectory, d.baseline_median, goalTargetLine, goalLineLabel);
+      const chartBaseline = useRawAxis ? (d.baseline_raw_median ?? d.baseline_median) : d.baseline_median;
+      renderTrajectorySVG(d.trajectory, chartBaseline, goalTargetLine, goalLineLabel, useRawAxis, goalUnit);
 
       const yList = document.getElementById('yardsticks-list');
       if (!d.yardsticks?.length) {
@@ -1105,15 +1458,27 @@
           }
         }
 
-        if (!STATE.isDraggingSlider) {
+        const activeTag = document.activeElement?.tagName;
+        const userEditingTab1 = STATE.isDraggingSlider || (STATE.activeTab === 'projects' && (activeTag === 'INPUT' || activeTag === 'TEXTAREA'));
+        const tab1Sig = JSON.stringify({
+          stage: data.workflow_stage,
+          has_roi: data.has_baselines_and_roi,
+          options: data.discovery?.options || [],
+          asm: data.discovery?.assembly_addon || null,
+          goals: data.goals || null,
+          projects: (data.projects || []).map(p => ({ id: p.id, status: p.status, base: p.live_baseline, best: p.live_best_raw, lift: p.live_lift_pct, evals: p.true_evals })),
+        });
+        if (!userEditingTab1 && tab1Sig !== STATE.lastTab1Signature) {
+          STATE.lastTab1Signature = tab1Sig;
+          renderWorkflowStepper();
           renderOptions();
           renderGoalsPanel();
           renderAssemblyAddon();
           renderProjects();
+          recalcDock(false);
         }
         renderBenchmarksTab();
         renderWinsTab();
-        if (!STATE.isDraggingSlider) recalcDock();
       } catch (err) {
         document.getElementById('live-sync-label').textContent = 'Reconnecting…';
       }

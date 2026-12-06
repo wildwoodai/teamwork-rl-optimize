@@ -1,6 +1,11 @@
-# Phase 00: Application Discovery, Tiered Cost Options, Lossless Quality Policy & Gemini Ultra Quota Budgeting
+# 3-Stage Benchmark-First Discovery, Expected ROI Forecasting, Lossless Quality & Gemini Ultra Quota Budgeting
 
-Before writing a single optimization edit (and before locking `contract.json`), `teamwork-rl-optimize` runs **Phase 00 — Application Discovery & Costed Selection** so the user sees *everything worthwhile and benchmarkable* across the app, understands *exactly what will be measured*, chooses their scope & depth (**Option A / Option B / Custom / Optimize Everything**), confirms the **Lossless Output-Quality Policy**, and optionally sets a hard **wall-clock / Ultra weekly quota cap**.
+Before writing a single optimization edit (and before asking the user to commit a time budget or launch RL optimization), `teamwork-rl-optimize` follows a **3-Stage Benchmark-First Flow** inside the Visual Project Manager:
+1. **Stage 1 (Phase 00 — Pick Options to Benchmark):** Present *everything worthwhile and benchmarkable* across the app (`codebase`, `internal-resource`, `external-provider`) with clear explanations of what will be benchmarked. **Do NOT ask for budget/RL confirmation yet!** The user simply checks which options to benchmark and clicks **`Run Baselines & Forecast ROI →`** (`POST /api/benchmark-scope`).
+2. **Stage 2 (Phase 0 & 0.5 — Measure Baselines & Forecast Expected ROI):** Run untouched $x_0$ baselines (`≥ 4×` repeats for `< 30s` evals so `df ≥ 3` avoids `15.95×` noise-floor blowup) ONLY on the user's selected options, compute honest per-project expected ROI forecasts (`--project-forecasts`, explicitly flagging low-ROI items to skip) + Modest vs. Ambitious goals via `dd_campaign.py set-goals`.
+3. **Stage 3 (Phase 0.75 — Review ROI, Set Budget & Launch RL):** ONLY AFTER seeing real measured baselines and expected ROI does the user tune per-project Time Budgets (`0.25h` steps), Neon Worker sliders, Hard Caps, Lossless Quality policy, and optional Assembly opt-in, choose their Modest/Ambitious/Custom goal, and click **`Confirm Budget & Launch RL Optimization`** (`POST /api/selection`).
+
+> **Git Hygiene:** Always place `--campaign-dir` in a scratch/temp folder outside the git repo (e.g. `<scratch>/duodiscover`) OR add `.duodiscover/` to `.git/info/exclude` so campaign artifacts never dirty `git status`.
 
 ---
 
@@ -98,11 +103,14 @@ To avoid dumping giant walls of text into chat, launch the built-in Flowbite + T
 
 ```bash
 # Run as a background daemon (IsDaemon: true); prints {"url": "http://127.0.0.1:<PORT>", ...}
-python3 ~/.gemini/config/plugins/teamwork-rl-optimize/skills/teamwork-rl-optimize/scripts/pm_server.py \
-  --campaign-dir .duodiscover --port 0
+PYTHONDONTWRITEBYTECODE=1 python3 ~/.gemini/config/plugins/teamwork-rl-optimize/skills/teamwork-rl-optimize/scripts/pm_server.py \
+  --campaign-dir "$CAMPAIGN_DIR" --port 0
 ```
 
 Then immediately open the returned URL in Antigravity's built-in browser via `invoke_subagent(TypeName="browser", Model="inherit", ...)`:
-- **Tab 1 — Projects, Resource Allocation & Phase 0.5 Goals:** Visual project cards (grouped by Codebase / Internal Resources / External Providers), Option A/B/C & **Optimize Everything** preset cards, per-project time & Gemini 4 Neon worker sliders, live Ultra 5× / 20× weekly quota progress bars, `🔒 Lossless Only` badges, optional Hard Cap inputs, one-click **Confirm Plan & Launch** (saves `.duodiscover/user_selection.json`), AND — immediately after initial baseline measurements land — side-by-side **Modest Goal vs. Ambitious Goal** cards showing exact native-unit deltas (`+16.7 fps` / `-320 ms`), percentage improvements (`+40.4%` / `-38.1%`), engineering rationale, and estimated Ultra 5×/20× weekly token percentages (with an explicit *"estimates only — could take far fewer or far more tokens"* disclaimer).
+- **3-Step Workflow Stepper & Actionable Blocker Alerts:**
+  - **Step 1 (`select_scope`):** Hides budget sliders and quota commitments; user checks which benchmarkable projects to benchmark (or uses Option A/B/C / Select All) and clicks **`Run Baselines & Forecast ROI →`** (`POST /api/benchmark-scope`).
+  - **Step 2 & 3 (`review_baselines_and_confirm_budget`):** Once `dd_campaign.py set-goals --project-forecasts ...` completes, unlocks **Per-Project Measured Baselines & Expected ROI** cards (with explicit `Skip` verdicts on low-ROI targets), side-by-side **Modest vs. Ambitious Goal** cards (native-unit deltas, `%` improvements, rationale, and rough Ultra 5×/20× token `%` estimates with the *"could take far fewer or far more tokens"* disclaimer), `0.25h`-step Time Budget & Neon Worker sliders, single-line Ultra 5×/20× quota meters, `🔒 Lossless Only` badges, optional Assembly Add-On (macOS/Windows only, OFF by default), Hard Caps, and **`Confirm Budget & Launch RL Optimization`** (`POST /api/selection`).
+  - **Zero Silent Disabled Buttons:** Clicking the primary CTA when prerequisites are missing (e.g., 0 projects checked, or no Modest/Ambitious/Custom goal selected in Step 3) opens an amber **Blocker Alert Bar** above the sticky footer listing every missing checkbox/step with a one-click **`Jump to ... →`** button that smooth-scrolls to, focuses, and pulses the exact control.
 - **Tab 2 — Live Benchmarks & Swarm:** Auto-refreshing KPI cards, active **Goal Progress Banner**, SVG clean-room trajectory chart (with dashed Baseline + Target Goal lines), yardstick Kendall's $\tau$ fidelity cards, bandit directives, and the Regression-Repair Loop tracker.
-- **Tab 3 — Confirmed Optimizations & Docs:** Short visual documentation card for every confirmed lossless optimization (recorded via `dd_campaign.py document-win`), confirmed `LESSONS.md`, and a live mid-run steering input that appends directly to `.duodiscover/MEMORY.md`.
+- **Tab 3 — Confirmed Optimizations & Docs:** Short visual documentation card for every confirmed lossless optimization (recorded via `dd_campaign.py document-win`), confirmed `LESSONS.md`, and a live mid-run steering input that appends directly to `MEMORY.md`.

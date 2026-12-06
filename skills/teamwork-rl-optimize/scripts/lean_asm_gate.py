@@ -144,9 +144,21 @@ def check_arm64_eligibility(asm_text: str, function_name: str) -> Dict[str, Any]
     blockers: List[Dict[str, Any]] = []
     warnings: List[str] = []
     external_calls: List[str] = []
+    tail_calls: List[str] = []
     instruction_count = 0
 
     norm_fn = function_name.lstrip("_")
+    local_labels: set[str] = set()
+    for raw in asm_text.splitlines():
+        line = raw.strip()
+        if line.endswith(":") and not line.startswith((";", "//", "#")):
+            lbl = line[:-1].strip()
+            if lbl:
+                local_labels.add(lbl)
+                local_labels.add(lbl.lstrip("_"))
+
+    tail_branch_re = re.compile(r"^\s*b\s+([A-Za-z0-9_.$<>@]+)", re.IGNORECASE)
+
     for lineno, raw in enumerate(asm_text.splitlines(), start=1):
         line = raw.strip()
         if not line or line.startswith((";", "//", "#", ".")):
@@ -174,9 +186,36 @@ def check_arm64_eligibility(asm_text: str, function_name: str) -> Dict[str, Any]
                 blockers.append({"line": lineno, "code": "NON_TAIL_RECURSION", "text": line[:120]})
             else:
                 external_calls.append(target)
+        else:
+            tm = tail_branch_re.search(line)
+            if tm:
+                raw_target = tm.group(1).strip("<>")
+                norm_target = raw_target.lstrip("_")
+                is_local = (
+                    raw_target in local_labels
+                    or norm_target in local_labels
+                    or raw_target.startswith((".L", "LBB", "Ltmp", "Lfunc"))
+                )
+                if not is_local and norm_target != norm_fn:
+                    external_calls.append(norm_target)
+                    tail_calls.append(norm_target)
+                    warnings.append(
+                        f"Line {lineno}: external tail-call 'b {raw_target}' — function is a dispatcher/wrapper, not a pure leaf kernel."
+                    )
 
     if instruction_count == 0:
         blockers.append({"line": 0, "code": "EMPTY_ASSEMBLY", "text": "No instructions found."})
+
+    if instruction_count > 250:
+        warnings.append(
+            f"Large function body ({instruction_count} instructions): consider isolating the inner loop (<200 insns) for tractable Lean 4 proof effort."
+        )
+
+    if external_calls:
+        warnings.append(
+            f"Calls {len(set(external_calls))} external symbol(s) ({', '.join(sorted(set(external_calls))[:4])}): "
+            "consider extracting/targeting the pure inner leaf loop for simpler Lean 4 proofs."
+        )
 
     proof_strategy = (
         "pre_postcondition_leaf_function"
@@ -186,11 +225,112 @@ def check_arm64_eligibility(asm_text: str, function_name: str) -> Dict[str, Any]
     return {
         "function_name": function_name,
         "eligible": len(blockers) == 0,
+        "is_pure_leaf": len(blockers) == 0 and len(external_calls) == 0,
         "instruction_count": instruction_count,
         "external_calls": sorted(set(external_calls)),
+        "tail_calls": sorted(set(tail_calls)),
         "recommended_proof_strategy": proof_strategy,
         "blockers": blockers,
         "warnings": warnings,
+    }
+
+
+_ASM_FUNC_LABEL_RE = re.compile(r"^([A-Za-z_][A-Za-z0-9_.$]*):\s*(?:[;#@//].*)?$")
+_BOILERPLATE_SYM_RE = re.compile(
+    r"(__throw_|_GLOBAL__sub_I_|__cxx_global_var_init|D[012]Ev$|__clang_call_terminate|__stack_chk_fail|_Unwind_)",
+    re.IGNORECASE,
+)
+
+
+def _split_asm_functions(asm_text: str) -> List[Tuple[str, str]]:
+    """Split a Mach-O or ELF `.s` file into (symbol, function_asm) blocks."""
+    funcs: List[Tuple[str, str]] = []
+    cur_sym: Optional[str] = None
+    cur_lines: List[str] = []
+
+    def _flush() -> None:
+        nonlocal cur_sym, cur_lines
+        if cur_sym and cur_lines:
+            funcs.append((cur_sym, "\n".join(cur_lines) + "\n"))
+        cur_sym = None
+        cur_lines = []
+
+    for raw in asm_text.splitlines():
+        stripped = raw.strip()
+        m = _ASM_FUNC_LABEL_RE.match(stripped)
+        if m:
+            lbl = m.group(1)
+            is_local = lbl.startswith((".L", "LBB", "Ltmp", "Lfunc", "LPC", "L_.", "l_")) or lbl[0].isdigit()
+            if not is_local:
+                _flush()
+                cur_sym = lbl
+                cur_lines = [raw]
+                continue
+        if cur_sym is not None:
+            cur_lines.append(raw)
+            if stripped.startswith((".cfi_endproc", ".size")):
+                _flush()
+    _flush()
+    return funcs
+
+
+def _demangle_symbol(sym: str) -> str:
+    cxxfilt = shutil.which("c++filt")
+    if not cxxfilt:
+        return sym
+    try:
+        r = subprocess.run([cxxfilt, sym], capture_output=True, text=True, check=False, timeout=2)
+        if r.returncode == 0 and r.stdout.strip():
+            return r.stdout.strip()
+    except Exception:
+        pass
+    return sym
+
+
+def scan_arm64_asm_file(
+    asm_text: str,
+    top: int = 10,
+    min_insns: int = 6,
+    leaf_only: bool = False,
+    demangle: bool = False,
+) -> Dict[str, Any]:
+    """Parse a whole `.s` file, audit all functions, skip boilerplate, and rank best Lean 4 Arm64 candidates."""
+    blocks = _split_asm_functions(asm_text)
+    candidates: List[Dict[str, Any]] = []
+    skipped_boilerplate = 0
+    skipped_small = 0
+
+    for sym, body in blocks:
+        if _BOILERPLATE_SYM_RE.search(sym):
+            skipped_boilerplate += 1
+            continue
+        res = check_arm64_eligibility(body, sym)
+        if res["instruction_count"] < min_insns:
+            skipped_small += 1
+            continue
+        if leaf_only and not res["is_pure_leaf"]:
+            continue
+        entry = dict(res)
+        if demangle:
+            entry["demangled_name"] = _demangle_symbol(sym)
+        candidates.append(entry)
+
+    def _rank_key(c: Dict[str, Any]) -> Tuple[int, int, int, int]:
+        eligible_rank = 0 if c["eligible"] else 1
+        leaf_rank = 0 if c["is_pure_leaf"] else 1
+        ext_calls = len(c["external_calls"])
+        insns = int(c["instruction_count"])
+        size_penalty = 0 if 12 <= insns <= 250 else abs(insns - 120)
+        return (eligible_rank, leaf_rank, ext_calls, size_penalty)
+
+    candidates.sort(key=_rank_key)
+    return {
+        "total_functions_found": len(blocks),
+        "skipped_boilerplate": skipped_boilerplate,
+        "skipped_below_min_insns": skipped_small,
+        "eligible_count": sum(1 for c in candidates if c["eligible"]),
+        "pure_leaf_count": sum(1 for c in candidates if c["is_pure_leaf"]),
+        "candidates": candidates[: max(1, int(top))],
     }
 
 
@@ -425,6 +565,19 @@ def cmd_check_eligibility(args: argparse.Namespace) -> int:
     return 0 if res["eligible"] else 2
 
 
+def cmd_scan_asm(args: argparse.Namespace) -> int:
+    asm = Path(args.asm_file).read_text(encoding="utf-8", errors="replace")
+    res = scan_arm64_asm_file(
+        asm,
+        top=args.top,
+        min_insns=args.min_insns,
+        leaf_only=bool(args.leaf_only),
+        demangle=bool(args.demangle),
+    )
+    print(json.dumps(res, indent=2))
+    return 0 if res["eligible_count"] > 0 else 2
+
+
 def cmd_check_security(args: argparse.Namespace) -> int:
     orig = Path(args.original_asm).read_text(encoding="utf-8", errors="replace")
     rew = Path(args.rewrite_asm).read_text(encoding="utf-8", errors="replace")
@@ -523,6 +676,14 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--asm-file", required=True)
     sp.add_argument("--function-name", required=True)
     sp.set_defaults(func=cmd_check_eligibility)
+
+    sp = sub.add_parser("scan-asm", help="Parse a whole Mach-O/ELF .s file and rank eligible pure-leaf Arm64 functions in one command")
+    sp.add_argument("--asm-file", required=True)
+    sp.add_argument("--top", type=int, default=10)
+    sp.add_argument("--min-insns", type=int, default=6)
+    sp.add_argument("--leaf-only", action="store_true", help="Only return pure leaf functions with zero external or tail calls")
+    sp.add_argument("--demangle", action="store_true", help="Demangle C++ symbols via c++filt when available")
+    sp.set_defaults(func=cmd_scan_asm)
 
     sp = sub.add_parser("check-security", help="Verify PAC, BTI, signal-stack safety & optional constant-time discipline")
     sp.add_argument("--original-asm", required=True)

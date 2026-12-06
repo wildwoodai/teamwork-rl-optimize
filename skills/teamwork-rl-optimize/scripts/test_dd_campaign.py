@@ -153,6 +153,15 @@ class TestNoiseAndFidelity(unittest.TestCase):
         n = dd.estimate_noise_floor(ledger)
         self.assertEqual(n["sigma_hat"], 0.0)
         self.assertEqual(n["effective_pair_threshold"], 0.01)
+        self.assertIsNotNone(n["low_df_warning"])
+        self.assertIn("df=1", n["low_df_warning"])
+
+        # With >= 4 repeats (df >= 3), low_df_warning clears
+        ledger.append(self._make_ledger_entry("base", 1.01, target="baseline", seq=2))
+        ledger.append(self._make_ledger_entry("base", 0.99, target="baseline", seq=3))
+        n4 = dd.estimate_noise_floor(ledger)
+        self.assertEqual(n4["df"], 3)
+        self.assertIsNone(n4["low_df_warning"])
 
     def test_fidelity_validation_drift_and_negative_switch(self) -> None:
         ledger = [
@@ -506,9 +515,168 @@ class TestEndToEndCLIAndRepairLoop(unittest.TestCase):
                 )
                 self.assertTrue(json.loads(urllib.request.urlopen(req3).read().decode("utf-8"))["saved"])
                 self.assertIn("Prioritize cold open latency next", (cdir / "MEMORY.md").read_text(encoding="utf-8"))
+                self.assertEqual(len(state["goals"]["project_forecasts"]), 2)
+                self.assertIn("modest_budget", state["goals"]["project_forecasts"][0])
             finally:
                 srv.shutdown()
                 srv.server_close()
+
+    def test_three_stage_benchmark_first_workflow_and_blocker_alerts(self) -> None:
+        import threading
+        import urllib.error
+        import urllib.request
+        from http.server import ThreadingHTTPServer
+        import pm_server as pm
+
+        with tempfile.TemporaryDirectory() as tmp:
+            cdir = Path(tmp) / "campaign"
+            items = json.dumps([
+                {
+                    "id": "open_latency",
+                    "category": "codebase",
+                    "title": "Cold Open Latency",
+                    "benchmark_metric": "cold_open_ms",
+                    "benchmark_unit": "ms",
+                    "direction": "minimize",
+                    "benchmark_summary": "Elapsed ms to first frame.",
+                    "estimated_hours": 1.25,
+                    "may_affect_output_quality": False,
+                },
+            ])
+            rd = self._run_cli("record-discovery", "--campaign-dir", str(cdir), "--items", items)
+            self.assertEqual(rd.returncode, 0, rd.stderr)
+
+            srv = ThreadingHTTPServer(("127.0.0.1", 0), pm.make_handler(cdir))
+            port = srv.server_address[1]
+            t = threading.Thread(target=srv.serve_forever, daemon=True)
+            t.start()
+            try:
+                base = f"http://127.0.0.1:{port}"
+                # Stage 1: before baselines/goals, workflow_stage must be select_scope
+                st1 = json.loads(urllib.request.urlopen(base + "/api/state").read().decode("utf-8"))
+                self.assertEqual(st1["workflow_stage"], "select_scope")
+                self.assertFalse(st1["has_baselines_and_roi"])
+
+                # Empty POST /api/benchmark-scope returns 400 with actionable blocker_id
+                req_empty = urllib.request.Request(
+                    base + "/api/benchmark-scope",
+                    data=json.dumps({"selected_projects": []}).encode(),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with self.assertRaises(urllib.error.HTTPError) as ctx:
+                    urllib.request.urlopen(req_empty)
+                self.assertEqual(ctx.exception.code, 400)
+                err_body = json.loads(ctx.exception.read().decode("utf-8"))
+                ctx.exception.close()
+                self.assertEqual(err_body["blocker_id"], "projects-grid")
+
+                # Valid POST /api/benchmark-scope saves scope with zero budget committed
+                req_scope = urllib.request.Request(
+                    base + "/api/benchmark-scope",
+                    data=json.dumps({"preset_id": "custom", "selected_projects": [{"id": "open_latency"}]}).encode(),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                scope_res = json.loads(urllib.request.urlopen(req_scope).read().decode("utf-8"))
+                self.assertTrue(scope_res["saved"])
+                self.assertTrue((cdir / "benchmark_scope.json").exists())
+                self.assertFalse((cdir / "user_selection.json").exists())
+
+                # Stage 2 -> Stage 3: publishing set-goals with --project-forecasts unlocks budget review
+                pf = json.dumps([{
+                    "id": "open_latency",
+                    "title": "Cold Open Latency",
+                    "baseline_display": "110 ms",
+                    "modest_display": "80 ms (-27%)",
+                    "ambitious_display": "55 ms (-50%)",
+                    "expected_gain_summary": "High ROI via parallel container header parse.",
+                    "roi_verdict": "high",
+                    "recommended_action": "Include (1.25h)",
+                    "modest_hours": 1.0,
+                    "ambitious_hours": 2.0,
+                    "fleet_size": 3,
+                }])
+                sg = self._run_cli(
+                    "set-goals", "--campaign-dir", str(cdir),
+                    "--metric-name", "cold_open_ms", "--unit", "ms", "--direction", "minimize",
+                    "--baseline-value", "110", "--modest-target", "80", "--modest-hours", "1.0",
+                    "--modest-rationale", "Parallel header parse",
+                    "--ambitious-target", "55", "--ambitious-hours", "2.0",
+                    "--ambitious-rationale", "Zero-copy mmap + prewarm",
+                    "--project-forecasts", pf,
+                )
+                self.assertEqual(sg.returncode, 0, sg.stderr)
+
+                st2 = json.loads(urllib.request.urlopen(base + "/api/state").read().decode("utf-8"))
+                self.assertEqual(st2["workflow_stage"], "review_baselines_and_confirm_budget")
+                self.assertTrue(st2["has_baselines_and_roi"])
+                self.assertEqual(len(st2["goals"]["project_forecasts"]), 1)
+                self.assertEqual(st2["goals"]["project_forecasts"][0]["roi_verdict"], "high")
+                self.assertIn("modest_budget", st2["goals"]["project_forecasts"][0])
+            finally:
+                srv.shutdown()
+                srv.server_close()
+
+    def test_schema_wait_for_selection_git_exclude_and_assembly_prereqs(self) -> None:
+        # 1. schema subcommand
+        sc = self._run_cli("schema", "record-discovery")
+        self.assertEqual(sc.returncode, 0, sc.stderr)
+        schema_data = json.loads(sc.stdout)
+        self.assertIn("record-discovery", schema_data)
+        self.assertIn("--items", schema_data["record-discovery"])
+        self.assertIn("toolchain_ready", schema_data["record-discovery"]["--assembly-addon"])
+
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp) / "repo"
+            repo.mkdir()
+            subprocess.run(["git", "-C", str(repo), "init", "-q"], check=True)
+            cdir = repo / ".duodiscover"
+
+            # 2. record-discovery auto-excludes repo-local campaign dir in .git/info/exclude & preserves assembly prereqs
+            items = json.dumps([{
+                "id": "ffv1_decode",
+                "category": "codebase",
+                "title": "FFV1 Lossless Decoder",
+                "benchmark_metric": "ffv1_ms",
+                "benchmark_unit": "ms/frame",
+                "direction": "minimize",
+                "benchmark_summary": "Median 4K30 decode latency.",
+                "estimated_hours": 1.0,
+            }])
+            asm = json.dumps({
+                "backend": "Lean 4 Arm64",
+                "summary": "Optional assembly pass.",
+                "eligible_functions": [{"symbol": "_ffv1_leaf", "file": "ffv1.cpp", "instructions": 48, "note": "pure leaf"}],
+                "toolchain_ready": False,
+                "prerequisites_missing": ["lean", "lake"],
+                "install_hint": "install elan",
+                "extra_hours": 2.5,
+                "fleet_size": 2,
+            })
+            rd = self._run_cli("record-discovery", "--campaign-dir", str(cdir), "--platform", "macos", "--items", items, "--assembly-addon", asm)
+            self.assertEqual(rd.returncode, 0, rd.stderr)
+            cat = json.loads(rd.stdout)
+            self.assertFalse(cat["assembly_addon"]["toolchain_ready"])
+            self.assertEqual(cat["assembly_addon"]["prerequisites_missing"], ["lean", "lake"])
+            self.assertEqual(cat["assembly_addon"]["install_hint"], "install elan")
+
+            # Verify git status is 100% clean (excluded via .git/info/exclude, NOT .gitignore)
+            gs = subprocess.run(["git", "-C", str(repo), "status", "--porcelain"], capture_output=True, text=True, check=True)
+            self.assertEqual(gs.stdout.strip(), "")
+            self.assertFalse((repo / ".gitignore").exists())
+            self.assertIn("/.duodiscover/", (repo / ".git" / "info" / "exclude").read_text(encoding="utf-8"))
+
+            # 3. wait-for-selection times out cleanly (rc=124) when file absent, and wakes immediately when present
+            wt_to = self._run_cli("wait-for-selection", "--campaign-dir", str(cdir), "--kind", "scope", "--poll-ms", "100", "--timeout-sec", "0.25")
+            self.assertEqual(wt_to.returncode, 124)
+
+            dd.save_json(cdir / "benchmark_scope.json", {"selected_projects": [{"id": "ffv1_decode"}]})
+            wt_ok = self._run_cli("wait-for-selection", "--campaign-dir", str(cdir), "--kind", "scope", "--poll-ms", "100", "--timeout-sec", "2")
+            self.assertEqual(wt_ok.returncode, 0, wt_ok.stderr)
+            ev = json.loads(wt_ok.stdout)
+            self.assertEqual(ev["event"], "scope_ready")
+            self.assertEqual(ev["data"]["selected_projects"][0]["id"], "ffv1_decode")
 
 
 if __name__ == "__main__":

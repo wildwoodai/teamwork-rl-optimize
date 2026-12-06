@@ -26,35 +26,41 @@ Specialized web application optimization workflow built on the core DuoDiscover 
 
 ## 1. Shared Engine & Visual Project Manager Paths
 
-All scripts live in the sibling core directory (`CORE=~/.gemini/config/plugins/teamwork-rl-optimize/skills/teamwork-rl-optimize`):
-- Campaign CLI: `"$CORE/scripts/dd_campaign.py"` (pass `--platform web` on `record-discovery` and `init`)
+All scripts & playbooks live in the sibling core directory (`CORE=~/.gemini/config/plugins/teamwork-rl-optimize/skills/teamwork-rl-optimize`):
+- Campaign CLI: `"$CORE/scripts/dd_campaign.py"` (pass `--platform web`; run `schema` for exact JSON templates & `wait-for-selection` for browser auto-wakeup)
 - Visual Project Manager: `"$CORE/scripts/pm_server.py"` (Flowbite + Tailwind UI inside Antigravity's browser)
+- Playbooks: `"$CORE/references/{discovery-and-budgeting,regression-parity-and-repair,roles-and-prompts}.md"`
 
 ---
 
-## 2. Phase 00 — Web App Discovery & Visual Project Manager
+## 2. Stage 1 (Phase 00) — Web App Discovery & Scope Selection *(NO BUDGET COMMITTED YET)*
 
 1. **Profile & Audit the Web App Across 3 Lenses (Benchmarkable Only!):**
    - **`codebase`:** Core Web Vitals (**LCP** ms, **INP** ms, **CLS**, **TTFB** ms), Lighthouse Performance score, JS/CSS gzipped bundle size (`KB`), SSR/hydration time, React/Vue/Svelte re-render count & main-thread long tasks, client canvas/WebGL/WASM FPS, API/GraphQL/SQL query p95 latency.
    - **`internal-resource`:** Browser JS heap growth & detached-DOM memory leaks (pair with `memory-leak-debugging`), server/Worker CPU-ms per request, build/HMR compile time, Redis/DB connection pool saturation.
    - **`external-provider`:** Paid LLM/AI API token spend, serverless/edge invocation & CPU billing, cloud DB read/write units (Firestore/BigQuery/Postgres), CDN/storage egress `MB` per session, paid third-party API calls & uncached polling/retries.
-2. **Register Benchmarkable Catalog & Launch Visual Project Manager:**
-   - Run `"$CORE/scripts/dd_campaign.py" record-discovery --campaign-dir .duodiscover --platform web --items '<JSON>' --options '<JSON>'`.
-   - Present tiered options (e.g., **Option A**: query/caching/code-splitting/LCP tuning vs. **Option B**: everything in A + WASM/edge-caching/database engine rewrite vs. **Optimize Everything**).
-   - Start `"$CORE/scripts/pm_server.py" --campaign-dir .duodiscover --port 0` as a daemon and open its URL in Antigravity's browser.
+2. **Register Benchmarkable Catalog & Launch Visual Project Manager (Step 1 — Pick Scope First!):**
+   - Use a git-clean `--campaign-dir` (scratch/temp or `.git/info/exclude`).
+   - Run `"$CORE/scripts/dd_campaign.py" record-discovery --campaign-dir "$CAMPAIGN_DIR" --platform web --items '<JSON>' --options '<JSON>'`.
+   - Present tiered options (e.g., **Option A**: query/caching/code-splitting/LCP tuning vs. **Option B**: everything in A + WASM/edge-caching/database engine rewrite vs. **Select All**).
+   - Start `PYTHONDONTWRITEBYTECODE=1 python3 "$CORE/scripts/pm_server.py" --campaign-dir "$CAMPAIGN_DIR" --port 0` as a daemon and open its URL in Antigravity's browser (`Model: "inherit"`).
+   - **Do NOT ask for budget or RL launch confirmation yet!** The user checks which options to benchmark and clicks **`Run Baselines & Forecast ROI →`**. (If nothing is checked, clicking the button opens an amber Blocker Alert Bar with a one-click **`Jump to Project Checkboxes →`** link!)
 
 ---
 
-## 3. Phase 0 & Phase 0.5 — Web Baseline Parity & Modest vs. Ambitious Goals
+## 3. Stage 2 & 3 (Phase 0, 0.5 & 0.75) — Baselines, Per-Project ROI Forecast & Budget Confirmation
 
-1. **Capture Existing-State Web Baseline on Untouched $x_0$:**
+1. **Run Untouched $x_0$ Baselines ONLY on User-Selected Options:**
    - **Unit & Integration Tests ($C_{\text{unit}}$):** Vitest / Jest / Bun test / pytest / Go test.
    - **Surrounding Web Features ($I_{\text{func}}$):** Every route, form submission, auth/session cookie flow, search/filter/sort, export/download, multi-tab sync (`BroadcastChannel`/IndexedDB), API response schema.
    - **Web UI, Responsive & A11y Parity ($I_{\text{UI}}$):** Playwright + Chrome DevTools MCP + Antigravity `browser` subagent (`Model: "inherit"`) capturing baseline screenshots at **`1440×900`** and **`390×844`**, computed layout/overflow checks, ARIA/keyboard-focus parity (pair with `a11y-debugging`), **0 new console errors**, **0 uncaught page errors**, **0 hydration mismatches**, and **0 new `>=400` network responses**.
    - **Lossless Visual & Output Quality ($I_{\text{qual}}$):** Pixel/visual diff within strict anti-aliasing tolerance, lossless image/export/canvas fidelity, unchanged LLM/API output quality on held-out evals.
-2. **Measure Untouched Baseline ($\ge 2\times$) & Publish Phase 0.5 Goals to the Browser UI:**
-   - Run `dd_campaign.py set-goals` with calibrated **Modest Goal** and **Ambitious Goal** (exact native units e.g. `-680 ms LCP` / `-240 KB bundle` / `-$14.50 per 1k requests` AND `%` improvement + rough Ultra 5×/20× weekly token % estimates, explicitly noting it could take far fewer or far more tokens).
-   - User clicks their target goal inside the Flowbite + Tailwind Project Manager before RL starts.
+   - **Statistical Repeat Count:** Run **≥ 4 baseline repeats** for `< 30s` evals (or ≥ 2 for slow Lighthouse/E2E suites) so `df ≥ 3` avoids `15.95×` noise-floor blowup.
+2. **Publish Per-Project Measured ROI Forecasts & Modest vs. Ambitious Goals (Step 2):**
+   - Run `dd_campaign.py set-goals --project-forecasts '<JSON>' ...` publishing per-project expected ROI cards (explicitly flagging low-ROI items to skip) plus calibrated **Modest Goal** and **Ambitious Goal** (exact native units e.g. `-680 ms LCP` / `-240 KB bundle` / `-$14.50 per 1k requests` AND `%` improvement + rough Ultra 5×/20× weekly token `%` estimates, noting actual usage could take far fewer or far more tokens).
+3. **Confirm Budget & Launch RL Optimization (Step 3 — ONLY After Reviewing Baselines & ROI):**
+   - Only now does the Project Manager unlock per-project Time Budget (`0.25h` steps) & Neon Worker sliders, live Ultra 5×/20× quota meters, **`🔒 Lossless Only`**, Hard Caps, and Modest/Ambitious goal cards.
+   - User reviews real measured ROI, tunes budget/workers, picks a goal, and clicks **`Confirm Budget & Launch RL Optimization`** (with actionable amber Blocker Alerts + Jump-to-Checkbox if anything is missing). Only then freeze `contract.json` via `dd_campaign.py init` and launch RL search (falling back to Mode B Self-Hosted Fleet if `TypeName="teamwork"` is not registered).
 
 ---
 

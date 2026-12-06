@@ -39,18 +39,25 @@ What kind of project are you optimizing?
 ├── Quick <10s single-file scalar tweak (minimal blast radius) → Use `autoresearch`.
 ├── Feature building / refactor / migration (not metric optimization) → Use `/teamwork` directly.
 └── Backend service, server, library, CLI, GPU/TPU kernel, database, or RL pipeline:
-    ├── Phase 00: Study app → Launch Flowbite + Tailwind Visual Project Manager with ONLY
-    │             benchmarkable items + Option A/B/C Ultra 5×/20× costs + Hard Caps.
-    ├── Mode A — Native `/teamwork` Launcher (DEFAULT):
-    │     After Phase 0 & Phase 0.5 goals, dispatch brief to `invoke_subagent(TypeName="teamwork", Model="inherit")`.
-    └── Mode B — Self-Hosted DuoDiscover Fleet (FALLBACK / DIRECT CONTROL):
-          Act as Sentinel + Orchestrator and spawn specialized subagents with `Model: "inherit"`.
+    ├── Stage 1 (Phase 00): Study app → Launch Flowbite + Tailwind Visual Project Manager
+    │     with ONLY benchmarkable items → User checks which options to benchmark (NO budget
+    │     committed yet!) → Clicks "Run Baselines & Forecast ROI".
+    ├── Stage 2 (Phase 0 & 0.5): Run untouched baselines ONLY on selected options (≥4× for
+    │     fast evals) → Publish per-project ROI forecasts + Modest vs. Ambitious goals.
+    ├── Stage 3 (Phase 0.75): User reviews measured baselines & expected ROI, adjusts
+    │     time/worker/cap sliders, selects goal, and clicks "Confirm Budget & Launch RL".
+    ├── Mode A — Native `/teamwork` Launcher (WHEN REGISTERED):
+    │     If `TypeName="teamwork"` is available in the host, dispatch brief with `Model="inherit"`.
+    └── Mode B — Self-Hosted DuoDiscover Fleet (AUTO-FALLBACK / DIRECT CONTROL):
+          If `TypeName="teamwork"` is not registered in the host environment, automatically
+          act as Sentinel + Orchestrator and spawn specialized subagents via `define_subagent`
+          / `invoke_subagent` with `Model="inherit"`.
 ```
 
 ### Non-Negotiable Machine Guardrails
 1. **Gemini 4 Neon Only (`Model: "inherit"`):** Verify the active session uses Gemini 4 Neon (if not, tell the user to switch before launching). Pass `Model: "inherit"` (or omit `Model`) on every subagent call.
 2. **Zero Inner-Loop `git commit` / Zero Signing Bypass:** Never run `git commit` inside autonomous search loops and never bypass commit signing (`--no-gpg-sign`, `-c commit.gpgsign=false`). Use isolated git worktrees + `dd_campaign.py snapshot` (SHA-256 content hashes + `.patch`). Reserve signed commits solely for human-approved final handoff.
-3. **Clean-Room Trust Boundary:** Workers NEVER write to `.duodiscover/ledger.jsonl` or declare victory. Only the isolated **Clean-Room Evaluator** grades allowlisted diffs on pristine baseline $x_0$ and writes to the hash-chained ledger.
+3. **Clean-Room Trust Boundary & Git-Clean Campaign Dir:** Workers NEVER write to `ledger.jsonl` or declare victory. Only the isolated **Clean-Room Evaluator** grades allowlisted diffs on pristine baseline $x_0$ and writes to the hash-chained ledger. Keep `--campaign-dir` in a scratch/temp directory outside the user's git tree (e.g., `<scratch>/duodiscover-<app>`) OR add `.duodiscover/` to `.git/info/exclude` so campaign artifacts never dirty `git status`.
 
 ---
 
@@ -73,7 +80,7 @@ Run the campaign CLI as a black box — inspect flags with `--help` before invok
 python3 ~/.gemini/config/plugins/teamwork-rl-optimize/skills/teamwork-rl-optimize/scripts/dd_campaign.py --help
 ```
 
-### Phase 00 — Application Discovery Menu, Tiered Cost Options & User Caps *(MANDATORY FIRST STEP)*
+### Phase 00 (Stage 1) — Benchmarkable Discovery & Scope Selection *(NO BUDGET COMMITTED YET!)*
 Read [references/discovery-and-budgeting.md](./references/discovery-and-budgeting.md) before starting Phase 00.
 
 1. **Study the Entire Application** across three lenses:
@@ -81,33 +88,42 @@ Read [references/discovery-and-budgeting.md](./references/discovery-and-budgetin
    - **`internal-resource`**: VRAM/RAM spikes, GPU/CPU/battery/thermal burn, disk I/O thrashing, thread contention.
    - **`external-provider`**: paid API/LLM token spend, redundant external requests, uncached cloud DB/storage/egress, excessive polling/retries.
 2. **Enforce Strict Benchmarkability:** Drop anything that cannot be objectively benchmarked. For every surviving item, write a **brief explanation of what will be benchmarked** (metric, unit, workload, direction).
-3. **Build Tiered Scope-vs-Cost Options & Launch the Visual Project Manager (Flowbite + Tailwind):**
-   - Validate & calculate exact Gemini 4 Neon estimates with `dd_campaign.py record-discovery --campaign-dir .duodiscover --items '<JSON>' --options '<JSON>'`.
+3. **Register Discovery Catalog & Launch Visual Project Manager (Flowbite + Tailwind):**
+   - Choose a git-clean campaign dir (e.g. `CAMPAIGN_DIR="<scratch>/duodiscover"` or add `.duodiscover/` to `.git/info/exclude`).
+   - Run `dd_campaign.py record-discovery --campaign-dir "$CAMPAIGN_DIR" --items '<JSON>' --options '<JSON>'`.
    - **Immediately launch the Visual Project Manager** in the background (`IsDaemon: true`, `WaitMsBeforeAsync: 2000`):
      ```bash
-     python3 ~/.gemini/config/plugins/teamwork-rl-optimize/skills/teamwork-rl-optimize/scripts/pm_server.py \
-       --campaign-dir .duodiscover --port 0
+     PYTHONDONTWRITEBYTECODE=1 python3 ~/.gemini/config/plugins/teamwork-rl-optimize/skills/teamwork-rl-optimize/scripts/pm_server.py \
+       --campaign-dir "$CAMPAIGN_DIR" --port 0
      ```
-   - Open the printed `http://127.0.0.1:<PORT>` URL directly inside Antigravity's built-in browser via the **`browser` subagent** (`Model: "inherit"`), giving the user a visual Project Manager instead of a wall of chat text!
-4. **Let the User Visually Select Projects, Resources & Caps:**
-   - Inside the Project Manager (or via a short chat summary), the user can click Option A/B/C or **"Optimize Everything"**, toggle individual projects, drag per-project **Time Budget** and **Gemini 4 Neon Worker** sliders while watching live **Gemini Ultra 5× & 20× weekly %** meters, verify the default **`🔒 Lossless Only`** policy (zero output-quality degradation unless explicitly toggled), optionally enter a **Hard Cap** (`Max Hours` / `Max Ultra %`), and click **Confirm Plan & Launch RL Optimization** (which writes `.duodiscover/user_selection.json`).
-   - As the swarm runs, keep the Project Manager live — it auto-updates benchmarks every 2.5s and displays a short documentation card (`dd_campaign.py document-win`) explaining *what changed and why it worked* for every confirmed lossless optimization.
+   - Open the printed `http://127.0.0.1:<PORT>` URL directly inside Antigravity's built-in browser via the **`browser` subagent** (`Model: "inherit"`).
+4. **Let the User Choose WHICH Options to Benchmark First *(NEVER Ask for Budget / RL Launch Confirmation Yet!)*:**
+   - In **Stage 1**, the Project Manager hides budget sliders, Ultra quota commitments, and RL launch controls. The user simply checks the options they want benchmarked (or clicks Option A/B/C / **Select All**) and clicks **`Run Baselines & Forecast ROI →`** (which writes `benchmark_scope.json` via `POST /api/benchmark-scope` with zero tokens committed).
+   - **Auto-Wakeup Watcher (Zero Manual Chat Ping):** After opening the browser UI, optionally launch `dd_campaign.py wait-for-selection --campaign-dir "$CAMPAIGN_DIR" --kind scope` as a non-daemon background command (`WaitMsBeforeAsync: 500`) so clicking **`Run Baselines & Forecast ROI →`** automatically wakes you up to start Stage 2! (Use `--kind plan` in Stage 3.)
+   - **Actionable Blocker Alerts:** If anything blocks the button (e.g., zero project checkboxes checked), the button remains clickable and displays an amber alert bar telling the user exactly which checkbox is missing with a one-click **`Jump to ... →`** button that scrolls to and highlights it.
 
-### Phase 0 — Existing-State Baseline, Quality & UI Capture *(BLOCKING)*
+### Phase 0 & 0.5 (Stage 2) — Run Baselines on Selected Options & Forecast Expected ROI *(BLOCKING)*
 Read [references/regression-parity-and-repair.md](./references/regression-parity-and-repair.md).
-1. **Initialize Frozen Contract & Living Memory:** Run `dd_campaign.py init` with selected scope, `--allowlist`, `--has-ui` (if UI exists), `--quality-check-cmd`, user caps (`--max-hours`, `--max-true-evals`, `--max-ultra-5x-pct`, `--max-ultra-20x-pct`), and omitting `--allow-quality-degradation` unless explicitly approved. (Automatically scaffolds `.duodiscover/MEMORY.md`, `LESSONS.md`, `memory/`, `log/`.)
-2. **Capture & Verify Untouched $x_0$:** Run surrounding functionality checks ($I_{\text{func}}$), lossless output-quality hashes/metrics ($I_{\text{qual}}$), and (if `--has-ui`) baseline UI screenshots, layout checks, interactive flows, and console/network error counts into `.duodiscover/baseline_artifacts/`.
-3. **Freeze `baseline_manifest.json` & Measure Noise ($\hat{\sigma}$):** Run `snapshot`, `record-baseline`, and ≥ 2 untouched baseline evaluations via `record-eval --target-id baseline --func-verified --quality-verified [--ui-verified]`.
+1. **Measure Untouched $x_0$ Baselines ONLY on User-Selected Options:**
+   - Run surrounding functionality checks ($I_{\text{func}}$), lossless output-quality hashes/metrics ($I_{\text{qual}}$), and (if `--has-ui`) baseline UI checks into `$CAMPAIGN_DIR/baseline_artifacts/`.
+   - **Avoid `df=1` chi-squared UCB blowup:** Run **≥ 4 untouched baseline repeats** whenever a single evaluation takes `< 30s` (or ≥ 2 repeats for multi-minute evals) so `estimate_noise_floor` has `df ≥ 3` (`low_df_warning == null`) and real gains aren't masked by `15.95×` noise inflation.
+2. **Compute Honest Per-Project ROI Forecasts & Modest vs. Ambitious Goals:**
+   - Analyze each selected project's measured baseline, profiler breakdown, and Amdahl/roofline ceiling. Explicitly mark already-saturated or dim-return targets as **`low` / `skip`** so the user never wastes weekly quota chasing 1% noise!
+   - Publish both **per-project ROI cards** (`--project-forecasts '<JSON>'`) and overall **Modest Goal** (L1–L2 high-confidence wins) vs. **Ambitious Goal** (L3–L4 stretch target) with exact native-unit deltas, `%` improvements, and rough Ultra 5×/20× token `%` estimates (explicitly noting actual usage could take far fewer or far more tokens) via `dd_campaign.py set-goals --campaign-dir "$CAMPAIGN_DIR" --project-forecasts '<JSON>' ...`.
 
-### Phase 0.5 — Modest vs. Ambitious Post-Baseline Goals *(IN BROWSER UI BEFORE RL SEARCH)*
-Once initial baseline numbers land (before starting RL optimization), study the app's current structure & Amdahl/roofline headroom and set **two concrete goals**:
-1. **Modest Goal** (high-confidence L1–L2 pipeline/code wins) and **Ambitious Goal** (deep L3–L4 structural/native stretch target) — each reporting the **exact improvement in native units** (e.g., `+16.7 fps` or `-320 ms` / `-450 ns`) **AND percentage improvement** (`+40.4%` / `-38.1%`), plus estimated **% of Gemini Ultra 5× & 20× weekly tokens** to reach each goal (explicitly reinforcing that estimates are rough and could take far fewer or far more tokens!).
-2. Register both via `dd_campaign.py set-goals` — the **Flowbite + Tailwind Visual Project Manager** immediately displays side-by-side **Modest vs. Ambitious Goal Cards** in the browser where the user clicks **Aim for Modest Goal**, **Aim for Ambitious Goal**, or sets a **Custom Target** (saving `.duodiscover/goals.json` and drawing the Target Line on the live benchmark chart). Once achieved losslessly, `bandit-allocate` emits `goal_achieved_run_victory_audit` to stop early and save weekly tokens!
+### Phase 0.75 (Stage 3) — Review ROI, Confirm Time Budget & Launch RL Optimization
+1. Once `goals.json` is written, the Visual Project Manager automatically advances to **Step 3 — Confirm Budget & Launch RL** and unlocks:
+   - **Measured Baselines & Expected ROI Cards** for every selected option (showing what you can reasonably expect to get for your spend, plus clear Skip badges on low-ROI items),
+   - **Modest vs. Ambitious Goal Selector** (plus Custom target),
+   - Per-project **Time Budget (`0.25h` steps)** & **Gemini 4 Neon Worker** sliders, live single-line **Gemini Ultra 5× & 20× weekly %** meters, `🔒 Lossless Only` policy toggle, optional **Assembly Add-On** (macOS/Windows only, OFF by default), and optional **Hard Caps**.
+2. The user reviews the real measured ROI, unchecks any low-ROI items, tunes their budget/workers/caps, picks their goal, and clicks **`Confirm Budget & Launch RL Optimization`** (writing `user_selection.json`). If any prerequisite checkbox or goal is missing, the amber Blocker Alert Bar alerts them and jumps straight to the missing control.
+3. **Only AFTER Stage 3 confirmation**, run `dd_campaign.py init` (freezing `contract.json` with confirmed scope, caps, and lossless policy), `snapshot`, `record-baseline`, and `record-eval --target-id baseline` for the measured baseline runs, then start the RL search fleet!
+   - Keep the Project Manager live throughout Phases 1–4 — it auto-updates benchmarks every 2.5s and displays a short documentation card (`dd_campaign.py document-win`) explaining *what changed and why it worked* for every confirmed lossless optimization.
 
 ### Phase 1–2 — Launch Fleet, Two-Loop Search & Bandit Orchestration
 Read [references/roles-and-prompts.md](./references/roles-and-prompts.md).
-- **Mode A:** Launch `/teamwork` via `invoke_subagent(TypeName="teamwork", Model="inherit", Prompt=<Campaign Brief>)`.
-- **Mode B:** Spawn isolated branched workers + Clean-Room Evaluator (`Model: "inherit"`).
+- **Mode A (when `TypeName="teamwork"` exists in host):** Launch `/teamwork` via `invoke_subagent(TypeName="teamwork", Model="inherit", Prompt=<Campaign Brief>)`.
+- **Mode B (auto-fallback whenever `TypeName="teamwork"` is not registered):** Define & spawn isolated branched Optimizer Workers + Clean-Room Evaluator + Critic via `define_subagent` / `invoke_subagent` with `Model="inherit"`.
 - **Pre-Eval Falsification:** Before spending expensive true evals, let read-only Critic falsify hypotheses that violate Amdahl headroom, prior `MEMORY.md ## Avoid` data, or lossless quality.
 - **Five-Stage Clean-Room Gate (Sole Ledger Writer):** Stage A (`cleanroom-audit`) → Stage B (unit tests + benchmark) → Stage C ($I_{\text{func}}$) → Stage D ($I_{\text{UI}}$ if `has_ui`) → Stage E ($I_{\text{qual}}$ lossless quality). Log via `record-eval` (auto-runs `fidelity-test` & cap check).
 - **Orchestrator Step:** Run `dd_campaign.py bandit-allocate` after every true eval and execute directives: `stop_cap_reached_run_victory_audit`, `spawn_regression_repair`, `rebuild_yardstick` / `rebuild_yardstick_switch_kind`, `dedup_target`, `transfer_seed`, `spawn_combiner`, `promote_confirmed_lessons`, `summon_analyst_and_escalate`, `retire_stalled`. Keep `MEMORY.md` ≤ 400 lines (archive to `memory/` on compress) and put all post-setup user steering into `MEMORY.md ## User Steering Notes`.
@@ -129,7 +145,9 @@ When a **lossless** candidate beats verified best by $> 2\hat{\sigma}$ and passe
 
 | Subcommand | Actor | Purpose |
 |---|---|---|
-| `record-discovery` | Sentinel | Validates benchmarkable-only Phase 00 items + Option A/B/C Ultra 5×/20× cost table |
+| `record-discovery` | Sentinel | Validates benchmarkable-only Phase 00 items + Option A/B/C Ultra 5×/20× cost table (auto-adds repo-local dir to `.git/info/exclude`) |
+| `schema` | Sentinel | Prints copy-pasteable JSON schemas for `record-discovery`, `set-goals`, `record-baseline`, `document-win` (zero source grepping) |
+| `wait-for-selection` | Sentinel | Blocks until user submits Stage 1 `scope`, Phase 0.5 `goal`, or Stage 3 `plan` in browser (enables automatic reactive wakeup) |
 | `estimate-budget` | Sentinel | Estimates wall hours & Gemini Ultra 5× / 20× weekly quota % on Gemini 4 Neon |
 | `init` | Sentinel | Freezes `contract.json` (Neon-only, lossless quality, caps) & scaffolds `MEMORY.md` / `LESSONS.md` |
 | `record-baseline` | Sentinel | Freezes Phase 0 verified surrounding features, UI & lossless quality baseline on $x_0$ |

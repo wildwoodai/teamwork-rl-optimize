@@ -9,7 +9,9 @@
 
 ## Mode A: Ready-to-Dispatch `/teamwork` Campaign Brief Template
 
-When launching via Antigravity's native `/teamwork` (`invoke_subagent(TypeName="teamwork", Model="inherit", ...)`), first complete Phase 0 (scoping contract + baseline manifest + baseline noise measurement) or instruct `/teamwork` to run Phase 0 first, then pass this structured brief verbatim (filling `<...>` placeholders):
+> **Host Registration Check:** Use Mode A **only** when `TypeName="teamwork"` is explicitly listed among available subagent types (or when the user manually invokes `/teamwork` with this brief). Otherwise, **automatically execute Mode B below** (`define_subagent` + `invoke_subagent` with `Model: "inherit"`), which works in every Antigravity session.
+
+When launching via `/teamwork`, first complete Stage 1–3 (scope selection → untouched baseline & ROI forecast → user budget confirmation), then pass this structured brief verbatim (filling `<...>` placeholders):
 
 ```markdown
 # Autonomous RL Codebase Optimization Campaign (DuoDiscover + Zero-Regression Parity)
@@ -31,7 +33,7 @@ When launching via Antigravity's native `/teamwork` (`invoke_subagent(TypeName="
 
 ## 2. Mandatory Zero-Regression & Lossless Quality Guarantee
 **At no point may this campaign return code that improves `<METRIC_NAME>` while degrading output quality or breaking any surrounding feature, API/CLI contract, or UI view/interaction.**
-1. **Phase 0 (BLOCKING BEFORE ANY OPTIMIZATION EDIT)**: Capture and verify `.duodiscover/baseline_manifest.json` + `.duodiscover/baseline_artifacts/` on untouched baseline $x_0$ (recording surrounding features, output-quality reference hashes/metrics, UI screenshots/layouts/interactive flows, and baseline console/network error counts via `dd_campaign.py record-baseline`). Run untouched $x_0$ through the true benchmark at least **2 times** to measure noise floor $\hat{\sigma}$.
+1. **Phase 0 (BLOCKING BEFORE ANY OPTIMIZATION EDIT)**: Capture and verify `<CAMPAIGN_DIR>/baseline_manifest.json` + `<CAMPAIGN_DIR>/baseline_artifacts/` on untouched baseline $x_0$ (recording surrounding features, output-quality reference hashes/metrics, UI screenshots/layouts/interactive flows, and baseline console/network error counts via `dd_campaign.py record-baseline`). Run untouched $x_0$ through the true benchmark **≥ 4 times** for `< 30s` evals (or ≥ 2 times for multi-minute suites) to avoid `df = 1` chi-squared `15.95×` noise-floor blowup.
 2. **Constrained RL Reward**: Any candidate that fails unit tests ($C_{\text{unit}}$), surrounding functionality ($I_{\text{func}}$), UI parity ($I_{\text{UI}}$), lossless output quality ($I_{\text{qual}}$), or anti-gaming audit ($A_{\text{cleanroom}}$) is strictly disqualified ($\bot$) and may NEVER be promoted to Best.
 3. **Keep-Gains-Fix-Regressions Repair Loop**: If a lossless candidate achieves a statistically significant performance gain ($> 2\hat{\sigma}$ over verified best) and passes unit tests + output quality, yet fails $I_{\text{func}}$ or $I_{\text{UI}}$, record it with `--func-failed` / `--ui-failed` (`REGRESSION_NEEDS_REPAIR`) and dispatch a **Regression-Repair Worker** (max 3 attempts) to preserve the speedup while restoring 100% parity. Quality-degrading edits (`QUALITY_DEGRADATION_REJECTED`) are immediately rejected without shipping.
 4. **Strategy Escalation & Living Memory**: Maintain `.duodiscover/MEMORY.md` (≤400 lines, cold-startable), `.duodiscover/LESSONS.md` (≥2 confirming lossless keeps), and `.duodiscover/log/` reasoning notes. Follow `bandit-allocate`'s L1→L4 strategy escalation (escalating early on plateau) and stop cleanly when any user cap is reached.

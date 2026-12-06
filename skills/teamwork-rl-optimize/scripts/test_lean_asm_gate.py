@@ -49,6 +49,18 @@ class TestLeanAsmGate(unittest.TestCase):
         codes = {b["code"] for b in r_bad["blockers"]}
         self.assertEqual(codes, {"INDIRECT_JUMP_OR_JUMPTABLE", "DIRECT_SYSCALL_SVC", "NON_TAIL_RECURSION"})
 
+        tail_dispatch = """
+        _dispatch_fn:
+            cbz x0, .Ldone
+            b _external_worker
+        .Ldone:
+            ret
+        """
+        r_tail = lg.check_arm64_eligibility(tail_dispatch, "_dispatch_fn")
+        self.assertTrue(r_tail["eligible"])
+        self.assertIn("external_worker", r_tail["external_calls"])
+        self.assertNotEqual(r_tail["recommended_proof_strategy"], "pre_postcondition_leaf_function")
+
     def test_security_checks_pac_bti_below_sp_and_constant_time(self) -> None:
         orig = "bti c\npaciasp\nstp x29, x30, [sp, #-16]!\nldp x29, x30, [sp], #16\nretab\n"
         good_rew = "bti c\npaciasp\nstp x29, x30, [sp, #-16]!\nadd x0, x0, x1\nldp x29, x30, [sp], #16\nretab\n"
@@ -114,6 +126,70 @@ class TestLeanAsmGate(unittest.TestCase):
             self.assertEqual(rc.returncode, 0, rc.stderr)
             rec = json.loads(rc.stdout)
             self.assertTrue(rec["accepted_for_link"])
+
+    def test_scan_asm_splits_skips_boilerplate_and_ranks_pure_leaf_first(self) -> None:
+        multi_asm = """
+        .text
+__ZNSt3__120__throw_length_errorEPKc:
+        .cfi_startproc
+        stp x29, x30, [sp, #-16]!
+        bl _abort
+        .cfi_endproc
+
+__ZN10framecraft14UtVideoDecoderD1Ev:
+        .cfi_startproc
+        add x0, x0, #1
+        add x0, x0, #1
+        add x0, x0, #1
+        add x0, x0, #1
+        add x0, x0, #1
+        ret
+        .cfi_endproc
+
+_dispatch_wrapper:
+        .cfi_startproc
+        cbz x0, LBB1_1
+        add x1, x1, #1
+        add x1, x1, #2
+        add x1, x1, #3
+        add x1, x1, #4
+        b _external_specialized_kernel
+LBB1_1:
+        ret
+        .cfi_endproc
+
+_pure_leaf_inner_loop:
+        .cfi_startproc
+        mov w2, #0
+LBB2_1:
+        ldr w3, [x0], #4
+        eor w2, w2, w3
+        add w2, w2, #1
+        subs x1, x1, #1
+        b.ne LBB2_1
+        mov w0, w2
+        ret
+        .cfi_endproc
+"""
+        res = lg.scan_arm64_asm_file(multi_asm, top=5, min_insns=5)
+        self.assertEqual(res["skipped_boilerplate"], 2)
+        self.assertEqual(res["pure_leaf_count"], 1)
+        self.assertEqual(res["eligible_count"], 2)
+        # Pure leaf kernel must rank #1 ahead of tail-call dispatcher
+        self.assertEqual(res["candidates"][0]["function_name"], "_pure_leaf_inner_loop")
+        self.assertTrue(res["candidates"][0]["is_pure_leaf"])
+        self.assertEqual(res["candidates"][1]["function_name"], "_dispatch_wrapper")
+        self.assertFalse(res["candidates"][1]["is_pure_leaf"])
+        self.assertIn("external_specialized_kernel", res["candidates"][1]["tail_calls"])
+
+        with tempfile.TemporaryDirectory() as tmp:
+            asm_path = Path(tmp) / "multi.s"
+            asm_path.write_text(multi_asm, encoding="utf-8")
+            rc = self._run_cli("scan-asm", "--asm-file", str(asm_path), "--leaf-only", "--min-insns", "5")
+            self.assertEqual(rc.returncode, 0, rc.stderr)
+            out = json.loads(rc.stdout)
+            self.assertEqual(len(out["candidates"]), 1)
+            self.assertEqual(out["candidates"][0]["function_name"], "_pure_leaf_inner_loop")
 
 
 if __name__ == "__main__":

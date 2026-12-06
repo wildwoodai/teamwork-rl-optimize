@@ -48,6 +48,7 @@ import re
 import statistics
 import subprocess
 import sys
+import time
 from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
@@ -347,6 +348,7 @@ def campaign_paths(campaign_dir: Path) -> Dict[str, Path]:
         "memory_archive": campaign_dir / "memory",
         "log_dir": campaign_dir / "log",
         "win_docs": campaign_dir / "win_docs.json",
+        "benchmark_scope": campaign_dir / "benchmark_scope.json",
         "user_selection": campaign_dir / "user_selection.json",
         "goals": campaign_dir / "goals.json",
     }
@@ -366,6 +368,62 @@ def save_json(path: Path, data: Any) -> None:
         json.dump(data, f, indent=2, sort_keys=True)
         f.write("\n")
     tmp.replace(path)
+
+
+def ensure_git_info_exclude(campaign_dir: Path) -> Optional[str]:
+    """If campaign_dir lies inside a git repo and isn't ignored, append it to .git/info/exclude."""
+    try:
+        resolved = campaign_dir.resolve()
+        probe_dir = resolved if resolved.exists() else resolved.parent
+        if not probe_dir.exists():
+            return None
+        top_r = subprocess.run(
+            ["git", "-C", str(probe_dir), "rev-parse", "--show-toplevel"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if top_r.returncode != 0 or not top_r.stdout.strip():
+            return None
+        repo_root = Path(top_r.stdout.strip()).resolve()
+        try:
+            rel = resolved.relative_to(repo_root).as_posix().rstrip("/")
+        except ValueError:
+            return None
+        if not rel or rel == ".":
+            return None
+        chk = subprocess.run(
+            ["git", "-C", str(repo_root), "check-ignore", "-q", rel],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if chk.returncode == 0:
+            return None
+        gd_r = subprocess.run(
+            ["git", "-C", str(repo_root), "rev-parse", "--git-dir"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if gd_r.returncode != 0 or not gd_r.stdout.strip():
+            return None
+        git_dir = Path(gd_r.stdout.strip())
+        if not git_dir.is_absolute():
+            git_dir = (repo_root / git_dir).resolve()
+        exclude_file = git_dir / "info" / "exclude"
+        exclude_file.parent.mkdir(parents=True, exist_ok=True)
+        pattern = f"/{rel}/"
+        existing = exclude_file.read_text(encoding="utf-8") if exclude_file.exists() else ""
+        existing_lines = {ln.strip() for ln in existing.splitlines()}
+        if pattern not in existing_lines and f"{rel}/" not in existing_lines and rel not in existing_lines:
+            prefix = "" if (not existing or existing.endswith("\n")) else "\n"
+            with exclude_file.open("a", encoding="utf-8") as f:
+                f.write(f"{prefix}# Added automatically by teamwork-rl-optimize to keep git status clean\n{pattern}\n")
+            return pattern
+    except Exception:
+        return None
+    return None
 
 
 def read_jsonl(path: Path) -> List[Dict[str, Any]]:
@@ -594,12 +652,20 @@ def estimate_noise_floor(
             "repeated_snapshots": 0,
             "min_separation_fraction": 0.01,
             "effective_pair_threshold": None,
+            "low_df_warning": None,
         }
 
     sample_sigma = math.sqrt(ssr / df)
     chi2_lo = chi2_quantile(1.0 - confidence, df)
     sigma_hat = math.sqrt(ssr / chi2_lo) if ssr > 0.0 else 0.0
     eff_threshold = max(2.0 * sigma_hat, 0.01) if scale_mode == "ratio" else 2.0 * sigma_hat
+    low_df_warning = None
+    if df < 3:
+        ucb_mult = math.sqrt(df / chi2_lo) if chi2_lo > 0.0 else 0.0
+        low_df_warning = (
+            f"Only df={df} baseline degree(s) of freedom ({ucb_mult:.2f}x chi-squared UCB inflation). "
+            "Run >= 4 baseline repeats when each eval takes < 30s so sigma_hat does not mask real gains."
+        )
 
     return {
         "measured": True,
@@ -610,6 +676,7 @@ def estimate_noise_floor(
         "repeated_snapshots": repeated_snaps,
         "min_separation_fraction": 0.01,
         "effective_pair_threshold": eff_threshold,
+        "low_df_warning": low_df_warning,
     }
 
 
@@ -1915,6 +1982,7 @@ def cmd_record_discovery(args: argparse.Namespace) -> int:
     cdir = Path(args.campaign_dir).resolve()
     paths = campaign_paths(cdir)
     paths["root"].mkdir(parents=True, exist_ok=True)
+    ensure_git_info_exclude(cdir)
 
     raw_items = json.loads(args.items)
     ok, errors, normalized = validate_discovery_items(raw_items)
@@ -1977,6 +2045,10 @@ def cmd_record_discovery(args: argparse.Namespace) -> int:
         asm_hours = float(raw_asm.get("extra_hours", 2.5))
         asm_fleet = int(raw_asm.get("fleet_size", 2))
         asm_est = estimate_neon_budget(asm_hours, fleet_size=asm_fleet, cache_hit_rate=args.cache_hit_rate)
+        raw_missing = raw_asm.get("prerequisites_missing", [])
+        if isinstance(raw_missing, str):
+            raw_missing = [raw_missing] if raw_missing.strip() else []
+        toolchain_ready = bool(raw_asm.get("toolchain_ready", len(raw_missing) == 0))
         assembly_addon_out = {
             "enabled_by_default": False,
             "user_explicit_opt_in_required": True,
@@ -1984,6 +2056,9 @@ def cmd_record_discovery(args: argparse.Namespace) -> int:
             "backend": str(raw_asm.get("backend", "Lean 4 Arm64 Kernel-Checked Equivalence (build-time .s)")),
             "summary": str(raw_asm.get("summary", "Rewrite eligible pure-CPU hot loops in verified assembly (100% mathematically lossless).")),
             "eligible_functions": raw_asm.get("eligible_functions", []),
+            "toolchain_ready": toolchain_ready,
+            "prerequisites_missing": list(raw_missing),
+            "install_hint": str(raw_asm.get("install_hint", "")),
             "extra_hours": round(asm_hours, 2),
             "fleet_size": asm_fleet,
             "budget_estimate": asm_est,
@@ -2030,6 +2105,7 @@ def cmd_init(args: argparse.Namespace) -> int:
         return 1
 
     paths["root"].mkdir(parents=True, exist_ok=True)
+    ensure_git_info_exclude(cdir)
     paths["baseline_artifacts"].mkdir(parents=True, exist_ok=True)
     paths["snapshots"].mkdir(parents=True, exist_ok=True)
     paths["trajectories"].mkdir(parents=True, exist_ok=True)
@@ -2401,6 +2477,43 @@ def cmd_set_goals(args: argparse.Namespace) -> int:
     modest_est = estimate_neon_budget(args.modest_hours, fleet_size=fleet_size, cache_hit_rate=args.cache_hit_rate)
     ambitious_est = estimate_neon_budget(args.ambitious_hours, fleet_size=fleet_size, cache_hit_rate=args.cache_hit_rate)
 
+    project_forecasts: List[Dict[str, Any]] = []
+    if getattr(args, "project_forecasts", ""):
+        raw_pf = json.loads(args.project_forecasts)
+        for pf in raw_pf:
+            pf_entry = dict(pf)
+            pf_fleet = int(pf_entry.get("fleet_size", fleet_size))
+            mh = pf_entry.get("est_hours_modest") if pf_entry.get("est_hours_modest") is not None else pf_entry.get("modest_hours")
+            ah = pf_entry.get("est_hours_ambitious") if pf_entry.get("est_hours_ambitious") is not None else pf_entry.get("ambitious_hours")
+            if mh is not None:
+                pf_entry["est_hours_modest"] = round(float(mh), 2)
+                pf_entry["modest_hours"] = round(float(mh), 2)
+                pf_entry["modest_budget"] = estimate_neon_budget(
+                    float(mh),
+                    fleet_size=pf_fleet,
+                    cache_hit_rate=args.cache_hit_rate,
+                )
+            if ah is not None:
+                pf_entry["est_hours_ambitious"] = round(float(ah), 2)
+                pf_entry["ambitious_hours"] = round(float(ah), 2)
+                pf_entry["ambitious_budget"] = estimate_neon_budget(
+                    float(ah),
+                    fleet_size=pf_fleet,
+                    cache_hit_rate=args.cache_hit_rate,
+                )
+            if not pf_entry.get("baseline_label") and pf_entry.get("baseline_display"):
+                pf_entry["baseline_label"] = pf_entry["baseline_display"]
+            if not pf_entry.get("modest_label") and pf_entry.get("modest_display"):
+                pf_entry["modest_label"] = pf_entry["modest_display"]
+            if not pf_entry.get("ambitious_label") and pf_entry.get("ambitious_display"):
+                pf_entry["ambitious_label"] = pf_entry["ambitious_display"]
+            if not pf_entry.get("roi_note") and pf_entry.get("expected_gain_summary"):
+                pf_entry["roi_note"] = pf_entry["expected_gain_summary"]
+            if "recommended" not in pf_entry:
+                verdict_low = str(pf_entry.get("roi_verdict", "")).strip().lower()
+                pf_entry["recommended"] = not (verdict_low in ("low", "skip") or "skip" in verdict_low or "low" in verdict_low)
+            project_forecasts.append(pf_entry)
+
     goals = {
         "created_at": utc_now(),
         "required_model": REQUIRED_MODEL,
@@ -2428,6 +2541,7 @@ def cmd_set_goals(args: argparse.Namespace) -> int:
             "estimated_hours": round(args.ambitious_hours, 2),
             "budget_estimate": ambitious_est,
         },
+        "project_forecasts": project_forecasts,
     }
     save_json(paths["goals"], goals)
     print(json.dumps(goals, indent=2))
@@ -2678,7 +2792,16 @@ def build_parser() -> argparse.ArgumentParser:
     sp = sub.add_parser("record-discovery", help="Validate & save Phase 00 benchmarkable optimization menu + tiered Option A/B/C Ultra 5x/20x cost estimates")
     sp.add_argument("--campaign-dir", required=True)
     sp.add_argument("--platform", choices=["core", "macos", "windows", "ios", "web"], default="core")
-    sp.add_argument("--items", required=True, help="JSON array of benchmarkable optimization opportunities")
+    sp.add_argument(
+        "--items",
+        required=True,
+        help=(
+            'JSON array of benchmarkable optimization opportunities. Required keys per item: '
+            'id, category (codebase|internal-resource|external-provider), title, benchmark_metric, '
+            'benchmark_unit, benchmark_summary, estimated_hours. Optional: direction (maximize|minimize), '
+            'may_affect_output_quality (bool), notes.'
+        ),
+    )
     sp.add_argument("--options", default="", help='Optional JSON array of tiered scope/cost options: [{"id","label","scope_summary","includes_items","extends_option","estimated_hours","fleet_size"}]')
     sp.add_argument("--assembly-addon", default="", help='Optional JSON object for opt-in macOS/Windows assembly tier: {"eligible_functions":[...],"extra_hours":2.5,"fleet_size":2,"backend":"...","summary":"..."}')
     sp.add_argument("--fleet-size", type=int, default=4)
@@ -2876,6 +2999,15 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--ambitious-rationale", required=True)
     sp.add_argument("--fleet-size", type=int, default=4)
     sp.add_argument("--cache-hit-rate", type=float, default=0.85)
+    sp.add_argument(
+        "--project-forecasts",
+        default="",
+        help=(
+            'Optional JSON array of per-project measured baselines & expected ROI forecasts: '
+            '[{"id","title","baseline_display","modest_display","ambitious_display","expected_gain_summary",'
+            '"roi_verdict":"high|medium|low|skip","recommended_action","modest_hours","ambitious_hours","fleet_size"}]'
+        ),
+    )
     sp.set_defaults(func=cmd_set_goals)
 
     # select-goal
@@ -2906,7 +3038,142 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--campaign-dir", required=True)
     sp.set_defaults(func=cmd_status)
 
+    # schema (zero-guess copy-pasteable JSON schemas for CLI flags)
+    sp = sub.add_parser("schema", help="Print exact JSON schemas/examples for CLI flags (eliminates source grepping)")
+    sp.add_argument(
+        "target",
+        nargs="?",
+        default="all",
+        choices=["all", "record-discovery", "set-goals", "record-baseline", "document-win"],
+        help="Subcommand whose JSON flag schemas to print (default: all)",
+    )
+    sp.set_defaults(func=cmd_schema)
+
+    # wait-for-selection (reactive browser-to-agent wakeup watcher)
+    sp = sub.add_parser(
+        "wait-for-selection",
+        help="Block until user submits Stage 1 scope, Phase 0.5 goal, or Stage 3 launch plan in Visual Project Manager",
+    )
+    sp.add_argument("--campaign-dir", required=True)
+    sp.add_argument("--kind", choices=["scope", "goal", "plan"], required=True, help="Which browser action to wait for")
+    sp.add_argument("--after-mtime", type=float, default=0.0, help="Only trigger when target file mtime exceeds this epoch timestamp")
+    sp.add_argument("--poll-ms", type=int, default=500, help="Polling interval in milliseconds (default: 500)")
+    sp.add_argument("--timeout-sec", type=float, default=0.0, help="Optional timeout in seconds (0 = wait indefinitely)")
+    sp.set_defaults(func=cmd_wait_for_selection)
+
     return p
+
+
+CLI_JSON_SCHEMAS: Dict[str, Any] = {
+    "record-discovery": {
+        "--items": [
+            {
+                "id": "ffv1_decode",
+                "category": "codebase | internal-resource | external-provider",
+                "title": "Human-readable project title",
+                "benchmark_metric": "snake_case_metric_name",
+                "benchmark_unit": "ms/frame | fps | ms | MB | USD/1k",
+                "direction": "minimize | maximize",
+                "benchmark_summary": "Brief concrete explanation of workload & what is measured",
+                "estimated_hours": 1.25,
+                "cost_or_resource_driver": "Why this matters (optional)",
+                "may_affect_output_quality": False,
+                "allowlist_hint": ["src/hot_path.cpp"],
+            }
+        ],
+        "--options": [
+            {
+                "id": "option_a",
+                "label": "Option A — Focused High-ROI Win",
+                "scope_summary": "Fast targeted optimization with 1-2 Neon workers",
+                "includes_items": ["ffv1_decode"],
+                "extends_option": "",
+                "estimated_hours": 1.0,
+                "fleet_size": 2,
+            }
+        ],
+        "--assembly-addon": {
+            "backend": "Lean 4 Arm64 Kernel-Checked Equivalence (build-time .s)",
+            "summary": "Optional extra-token assembly pass on pure-CPU leaf kernels (OFF by default).",
+            "eligible_functions": [
+                {"symbol": "kernel_fn", "file": "src/hot_path.cpp", "instructions": 48, "note": "pure leaf loop"}
+            ],
+            "toolchain_ready": True,
+            "prerequisites_missing": [],
+            "install_hint": "curl https://elan.lean-lang.org/elan-init.sh -sSf | sh",
+            "extra_hours": 2.5,
+            "fleet_size": 2,
+        },
+    },
+    "set-goals": {
+        "--project-forecasts": [
+            {
+                "id": "ffv1_decode",
+                "title": "FFV1 12-bit Decoder",
+                "baseline_display": "100.1 ms/frame (n=4)",
+                "modest_display": "75.0 ms/frame (-25%)",
+                "ambitious_display": "50.0 ms/frame (-50%)",
+                "expected_gain_summary": "High ROI: branchless range coder + tile prefetch.",
+                "roi_verdict": "high | medium | low | skip",
+                "recommended_action": "Include (1.0h-2.5h)",
+                "modest_hours": 1.0,
+                "ambitious_hours": 2.5,
+                "fleet_size": 2,
+            }
+        ],
+    },
+    "record-baseline": {
+        "--features": [{"id": "feat_export", "description": "Lossless frame export", "check_cmd": "ctest -R export"}],
+        "--ui-views": [{"id": "main_window", "viewport": "1280x800", "screenshot": "baseline_artifacts/main.png"}],
+        "--quality-checks": [{"id": "bit_exact_decode", "metric": "MAD", "baseline_value": 0.0, "tolerance": 0.0}],
+    },
+    "document-win": {
+        "cli_example": (
+            "dd_campaign.py document-win --campaign-dir <DIR> --snapshot-hash <HASH> --target-id <ID> "
+            '--title "Branchless Range Coder" --what-changed "..." --why-it-worked "..." '
+            '--before-value "100.1" --after-value "72.4" --unit "ms/frame" --files-changed src/ffv1.cpp'
+        ),
+    },
+}
+
+
+def cmd_schema(args: argparse.Namespace) -> int:
+    target = args.target
+    out = CLI_JSON_SCHEMAS if target == "all" else {target: CLI_JSON_SCHEMAS[target]}
+    print(json.dumps(out, indent=2))
+    return 0
+
+
+def cmd_wait_for_selection(args: argparse.Namespace) -> int:
+    cdir = Path(args.campaign_dir).resolve()
+    paths = campaign_paths(cdir)
+    target_map = {
+        "scope": paths["benchmark_scope"],
+        "plan": paths["user_selection"],
+        "goal": paths["goals"],
+    }
+    target_path = target_map[args.kind]
+    after_mtime = float(args.after_mtime or 0.0)
+    poll_s = max(0.1, float(args.poll_ms) / 1000.0)
+    timeout_s = float(args.timeout_sec or 0.0)
+    start = time.monotonic()
+
+    while True:
+        if target_path.exists():
+            try:
+                st = target_path.stat()
+                if st.st_mtime > after_mtime:
+                    data = load_json(target_path, default=None)
+                    if data is not None:
+                        if args.kind != "goal" or bool(data.get("selected_goal")):
+                            print(json.dumps({"event": f"{args.kind}_ready", "path": str(target_path), "mtime": st.st_mtime, "data": data}, indent=2))
+                            return 0
+            except Exception:
+                pass
+        if timeout_s > 0.0 and (time.monotonic() - start) >= timeout_s:
+            print(json.dumps({"event": "timeout", "kind": args.kind, "path": str(target_path)}, indent=2), file=sys.stderr)
+            return 124
+        time.sleep(poll_s)
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:

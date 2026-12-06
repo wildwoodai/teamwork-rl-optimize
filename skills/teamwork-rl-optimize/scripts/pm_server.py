@@ -47,6 +47,7 @@ UI_HTML_PATH = SCRIPT_DIR / "pm_ui.html"
 def build_dashboard_state(campaign_dir: Path) -> Dict[str, Any]:
     paths = dd.campaign_paths(campaign_dir)
     discovery = dd.load_json(paths["discovery"], default={"items": [], "options": []})
+    benchmark_scope = dd.load_json(paths["benchmark_scope"], default=None)
     selection = dd.load_json(paths["user_selection"], default=None)
     contract = dd.load_json(paths["contract"], default=None)
     baseline_manifest = dd.load_json(paths["baseline_manifest"], default=None)
@@ -273,12 +274,22 @@ def build_dashboard_state(campaign_dir: Path) -> Dict[str, Any]:
     memory_md = paths["memory_md"].read_text(encoding="utf-8") if paths["memory_md"].exists() else ""
     lessons_md = paths["lessons_md"].read_text(encoding="utf-8") if paths["lessons_md"].exists() else ""
 
+    has_baselines_and_roi = bool(goals and (goals.get("modest") or goals.get("project_forecasts")))
+    non_base_evals = int(alloc.get("total_non_baseline_true_evals", 0))
+    workflow_stage = (
+        "optimizing" if non_base_evals > 0
+        else ("review_baselines_and_confirm_budget" if has_baselines_and_roi else "select_scope")
+    )
+
     return {
         "updated_at": dd.utc_now(),
         "campaign_dir": str(campaign_dir),
         "platform": (contract or {}).get("platform") or discovery.get("platform", "core"),
         "required_model": dd.REQUIRED_MODEL,
+        "workflow_stage": workflow_stage,
+        "has_baselines_and_roi": has_baselines_and_roi,
         "discovery": discovery,
+        "benchmark_scope": benchmark_scope,
         "selection": selection,
         "contract": contract,
         "baseline_manifest": baseline_manifest,
@@ -395,16 +406,54 @@ def make_handler(campaign_dir: Path):
                 })
                 return
 
+            if parsed.path == "/api/benchmark-scope":
+                selected_projects = body.get("selected_projects", [])
+                if not selected_projects:
+                    self._send_json(
+                        {
+                            "saved": False,
+                            "error": "Select at least one optimization project checkbox before running baselines.",
+                            "blocker_id": "projects-grid",
+                        },
+                        status=400,
+                    )
+                    return
+                scope_record = {
+                    "submitted_at": dd.utc_now(),
+                    "required_model": dd.REQUIRED_MODEL,
+                    "stage": "benchmark_only_no_budget_committed",
+                    "preset_id": body.get("preset_id", "custom"),
+                    "optimize_everything": bool(body.get("optimize_everything", False)),
+                    "selected_projects": selected_projects,
+                    "notes": body.get("notes", ""),
+                }
+                dd.save_json(paths["benchmark_scope"], scope_record)
+                (campaign_dir / "benchmark_scope_ready.flag").write_text(dd.utc_now() + "\n", encoding="utf-8")
+                self._send_json({"saved": True, "benchmark_scope": scope_record})
+                return
+
             if parsed.path == "/api/selection":
+                selected_projects = body.get("selected_projects", [])
+                if not selected_projects:
+                    self._send_json(
+                        {
+                            "saved": False,
+                            "error": "Select at least one optimization project checkbox before confirming.",
+                            "blocker_id": "projects-grid",
+                        },
+                        status=400,
+                    )
+                    return
                 sel_record = {
                     "submitted_at": dd.utc_now(),
                     "required_model": dd.REQUIRED_MODEL,
                     "preset_id": body.get("preset_id", "custom"),
                     "optimize_everything": bool(body.get("optimize_everything", False)),
-                    "selected_projects": body.get("selected_projects", []),
+                    "selected_projects": selected_projects,
                     "assembly_addon": body.get("assembly_addon", {"enabled": False}),
                     "caps": body.get("caps", {}),
                     "totals": body.get("totals", {}),
+                    "selected_goal": body.get("selected_goal"),
                     "notes": body.get("notes", ""),
                 }
                 dd.save_json(paths["user_selection"], sel_record)
@@ -567,6 +616,34 @@ def _seed_demo_campaign_inner(cdir: Path) -> None:
     for sc in ("41.2", "41.4"):
         dd.main(["record-eval", "--campaign-dir", str(cdir), "--target-id", "baseline", "--snapshot-hash", "base0001",
                  "--score", sc, "--func-verified", "--ui-verified", "--quality-verified", "--seconds", "45"])
+    demo_forecasts = [
+        {
+            "id": "video_fps",
+            "title": "4K Video Playback FPS & Pacing",
+            "baseline_display": "41.3 fps median",
+            "modest_display": "58.0 fps (+40.4%)",
+            "ambitious_display": "76.0 fps (+84.0%)",
+            "expected_gain_summary": "High ROI: eliminating CPU pixel-buffer copies and adding a 4-slot IOSurface Metal texture ring removes 11 ms/frame blit stalls losslessly.",
+            "roi_verdict": "high",
+            "recommended_action": "Include (1.5h–4.5h)",
+            "modest_hours": 1.5,
+            "ambitious_hours": 4.5,
+            "fleet_size": 4,
+        },
+        {
+            "id": "open_to_ready",
+            "title": "File-Open to Playback-Ready Latency",
+            "baseline_display": "182 ms cold / 42 ms warm",
+            "modest_display": "120 ms cold (-34%)",
+            "ambitious_display": "75 ms cold (-59%)",
+            "expected_gain_summary": "Medium ROI: parallelizing moov/stbl parse with early VideoToolbox warm-up cuts cold start cleanly.",
+            "roi_verdict": "medium",
+            "recommended_action": "Include (1.5h)",
+            "modest_hours": 1.0,
+            "ambitious_hours": 2.0,
+            "fleet_size": 3,
+        },
+    ]
     dd.main([
         "set-goals", "--campaign-dir", str(cdir), "--metric-name", "sustained_playback_fps",
         "--unit", "fps", "--direction", "maximize", "--baseline-value", "41.3",
@@ -574,6 +651,7 @@ def _seed_demo_campaign_inner(cdir: Path) -> None:
         "--modest-rationale", "Eliminate per-frame CPU blit copies and tune decode lookahead queue without changing render pipeline architecture.",
         "--ambitious-target", "76.0", "--ambitious-hours", "4.5",
         "--ambitious-rationale", "Zero-copy IOSurface Metal texture ring buffer, lock-free multi-frame decode prefetch, and SIMD planar swizzle kernel under bit-exact 10-bit HDR parity.",
+        "--project-forecasts", json.dumps(demo_forecasts),
     ])
     dd.main(["select-goal", "--campaign-dir", str(cdir), "--choice", "ambitious"])
     dd.main(["register-yardstick", "--campaign-dir", str(cdir), "--yardstick-id", "y_decode", "--target-id", "video_fps",

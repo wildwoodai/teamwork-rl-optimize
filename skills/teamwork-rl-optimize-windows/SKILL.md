@@ -27,40 +27,44 @@ Specialized Windows desktop optimization workflow built on the core DuoDiscover 
 
 ## 1. Shared Engine & Visual Project Manager Paths
 
-All scripts live in the sibling core directory (`CORE=~/.gemini/config/plugins/teamwork-rl-optimize/skills/teamwork-rl-optimize`):
-- Campaign CLI: `"$CORE/scripts/dd_campaign.py"` (pass `--platform windows` on `record-discovery` and `init`)
+All scripts & playbooks live in the sibling core directory (`CORE=~/.gemini/config/plugins/teamwork-rl-optimize/skills/teamwork-rl-optimize`):
+- Campaign CLI: `"$CORE/scripts/dd_campaign.py"` (pass `--platform windows`; run `schema` for exact JSON templates & `wait-for-selection` for browser auto-wakeup)
 - Visual Project Manager: `"$CORE/scripts/pm_server.py"` (Flowbite + Tailwind UI inside Antigravity's browser)
-- Assembly / Timing Gate: `"$CORE/scripts/lean_asm_gate.py"`
+- Assembly / Timing Gate: `"$CORE/scripts/lean_asm_gate.py"` (`probe-env`, `scan-asm`, `check-eligibility`, `check-security`, `verify-proof`, `ab-benchmark`)
+- Playbooks: `"$CORE/references/{discovery-and-budgeting,regression-parity-and-repair,roles-and-prompts,lean-arm64-equivalence,macos-desktop-integration}.md"`
 
 ---
 
-## 2. Phase 00 — Windows Application Discovery & Visual Project Manager
+## 2. Stage 1 (Phase 00) — Windows Discovery & Scope Selection *(NO BUDGET COMMITTED YET)*
 
 1. **Profile & Audit the Windows App Across 3 Lenses (Benchmarkable Only!):**
    - **`codebase`:** Sustained DXGI/D3D12/MediaFoundation FPS & frame-pacing (`ms`/frame), file-open-to-ready latency, cold/warm app launch (MSIX / Win32 / .NET AOT), native C++/Rust/C# hot paths, IPC/serialization overhead.
    - **`internal-resource`:** Working-set RAM & DXGI VRAM spikes, GPU pass timings (PIX for Windows / ETW / `wpr`), CPU utilization & DispatcherQueue UI-thread blocking (PerfView), NTFS file I/O & handle contention.
    - **`external-provider`:** Paid external AI/cloud API spend, Azure/AWS/GCS egress & DB reads, uncached polling/retries.
-2. **Check Low-Level / Assembly Tier Eligibility (Honest Architecture Routing!):**
-   - Run `lean_asm_gate.py probe-env` to detect **Windows ARM64 (Snapdragon X / ARM64EC)** vs. **Windows x86-64 (Intel/AMD)**:
-     - **Windows ARM64:** Full **Lean 4 Arm64 kernel-checked observational equivalence** + Clang-CL/MSVC build-time `.s` substitution (same sound model as Tacit Research!).
-     - **Windows x86-64:** Do **NOT** invent an unsound toy x86-64 ISA model in Lean! Route to **LLVM-IR / Clang-CL + Alive2 (`alive-tv`) translation validation + Lean 4 `bv_decide`** on pure straight-line/AVX2/bit-manipulation kernels.
-   - Pass eligible CPU hot functions via `--assembly-addon '<JSON>'` to `dd_campaign.py record-discovery --platform windows` so the Project Manager shows the **⚡ Optional Extra-Token Tier** (**OFF by default**, stating exact backend + additional hours & Ultra 5×/20× % cost!).
-3. **Launch Visual Project Manager in Antigravity Browser:**
-   - Start `"$CORE/scripts/pm_server.py" --campaign-dir .duodiscover --port 0` as a daemon and open its URL in Antigravity's browser.
-   - User visually picks projects, Option A/B/C or **Optimize Everything**, per-project hours/workers, lossless quality, optional assembly add-on toggle, and hard caps.
+2. **Fast Low-Level / Assembly Tier Probe *(Defer Heavy Disassembly Until User Opts In!)*:**
+   - Run ONLY `lean_asm_gate.py probe-env` to detect **Windows ARM64 (Snapdragon X / ARM64EC)** vs. **Windows x86-64 (Intel/AMD)** (and use 1-command `lean_asm_gate.py scan-asm` only if an ARM64 `.s` file already exists — never burn multiple Stage 1 turns compiling `.s` files before opt-in!):
+     - **Windows ARM64:** Full **Lean 4 Arm64 kernel-checked observational equivalence** + Clang-CL/MSVC build-time `.s` substitution (pass `"toolchain_ready": false` and `"prerequisites_missing"` in `--assembly-addon` if `ready_for_lean_arm64: false`).
+     - **Windows x86-64:** Do **NOT** invent an unsound toy x86-64 ISA model in Lean! Route to **LLVM-IR / Clang-CL + Alive2 (`alive-tv`) translation validation + Lean 4 `bv_decide`** on pure straight-line/AVX2/bit-manipulation kernels (passing any missing `alive-tv`/`lean` in `"prerequisites_missing"`).
+   - Pass candidate hot functions via `--assembly-addon '<JSON>'` to `dd_campaign.py record-discovery --platform windows` (auto-adds repo-local `--campaign-dir` to `.git/info/exclude`, or use a scratch dir).
+3. **Launch Visual Project Manager in Antigravity Browser (Step 1 — Pick Options to Benchmark):**
+   - Start `PYTHONDONTWRITEBYTECODE=1 python3 "$CORE/scripts/pm_server.py" --campaign-dir "$CAMPAIGN_DIR" --port 0` as a daemon and open its URL in Antigravity's browser (`Model: "inherit"`).
+   - **Do NOT ask for budget or RL launch confirmation yet!** In Step 1, budget sliders stay hidden; the user simply checks which options they want benchmarked (or selects Option A/B/C / **Select All**) and clicks **`Run Baselines & Forecast ROI →`**. (If nothing is checked, clicking the button raises an amber Blocker Alert Bar with a one-click **`Jump to Project Checkboxes →`** link!)
 
 ---
 
-## 3. Phase 0 & Phase 0.5 — Windows Baseline Parity & Modest vs. Ambitious Goals
+## 3. Stage 2 & 3 (Phase 0, 0.5 & 0.75) — Baselines, Per-Project ROI Forecast & Budget Confirmation
 
-1. **Capture Existing-State Windows Baseline on Untouched $x_0$:**
+1. **Run Untouched $x_0$ Baselines ONLY on User-Selected Options:**
    - **Unit & Integration Tests ($C_{\text{unit}}$):** `dotnet test` / `ctest` / `cargo test` / MSBuild test suite.
    - **Surrounding Windows Features ($I_{\text{func}}$):** File open/save/export without `ERROR_SHARING_VIOLATION` lock leaks, MSIX packaging/registry/AppData persistence, shortcuts, tray/menu actions.
    - **Windows UI & Visual Parity ($I_{\text{UI}}$):** FlaUI UIA3 automated UI flows + multi-DPI (`100%/150%`) layout checks + modal z-order & focus restoration + `real-world-qa` visual/temporal glitch checks where applicable.
    - **Lossless Output Quality ($I_{\text{qual}}$):** Bit-exact rendered frame/output hashes or strict lossless visual/audio/data parity.
-2. **Measure Untouched Baseline ($\ge 2\times$) & Publish Phase 0.5 Goals to the Browser UI:**
-   - Run `dd_campaign.py set-goals` with calibrated **Modest Goal** and **Ambitious Goal** (exact native units + `%` improvement + rough Ultra 5×/20× weekly token % estimates, explicitly noting it could take far fewer or far more tokens).
-   - User clicks their target goal inside the Flowbite + Tailwind Project Manager before RL begins.
+   - **Statistical Repeat Count:** Run **≥ 4 baseline repeats** for `< 30s` evals (or ≥ 2 for slow suites) so `df ≥ 3` avoids `15.95×` noise-floor blowup.
+2. **Publish Per-Project Measured ROI Forecasts & Modest vs. Ambitious Goals (Step 2):**
+   - Run `dd_campaign.py set-goals --project-forecasts '<JSON>' ...` publishing per-project measured ROI cards (explicitly flagging low-ROI targets to skip!) plus calibrated **Modest Goal** and **Ambitious Goal** (exact native units + `%` improvement + rough Ultra 5×/20× weekly token `%` estimates, noting actual usage could take far fewer or far more tokens).
+3. **Confirm Budget & Launch RL Optimization (Step 3 — ONLY After Reviewing Baselines & ROI):**
+   - Now the Visual Project Manager unlocks per-project Time Budget (`0.25h` steps) & Neon Worker sliders, live Ultra 5×/20× quota meters, **`🔒 Lossless Only`**, optional Assembly Add-On toggle (OFF by default), Hard Caps, and Modest/Ambitious goal cards.
+   - User reviews real measured ROI, tunes budget/workers, chooses a goal, and clicks **`Confirm Budget & Launch RL Optimization`** (with actionable amber Blocker Alerts + Jump-to-Checkbox for any missing item). Only then freeze `contract.json` via `dd_campaign.py init` and launch RL search (falling back to Mode B Self-Hosted Fleet if `TypeName="teamwork"` is not registered).
 
 ---
 

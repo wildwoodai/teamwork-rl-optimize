@@ -26,40 +26,44 @@ Specialized macOS desktop optimization workflow built on the core DuoDiscover + 
 
 ## 1. Shared Engine & Visual Project Manager Paths
 
-All scripts live in the sibling core directory (`CORE=~/.gemini/config/plugins/teamwork-rl-optimize/skills/teamwork-rl-optimize`):
-- Campaign CLI: `"$CORE/scripts/dd_campaign.py"` (pass `--platform macos` on `record-discovery` and `init`)
+All scripts & playbooks live in the sibling core directory (`CORE=~/.gemini/config/plugins/teamwork-rl-optimize/skills/teamwork-rl-optimize`):
+- Campaign CLI: `"$CORE/scripts/dd_campaign.py"` (pass `--platform macos`; run `schema` for exact JSON templates & `wait-for-selection` for browser auto-wakeup)
 - Visual Project Manager: `"$CORE/scripts/pm_server.py"` (Flowbite + Tailwind UI inside Antigravity's browser)
-- Lean 4 Assembly Gate: `"$CORE/scripts/lean_asm_gate.py"`
+- Lean 4 Assembly Gate: `"$CORE/scripts/lean_asm_gate.py"` (`probe-env`, `scan-asm`, `check-eligibility`, `check-security`, `verify-proof`, `ab-benchmark`)
+- Playbooks: `"$CORE/references/{discovery-and-budgeting,regression-parity-and-repair,roles-and-prompts,lean-arm64-equivalence,macos-desktop-integration}.md"`
 
 ---
 
-## 2. Phase 00 — macOS Application Discovery & Visual Project Manager
+## 2. Stage 1 (Phase 00) — macOS Discovery & Scope Selection *(NO BUDGET COMMITTED YET)*
 
 1. **Profile & Audit the macOS App Across 3 Lenses (Benchmarkable Only!):**
    - **`codebase`:** Sustained video/canvas/Metal FPS & 1% low pacing (`CVDisplayLink` / `CAMetalDisplayLink`), file-open-to-playback-ready latency (`ms`), cold/warm launch time (`os_signpost`), codec/demuxer/parser throughput, Swift/C++/Rust hot paths.
    - **`internal-resource`:** Unified Memory / VRAM spikes (`vmmap` / `footprint`), Metal GPU pass time & shader stalls (Instruments `xctrace` / Metal System Trace), CPU/thermal/wattage draw (`powermetrics` / `sample`), disk read amplification, thread/MainActor lock contention.
    - **`external-provider`:** Paid external AI/transcription/cloud API spend, redundant iCloud/S3/GCS transfers, uncached network calls, polling loops.
-2. **Check Pure-CPU Arm64 Assembly Eligibility (Without Spending Proof Tokens Yet!):**
-   - Run `lean_asm_gate.py probe-env` and inspect top CPU functions from release `-O3` profiling (`sample` / `xctrace`).
-   - Identify pure single-threaded CPU functions (pixel/planar YUV↔RGB conversion, 10-bit/HDR packing, CRC/checksums, demuxer bitstream scans, audio DSP, Unicode/parsers) that pass `lean_asm_gate.py check-eligibility`.
-   - Pass them via `--assembly-addon '<JSON>'` into `dd_campaign.py record-discovery --platform macos` so the Project Manager displays the **⚡ Optional Extra-Token Tier: Lean 4 Arm64 Assembly Optimization** toggle (**OFF by default**, showing exact extra hours & extra Ultra 5×/20× % cost!).
-3. **Launch Visual Project Manager in Antigravity Browser:**
-   - Start `"$CORE/scripts/pm_server.py" --campaign-dir .duodiscover --port 0` as a daemon and open its URL in Antigravity's browser.
-   - Let the user visually pick projects, Option A/B/C or **Optimize Everything**, adjust per-project hours/workers, confirm **`🔒 Lossless Only`**, optionally toggle **Spend Extra Tokens for Assembly Pass?**, and set any hard cap.
+2. **Fast Pure-CPU Arm64 Assembly Probe *(Defer Heavy `-O3 -S` Compilation Until User Opts In!)*:**
+   - Run ONLY `lean_asm_gate.py probe-env` plus fast source/profile candidate listing (do **NOT** spend multiple turns manually compiling `-O3 -S` and slicing mangled symbols in Stage 1 while Assembly is OFF by default! If a `.s` file already exists, run 1-command `lean_asm_gate.py scan-asm --asm-file <FILE> --demangle`).
+   - **Structured Toolchain Status:** Pass `"toolchain_ready": false`, `"prerequisites_missing": ["lean", "lake"]`, and `"install_hint"` in `--assembly-addon` whenever `probe-env` reports `ready_for_lean_arm64: false`, so the Project Manager renders a crisp amber prerequisite banner before the user ever opts in.
+   - Pass candidates via `--assembly-addon '<JSON>'` into `dd_campaign.py record-discovery --platform macos` (auto-adds repo-local `--campaign-dir` to `.git/info/exclude`, or use a scratch dir).
+3. **Launch Visual Project Manager in Antigravity Browser (Step 1 — Pick Options to Benchmark):**
+   - Start `PYTHONDONTWRITEBYTECODE=1 python3 "$CORE/scripts/pm_server.py" --campaign-dir "$CAMPAIGN_DIR" --port 0` as a daemon and open its URL in Antigravity's browser (`Model: "inherit"`).
+   - **Do NOT ask the user to confirm a time budget or launch RL optimization yet!** In Step 1, budget sliders and quota commitments stay hidden; the user simply checks which options they want benchmarked (or selects Option A/B/C / **Select All**) and clicks **`Run Baselines & Forecast ROI →`**. (If 0 checkboxes are checked, clicking the button surfaces an amber Blocker Alert Bar with a one-click **`Jump to Project Checkboxes →`** link!)
 
 ---
 
-## 3. Phase 0 & Phase 0.5 — macOS Baseline Parity & Modest vs. Ambitious Goals
+## 3. Stage 2 & 3 (Phase 0, 0.5 & 0.75) — Baselines, Per-Project ROI Forecast & Budget Confirmation
 
-1. **Capture Existing-State macOS Baseline on Untouched $x_0$:**
+1. **Run Untouched $x_0$ Baselines ONLY on User-Selected Options:**
    - **Unit & Integration Tests ($C_{\text{unit}}$):** `swift test` / `xcodebuild test` / `cargo test` / `ctest`.
    - **Surrounding macOS Features ($I_{\text{func}}$):** File open/save/export, `NSDocument` multi-window, undo/redo, preferences, sandbox bookmarks, CLI/IPC helpers.
    - **macOS UI & Visual Parity ($I_{\text{UI}}$):** macOS XCUITest + menu/Cmd-shortcut/sheet/resize checks + **`real-world-qa`** 30–60 fps continuous temporal glitch audit (zero black flashes, zero quadrant/scissor blackouts, zero HDR↔SDR tone snaps, zero broken hover/drag/scrub states!).
    - **Lossless Output Quality ($I_{\text{qual}}$):** Bit-exact rendered frame SHA-256 hashes (or lossless PSNR/SSIM + exact color-space/HDR metadata) & exported artifact checksums.
    - **Signing Integrity:** Verify `codesign --verify --deep --strict` on the baseline app bundle.
-2. **Measure Untouched Baseline ($\ge 2\times$) & Publish Phase 0.5 Goals to the Browser UI:**
-   - Run `dd_campaign.py set-goals` with calibrated **Modest Goal** and **Ambitious Goal** (exact native units e.g. `+16.7 fps` / `-320 ms` AND `%` improvement + rough Ultra 5×/20× weekly token % estimates, explicitly noting it could take far fewer or far more tokens).
-   - User clicks their target goal inside the Flowbite + Tailwind Project Manager before RL begins.
+   - **Statistical Repeat Count:** Run **≥ 4 baseline repeats** when an eval finishes in `< 30s` (or ≥ 2 for slow multi-minute suites) so `df ≥ 3` avoids `15.95×` noise-floor inflation.
+2. **Publish Per-Project Measured ROI Forecasts & Modest vs. Ambitious Goals (Step 2):**
+   - Run `dd_campaign.py set-goals --project-forecasts '<JSON>' ...` publishing both per-project expected ROI cards (explicitly marking already-saturated items as `low`/`skip` so the user knows what to skip!) AND calibrated overall **Modest Goal** / **Ambitious Goal** (exact native units e.g. `+16.7 fps` / `-320 ms` AND `%` improvement + rough Ultra 5×/20× token `%` estimates, noting actual usage could take far fewer or far more tokens).
+3. **Confirm Budget & Launch RL Optimization (Step 3 — ONLY After Reviewing Baselines & ROI):**
+   - Now the Visual Project Manager unlocks per-project Time Budget (`0.25h` steps) & Neon Worker sliders, live Ultra 5×/20× quota meters, **`🔒 Lossless Only`**, optional **Spend Extra Tokens for Lean 4 Assembly Pass?** (OFF by default), Hard Caps, and the Modest/Ambitious goal selector.
+   - User reviews real expected gains, tunes budget/workers, selects their goal, and clicks **`Confirm Budget & Launch RL Optimization`** (with actionable amber Blocker Alerts + Jump-to-Checkbox if any required item is unchecked). Only then freeze `contract.json` via `dd_campaign.py init` and launch RL search (using Mode B Self-Hosted Fleet automatically if `TypeName="teamwork"` is not registered).
 
 ---
 
