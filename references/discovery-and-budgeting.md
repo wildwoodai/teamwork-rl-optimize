@@ -89,3 +89,20 @@ python3 ~/.gemini/config/skills/teamwork-rl-optimize/scripts/dd_campaign.py esti
 - During the Phase 00 selection prompt, **flag any discovered item where `may_affect_output_quality=true`** and state:
   > *"By default, all optimizations will be strictly lossless (zero degradation to visual, audio, numerical, or exported output quality). Would you like to keep lossless quality strictly enforced (Recommended), or are you open to any controlled quality trade-offs on specific items?"*
 - Only pass `--allow-quality-degradation` to `dd_campaign.py init` if the user explicitly opts in; otherwise `allow_quality_degradation=false` is frozen in `contract.json` and machine-enforced by `record-eval`, `fidelity-test`, `cleanroom-audit`, `select-best`, and `victory-check`.
+
+---
+
+## 6. Visual Project Manager (Flowbite + Tailwind Inside Antigravity Browser)
+
+To avoid dumping giant walls of text into chat, launch the built-in Flowbite + Tailwind visual Project Manager right after `record-discovery`:
+
+```bash
+# Run as a background daemon (IsDaemon: true); prints {"url": "http://127.0.0.1:<PORT>", ...}
+python3 ~/.gemini/config/skills/teamwork-rl-optimize/scripts/pm_server.py \
+  --campaign-dir .duodiscover --port 0
+```
+
+Then immediately open the returned URL in Antigravity's built-in browser via `invoke_subagent(TypeName="browser", Model="inherit", ...)`:
+- **Tab 1 — Projects, Resource Allocation & Phase 0.5 Goals:** Visual project cards (grouped by Codebase / Internal Resources / External Providers), Option A/B/C & **Optimize Everything** preset cards, per-project time & Gemini 4 Neon worker sliders, live Ultra 5× / 20× weekly quota progress bars, `🔒 Lossless Only` badges, optional Hard Cap inputs, one-click **Confirm Plan & Launch** (saves `.duodiscover/user_selection.json`), AND — immediately after initial baseline measurements land — side-by-side **Modest Goal vs. Ambitious Goal** cards showing exact native-unit deltas (`+16.7 fps` / `-320 ms`), percentage improvements (`+40.4%` / `-38.1%`), engineering rationale, and estimated Ultra 5×/20× weekly token percentages (with an explicit *"estimates only — could take far fewer or far more tokens"* disclaimer).
+- **Tab 2 — Live Benchmarks & Swarm:** Auto-refreshing KPI cards, active **Goal Progress Banner**, SVG clean-room trajectory chart (with dashed Baseline + Target Goal lines), yardstick Kendall's $\tau$ fidelity cards, bandit directives, and the Regression-Repair Loop tracker.
+- **Tab 3 — Confirmed Optimizations & Docs:** Short visual documentation card for every confirmed lossless optimization (recorded via `dd_campaign.py document-win`), confirmed `LESSONS.md`, and a live mid-run steering input that appends directly to `.duodiscover/MEMORY.md`.

@@ -403,6 +403,94 @@ class TestEndToEndCLIAndRepairLoop(unittest.TestCase):
             self.assertEqual(ra.returncode, 2)
             self.assertFalse(json.loads(ra.stdout)["ledger_chain_valid"])
 
+    def test_visual_project_manager_server_and_apis(self) -> None:
+        import threading
+        import urllib.request
+        from http.server import ThreadingHTTPServer
+        import pm_server as pm
+
+        with tempfile.TemporaryDirectory() as tmp:
+            cdir = Path(tmp) / ".duodiscover"
+            pm.seed_demo_campaign(cdir)
+            srv = ThreadingHTTPServer(("127.0.0.1", 0), pm.make_handler(cdir))
+            port = srv.server_address[1]
+            t = threading.Thread(target=srv.serve_forever, daemon=True)
+            t.start()
+            try:
+                base = f"http://127.0.0.1:{port}"
+                # 1. HTML loads with Flowbite + Tailwind
+                html = urllib.request.urlopen(base + "/").read().decode("utf-8")
+                self.assertIn("flowbite", html.lower())
+                self.assertIn("tailwindcss", html.lower())
+
+                # 2. /api/state contains seeded projects, options, goals, trajectory, and documented win
+                state = json.loads(urllib.request.urlopen(base + "/api/state").read().decode("utf-8"))
+                self.assertEqual(len(state["projects"]), 3)
+                self.assertEqual(len(state["discovery"]["options"]), 3)
+                self.assertEqual(len(state["wins"]), 1)
+                self.assertIn("Zero-Copy Metal Texture Ring Buffer", state["wins"][0]["title"])
+                self.assertIsNotNone(state["goals"])
+                self.assertEqual(state["goals"]["modest"]["target_value"], 58.0)
+                self.assertAlmostEqual(state["goals"]["modest"]["absolute_delta"], 16.7, places=2)
+                self.assertGreater(state["goals"]["modest"]["pct_improvement"], 40.0)
+                self.assertIn("far fewer or far more", state["goals"]["estimate_disclaimer"])
+
+                # 2b. POST /api/goal switches goal to modest -> immediately marks goal_achieved (73.1 >= 58.0)!
+                req_g = urllib.request.Request(
+                    base + "/api/goal",
+                    data=json.dumps({"choice": "modest"}).encode(),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                g_res = json.loads(urllib.request.urlopen(req_g).read().decode("utf-8"))
+                self.assertTrue(g_res["saved"])
+                state2 = json.loads(urllib.request.urlopen(base + "/api/state").read().decode("utf-8"))
+                self.assertTrue(state2["alloc"]["goal_status"]["goal_achieved"])
+                self.assertIn("goal_achieved_run_victory_audit", [r["action"] for r in state2["alloc"]["recommendations"]])
+
+                # Verify minimize-unit goal math (e.g. milliseconds 840ms -> 520ms = -320ms, 38.1% faster)
+                d_min = dd.compute_goal_delta(840.0, 520.0, "minimize")
+                self.assertAlmostEqual(d_min["absolute_delta"], -320.0, places=3)
+                self.assertAlmostEqual(d_min["pct_improvement"], 38.1, places=1)
+
+                # 3. POST /api/estimate computes live Ultra 5x & 20x %
+                req = urllib.request.Request(
+                    base + "/api/estimate",
+                    data=json.dumps({"projects": [{"id": "video_fps", "hours": 3.0, "fleet_size": 4}]}).encode(),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                est = json.loads(urllib.request.urlopen(req).read().decode("utf-8"))
+                self.assertGreater(est["ultra_5x_weekly_pct"]["nominal"], est["ultra_20x_weekly_pct"]["nominal"])
+
+                # 4. POST /api/selection persists .duodiscover/user_selection.json
+                req2 = urllib.request.Request(
+                    base + "/api/selection",
+                    data=json.dumps({
+                        "preset_id": "option_b",
+                        "selected_projects": [{"id": "video_fps", "hours": 3.0, "fleet_size": 4, "allow_quality_degradation": False}],
+                        "caps": {"max_hours": 4.0},
+                    }).encode(),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                sel_res = json.loads(urllib.request.urlopen(req2).read().decode("utf-8"))
+                self.assertTrue(sel_res["saved"])
+                self.assertTrue((cdir / "user_selection.json").exists())
+
+                # 5. POST /api/steer appends to MEMORY.md
+                req3 = urllib.request.Request(
+                    base + "/api/steer",
+                    data=json.dumps({"note": "Prioritize cold open latency next"}).encode(),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                self.assertTrue(json.loads(urllib.request.urlopen(req3).read().decode("utf-8"))["saved"])
+                self.assertIn("Prioritize cold open latency next", (cdir / "MEMORY.md").read_text(encoding="utf-8"))
+            finally:
+                srv.shutdown()
+                srv.server_close()
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

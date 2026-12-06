@@ -346,6 +346,9 @@ def campaign_paths(campaign_dir: Path) -> Dict[str, Path]:
         "lessons_md": campaign_dir / "LESSONS.md",
         "memory_archive": campaign_dir / "memory",
         "log_dir": campaign_dir / "log",
+        "win_docs": campaign_dir / "win_docs.json",
+        "user_selection": campaign_dir / "user_selection.json",
+        "goals": campaign_dir / "goals.json",
     }
 
 
@@ -1084,6 +1087,60 @@ STRATEGY_LEVEL_NAMES = {
 }
 
 
+def compute_goal_delta(baseline: float, target: float, direction: str) -> Dict[str, Any]:
+    """Compute exact native-unit delta and percentage improvement for maximize (e.g. fps) or minimize (e.g. ms/ns)."""
+    if direction == "minimize":
+        abs_change = target - baseline  # negative means faster/cheaper
+        saved = baseline - target
+        pct_improvement = (saved / baseline * 100.0) if baseline != 0 else 0.0
+        speedup_x = (baseline / target) if (baseline > 0 and target > 0) else None
+    else:
+        abs_change = target - baseline  # positive means faster/higher
+        pct_improvement = (abs_change / baseline * 100.0) if baseline != 0 else 0.0
+        speedup_x = (target / baseline) if (baseline > 0 and target > 0) else None
+    return {
+        "baseline_value": round(baseline, 6),
+        "target_value": round(target, 6),
+        "absolute_delta": round(abs_change, 6),
+        "pct_improvement": round(pct_improvement, 2),
+        "speedup_factor_x": None if speedup_x is None else round(speedup_x, 3),
+    }
+
+
+def evaluate_goal_progress(
+    goals: Optional[Dict[str, Any]],
+    contract: Dict[str, Any],
+    best_raw: Optional[float],
+) -> Dict[str, Any]:
+    if not goals or not goals.get("selected_goal") or best_raw is None:
+        return {"has_selected_goal": False, "goal_achieved": False, "progress_pct": None}
+    choice = goals["selected_goal"]
+    tier = goals.get(choice) if choice in ("modest", "ambitious", "custom") else None
+    if not tier:
+        return {"has_selected_goal": False, "goal_achieved": False, "progress_pct": None}
+    base = float(tier["baseline_value"])
+    tgt = float(tier["target_value"])
+    direction = goals.get("direction") or contract.get("direction", "maximize")
+    if direction == "minimize":
+        achieved = best_raw <= tgt
+        denom = base - tgt
+        prog = ((base - best_raw) / denom * 100.0) if denom > 0 else (100.0 if achieved else 0.0)
+    else:
+        achieved = best_raw >= tgt
+        denom = tgt - base
+        prog = ((best_raw - base) / denom * 100.0) if denom > 0 else (100.0 if achieved else 0.0)
+    return {
+        "has_selected_goal": True,
+        "selected_goal": choice,
+        "target_value": tgt,
+        "unit": goals.get("unit", ""),
+        "direction": direction,
+        "current_best_raw": round(best_raw, 6),
+        "goal_achieved": achieved,
+        "progress_pct": round(max(0.0, prog), 1),
+    }
+
+
 def compute_strategy_level(non_baseline_evals: int, plateau_detected: bool) -> Dict[str, Any]:
     if non_baseline_evals <= 5:
         base_lvl = 1
@@ -1170,6 +1227,7 @@ def compute_bandit_allocation(
     yardstick_evals: Sequence[Dict[str, Any]],
     workers: Dict[str, Any],
     baseline_manifest: Optional[Dict[str, Any]] = None,
+    goals: Optional[Dict[str, Any]] = None,
     explore_c: float = 0.35,
     plateau_window: int = 5,
     min_states_fidelity: Optional[int] = None,
@@ -1399,7 +1457,32 @@ def compute_bandit_allocation(
     strategy = compute_strategy_level(len(non_baseline_evals), plateau_detected)
     cap_status = check_campaign_caps(contract, ledger)
 
+    # Check if user's selected Modest/Ambitious goal has already been achieved losslessly
+    valid_raws = [
+        float(e["raw_score"])
+        for e in ledger
+        if _entry_is_fully_valid(e, require_ui=has_ui, require_lossless_quality=require_lossless)
+        and e.get("raw_score") is not None
+    ]
+    direction = contract.get("direction", "maximize")
+    best_raw_valid = (min(valid_raws) if direction == "minimize" else max(valid_raws)) if valid_raws else None
+    goal_status = evaluate_goal_progress(goals, contract, best_raw_valid)
+
     recommendations: List[Dict[str, Any]] = []
+
+    if goal_status.get("goal_achieved"):
+        recommendations.append({
+            "action": "goal_achieved_run_victory_audit",
+            "priority": "HIGH",
+            "selected_goal": goal_status["selected_goal"],
+            "target_value": goal_status["target_value"],
+            "current_best_raw": goal_status["current_best_raw"],
+            "reason": (
+                f"Selected {goal_status['selected_goal']} goal ({goal_status['target_value']} {goal_status['unit']}) "
+                f"achieved losslessly at {goal_status['current_best_raw']} {goal_status['unit']}! "
+                "Stop spending further weekly tokens and proceed to Phase 4 Victory Auditor sign-off."
+            ),
+        })
 
     if cap_status["cap_reached"]:
         recommendations.append({
@@ -1563,6 +1646,7 @@ def compute_bandit_allocation(
         "required_model": contract.get("required_model", REQUIRED_MODEL),
         "strategy": strategy,
         "cap_status": cap_status,
+        "goal_status": goal_status,
         "baseline_manifest_verified": bool(baseline_manifest and baseline_manifest.get("baseline_verified")),
         "baseline_median": baseline_med,
         "best_verified_score": best_overall,
@@ -2272,11 +2356,88 @@ def cmd_fidelity_test(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_set_goals(args: argparse.Namespace) -> int:
+    cdir = Path(args.campaign_dir).resolve()
+    paths = campaign_paths(cdir)
+    contract = load_json(paths["contract"]) or {}
+    direction = args.direction or contract.get("direction", "maximize")
+    fleet_size = int(args.fleet_size or contract.get("fleet_size", 4))
+
+    modest_delta = compute_goal_delta(args.baseline_value, args.modest_target, direction)
+    ambitious_delta = compute_goal_delta(args.baseline_value, args.ambitious_target, direction)
+    if modest_delta["pct_improvement"] <= 0.0 or ambitious_delta["pct_improvement"] <= 0.0:
+        print(
+            f"ERROR: Targets must improve over baseline {args.baseline_value} for direction={direction}.",
+            file=sys.stderr,
+        )
+        return 2
+
+    modest_est = estimate_neon_budget(args.modest_hours, fleet_size=fleet_size, cache_hit_rate=args.cache_hit_rate)
+    ambitious_est = estimate_neon_budget(args.ambitious_hours, fleet_size=fleet_size, cache_hit_rate=args.cache_hit_rate)
+
+    goals = {
+        "created_at": utc_now(),
+        "required_model": REQUIRED_MODEL,
+        "metric_name": args.metric_name or contract.get("metric_name", "metric"),
+        "unit": args.unit,
+        "direction": direction,
+        "baseline_value": round(args.baseline_value, 6),
+        "selected_goal": None,
+        "estimate_disclaimer": (
+            "IMPORTANT: Weekly token percentage and hour figures are rough estimates only — "
+            "reaching either goal could take far fewer or far more tokens depending on code complexity, "
+            "benchmark duration, and cache hit rates. Verify live quota anytime with `/usage`."
+        ),
+        "modest": {
+            "label": "Modest Goal",
+            **modest_delta,
+            "rationale": args.modest_rationale,
+            "estimated_hours": round(args.modest_hours, 2),
+            "budget_estimate": modest_est,
+        },
+        "ambitious": {
+            "label": "Ambitious Goal",
+            **ambitious_delta,
+            "rationale": args.ambitious_rationale,
+            "estimated_hours": round(args.ambitious_hours, 2),
+            "budget_estimate": ambitious_est,
+        },
+    }
+    save_json(paths["goals"], goals)
+    print(json.dumps(goals, indent=2))
+    return 0
+
+
+def cmd_select_goal(args: argparse.Namespace) -> int:
+    cdir = Path(args.campaign_dir).resolve()
+    paths = campaign_paths(cdir)
+    goals = load_json(paths["goals"])
+    if not goals:
+        print(f"ERROR: No goals.json at {cdir}. Run `set-goals` after baseline measurement first.", file=sys.stderr)
+        return 1
+    if args.choice == "custom":
+        if args.custom_target is None:
+            print("ERROR: --custom-target is required when --choice custom.", file=sys.stderr)
+            return 1
+        delta = compute_goal_delta(float(goals["baseline_value"]), float(args.custom_target), goals["direction"])
+        goals["custom"] = {
+            "label": "Custom Goal",
+            **delta,
+            "rationale": args.notes or "User-specified custom optimization target.",
+        }
+    goals["selected_goal"] = args.choice
+    goals["selected_at"] = utc_now()
+    save_json(paths["goals"], goals)
+    print(json.dumps(goals, indent=2))
+    return 0
+
+
 def cmd_bandit_allocate(args: argparse.Namespace) -> int:
     cdir = Path(args.campaign_dir).resolve()
     paths = campaign_paths(cdir)
     contract = load_json(paths["contract"]) or {}
     baseline_manifest = load_json(paths["baseline_manifest"])
+    goals = load_json(paths["goals"])
     ledger = read_jsonl(paths["ledger"])
     yardsticks = load_json(paths["yardsticks"], default={})
     yevals = read_jsonl(paths["yardstick_evals"])
@@ -2285,6 +2446,7 @@ def cmd_bandit_allocate(args: argparse.Namespace) -> int:
     res = compute_bandit_allocation(
         contract, ledger, yardsticks, yevals, workers,
         baseline_manifest=baseline_manifest,
+        goals=goals,
         explore_c=args.explore_c,
         plateau_window=args.plateau_window,
         min_states_fidelity=args.min_states,
@@ -2401,6 +2563,30 @@ def cmd_worker_status(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_document_win(args: argparse.Namespace) -> int:
+    cdir = Path(args.campaign_dir).resolve()
+    paths = campaign_paths(cdir)
+    docs = load_json(paths["win_docs"], default=[])
+    rec = {
+        "documented_at": utc_now(),
+        "snapshot_hash": args.snapshot_hash,
+        "target_id": args.target_id,
+        "title": args.title,
+        "what_changed": args.what_changed,
+        "why_it_worked": args.why_it_worked,
+        "before_value": args.before_value,
+        "after_value": args.after_value,
+        "unit": args.unit or "",
+        "files_changed": args.files_changed or [],
+        "repaired_regression": bool(args.repaired_regression),
+    }
+    docs = [d for d in docs if d.get("snapshot_hash") != args.snapshot_hash]
+    docs.append(rec)
+    save_json(paths["win_docs"], docs)
+    print(json.dumps(rec, indent=2))
+    return 0
+
+
 def cmd_status(args: argparse.Namespace) -> int:
     cdir = Path(args.campaign_dir).resolve()
     paths = campaign_paths(cdir)
@@ -2409,6 +2595,7 @@ def cmd_status(args: argparse.Namespace) -> int:
         print(f"ERROR: No contract.json at {cdir}", file=sys.stderr)
         return 1
     baseline_manifest = load_json(paths["baseline_manifest"])
+    goals = load_json(paths["goals"])
     ledger = read_jsonl(paths["ledger"])
     chain_ok, chain_errors = verify_ledger_chain(ledger)
     yardsticks = load_json(paths["yardsticks"], default={})
@@ -2424,7 +2611,7 @@ def cmd_status(args: argparse.Namespace) -> int:
         require_lossless_quality=require_lossless,
     )
     alloc = compute_bandit_allocation(
-        contract, ledger, yardsticks, yevals, workers, baseline_manifest=baseline_manifest
+        contract, ledger, yardsticks, yevals, workers, baseline_manifest=baseline_manifest, goals=goals
     )
     out = {
         "project": contract["project_name"],
@@ -2445,6 +2632,7 @@ def cmd_status(args: argparse.Namespace) -> int:
         "fleet_phase": alloc["phase"],
         "strategy": alloc["strategy"],
         "cap_status": alloc["cap_status"],
+        "goal_status": alloc["goal_status"],
         "plateau_detected": alloc["plateau_detected"],
         "target_arms": alloc["arms"],
         "recommendations": alloc["recommendations"],
@@ -2641,6 +2829,46 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--status", choices=["active", "retired", "mid-rewrite", "mid-eval", "repairing"], required=True)
     sp.add_argument("--target_id", "--target-id", dest="target_id", default="")
     sp.set_defaults(func=cmd_worker_status)
+
+    # set-goals (Phase 0.5 Modest vs Ambitious post-baseline goal proposal)
+    sp = sub.add_parser("set-goals", help="Record Phase 0.5 Modest vs Ambitious goals (exact native units + %% improvement + Ultra 5x/20x token estimates)")
+    sp.add_argument("--campaign-dir", required=True)
+    sp.add_argument("--metric-name", default="")
+    sp.add_argument("--unit", required=True, help="Native unit (e.g., fps, ms, ns, MB, USD)")
+    sp.add_argument("--direction", choices=["maximize", "minimize"], default=None)
+    sp.add_argument("--baseline-value", type=float, required=True)
+    sp.add_argument("--modest-target", type=float, required=True)
+    sp.add_argument("--modest-hours", type=float, required=True)
+    sp.add_argument("--modest-rationale", required=True)
+    sp.add_argument("--ambitious-target", type=float, required=True)
+    sp.add_argument("--ambitious-hours", type=float, required=True)
+    sp.add_argument("--ambitious-rationale", required=True)
+    sp.add_argument("--fleet-size", type=int, default=4)
+    sp.add_argument("--cache-hit-rate", type=float, default=0.85)
+    sp.set_defaults(func=cmd_set_goals)
+
+    # select-goal
+    sp = sub.add_parser("select-goal", help="Lock the user's chosen optimization goal (modest | ambitious | custom)")
+    sp.add_argument("--campaign-dir", required=True)
+    sp.add_argument("--choice", choices=["modest", "ambitious", "custom"], required=True)
+    sp.add_argument("--custom-target", type=float, default=None)
+    sp.add_argument("--notes", default="")
+    sp.set_defaults(func=cmd_select_goal)
+
+    # document-win
+    sp = sub.add_parser("document-win", help="Attach short documentation for a confirmed lossless optimization win (shown in visual Project Manager)")
+    sp.add_argument("--campaign-dir", required=True)
+    sp.add_argument("--snapshot-hash", required=True)
+    sp.add_argument("--target-id", required=True)
+    sp.add_argument("--title", required=True)
+    sp.add_argument("--what-changed", required=True)
+    sp.add_argument("--why-it-worked", required=True)
+    sp.add_argument("--before-value", default="")
+    sp.add_argument("--after-value", default="")
+    sp.add_argument("--unit", default="")
+    sp.add_argument("--files-changed", nargs="*", default=[])
+    sp.add_argument("--repaired-regression", action="store_true")
+    sp.set_defaults(func=cmd_document_win)
 
     # status
     sp = sub.add_parser("status", help="Print live Sentinel/Orchestrator campaign dashboard JSON")

@@ -77,20 +77,28 @@ Read [references/discovery-and-budgeting.md](./references/discovery-and-budgetin
    - **`internal-resource`**: VRAM/RAM spikes, GPU/CPU/battery/thermal burn, disk I/O thrashing, thread contention.
    - **`external-provider`**: paid API/LLM token spend, redundant external requests, uncached cloud DB/storage/egress, excessive polling/retries.
 2. **Enforce Strict Benchmarkability:** Drop anything that cannot be objectively benchmarked. For every surviving item, write a **brief explanation of what will be benchmarked** (metric, unit, workload, direction).
-3. **Build Tiered Scope-vs-Cost Options (Option A / Option B / Option C / Optimize Everything):**
-   - Example: **Option A** = query & DB engine tuning (`~1.5h`, `~12% Ultra 5×` / `~3.0% Ultra 20×`); **Option B** = everything in A + rewriting hot path in Rust (`~4.0h`, `~32% Ultra 5×` / `~8.0% Ultra 20×`); **Optimize Everything** = all selected items across codebase + resources + providers.
+3. **Build Tiered Scope-vs-Cost Options & Launch the Visual Project Manager (Flowbite + Tailwind):**
    - Validate & calculate exact Gemini 4 Neon estimates with `dd_campaign.py record-discovery --campaign-dir .duodiscover --items '<JSON>' --options '<JSON>'`.
-4. **Present One Consolidated Selection Prompt to the User** showing:
-   - Every benchmarkable item + its brief benchmark explanation + whether it touches output quality.
-   - Tiered **Option A / B / C** table + **"Optimize Everything"** with estimated **wall-clock hours** and **% of weekly limit on Gemini Ultra 5× and Gemini Ultra 20×** (plus a reminder to verify live quota with `/usage`).
-   - **Output Quality Policy Confirmation:** State that output quality is **strictly lossless by default (NO degradation permitted)**; ask only if the user explicitly wants to allow any controlled quality trade-off.
-   - **Optional Hard Cap:** Ask if the user wants a hard cap (`--max-hours`, `--max-true-evals`, `--max-ultra-5x-pct`, or `--max-ultra-20x-pct`).
+   - **Immediately launch the Visual Project Manager** in the background (`IsDaemon: true`, `WaitMsBeforeAsync: 2000`):
+     ```bash
+     python3 ~/.gemini/config/skills/teamwork-rl-optimize/scripts/pm_server.py \
+       --campaign-dir .duodiscover --port 0
+     ```
+   - Open the printed `http://127.0.0.1:<PORT>` URL directly inside Antigravity's built-in browser via the **`browser` subagent** (`Model: "inherit"`), giving the user a visual Project Manager instead of a wall of chat text!
+4. **Let the User Visually Select Projects, Resources & Caps:**
+   - Inside the Project Manager (or via a short chat summary), the user can click Option A/B/C or **"Optimize Everything"**, toggle individual projects, drag per-project **Time Budget** and **Gemini 4 Neon Worker** sliders while watching live **Gemini Ultra 5× & 20× weekly %** meters, verify the default **`🔒 Lossless Only`** policy (zero output-quality degradation unless explicitly toggled), optionally enter a **Hard Cap** (`Max Hours` / `Max Ultra %`), and click **Confirm Plan & Launch RL Optimization** (which writes `.duodiscover/user_selection.json`).
+   - As the swarm runs, keep the Project Manager live — it auto-updates benchmarks every 2.5s and displays a short documentation card (`dd_campaign.py document-win`) explaining *what changed and why it worked* for every confirmed lossless optimization.
 
 ### Phase 0 — Existing-State Baseline, Quality & UI Capture *(BLOCKING)*
 Read [references/regression-parity-and-repair.md](./references/regression-parity-and-repair.md).
 1. **Initialize Frozen Contract & Living Memory:** Run `dd_campaign.py init` with selected scope, `--allowlist`, `--has-ui` (if UI exists), `--quality-check-cmd`, user caps (`--max-hours`, `--max-true-evals`, `--max-ultra-5x-pct`, `--max-ultra-20x-pct`), and omitting `--allow-quality-degradation` unless explicitly approved. (Automatically scaffolds `.duodiscover/MEMORY.md`, `LESSONS.md`, `memory/`, `log/`.)
 2. **Capture & Verify Untouched $x_0$:** Run surrounding functionality checks ($I_{\text{func}}$), lossless output-quality hashes/metrics ($I_{\text{qual}}$), and (if `--has-ui`) baseline UI screenshots, layout checks, interactive flows, and console/network error counts into `.duodiscover/baseline_artifacts/`.
 3. **Freeze `baseline_manifest.json` & Measure Noise ($\hat{\sigma}$):** Run `snapshot`, `record-baseline`, and ≥ 2 untouched baseline evaluations via `record-eval --target-id baseline --func-verified --quality-verified [--ui-verified]`.
+
+### Phase 0.5 — Modest vs. Ambitious Post-Baseline Goals *(IN BROWSER UI BEFORE RL SEARCH)*
+Once initial baseline numbers land (before starting RL optimization), study the app's current structure & Amdahl/roofline headroom and set **two concrete goals**:
+1. **Modest Goal** (high-confidence L1–L2 pipeline/code wins) and **Ambitious Goal** (deep L3–L4 structural/native stretch target) — each reporting the **exact improvement in native units** (e.g., `+16.7 fps` or `-320 ms` / `-450 ns`) **AND percentage improvement** (`+40.4%` / `-38.1%`), plus estimated **% of Gemini Ultra 5× & 20× weekly tokens** to reach each goal (explicitly reinforcing that estimates are rough and could take far fewer or far more tokens!).
+2. Register both via `dd_campaign.py set-goals` — the **Flowbite + Tailwind Visual Project Manager** immediately displays side-by-side **Modest vs. Ambitious Goal Cards** in the browser where the user clicks **Aim for Modest Goal**, **Aim for Ambitious Goal**, or sets a **Custom Target** (saving `.duodiscover/goals.json` and drawing the Target Line on the live benchmark chart). Once achieved losslessly, `bandit-allocate` emits `goal_achieved_run_victory_audit` to stop early and save weekly tokens!
 
 ### Phase 1–2 — Launch Fleet, Two-Loop Search & Bandit Orchestration
 Read [references/roles-and-prompts.md](./references/roles-and-prompts.md).
@@ -121,6 +129,8 @@ When a **lossless** candidate beats verified best by $> 2\hat{\sigma}$ and passe
 | `estimate-budget` | Sentinel | Estimates wall hours & Gemini Ultra 5× / 20× weekly quota % on Gemini 4 Neon |
 | `init` | Sentinel | Freezes `contract.json` (Neon-only, lossless quality, caps) & scaffolds `MEMORY.md` / `LESSONS.md` |
 | `record-baseline` | Sentinel | Freezes Phase 0 verified surrounding features, UI & lossless quality baseline on $x_0$ |
+| `set-goals` | Sentinel | Computes Phase 0.5 Modest vs. Ambitious goals (native units + % + Ultra 5×/20× estimates) for the browser UI |
+| `select-goal` | Sentinel | Locks user's selected goal (`modest` / `ambitious` / `custom`) so `bandit-allocate` stops cleanly when achieved |
 | `snapshot` | Worker / Sentinel | SHA-256 content hash over allowlisted files + `.patch` (no `git commit`) |
 | `register-yardstick` | Worker | Registers `(target_id, w_t, kind, c_g, c_f, r)` & local smoke/quality guards |
 | `record-yardstick-eval` | Worker | Logs fast inner-loop yardstick evaluations |
@@ -130,6 +140,8 @@ When a **lossless** candidate beats verified best by $> 2\hat{\sigma}$ and passe
 | `select-best` | Evaluator / Auditor | Student-$t$ LCB ranking over lossless zero-regression snapshots only |
 | `cleanroom-audit` | Evaluator / Auditor | Verifies ledger hash chain, allowlist bounds, anti-gaming & anti-quality-downgrade diff rules |
 | `victory-check` | Victory Auditor | Non-bypassable final `CONFIRM` / `REJECT` lossless zero-regression release gate |
+| `document-win` | Evaluator / Orchestrator | Records short "What Changed & Why" documentation for a confirmed win in the Visual Project Manager |
+| `pm_server.py` | Sentinel | Serves the live Flowbite + Tailwind Visual Project Manager web app inside Antigravity's browser |
 | `status` | Sentinel / Orchestrator | Live JSON dashboard of noise, best LCB, strategy level, cap usage & pending repairs |
 
 ---

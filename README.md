@@ -24,6 +24,11 @@ Autonomous coding and RL optimization loops routinely hit **four real-world fail
 
 ## What It Does
 
+- **Visual Flowbite + Tailwind Project Manager Inside Antigravity's Browser (`scripts/pm_server.py` + `scripts/pm_ui.html`):**
+  - Eliminates giant text walls in chat by opening an interactive local web dashboard directly in Antigravity's built-in browser at the outset of every campaign.
+  - Presents discovered optimizations as visual Project Cards with Option A/B/C & **Optimize Everything** presets, per-project **Time Budget** and **Gemini 4 Neon Worker** sliders, live **Ultra 5× / 20× weekly quota meters**, lossless-quality toggles, and hard-cap inputs.
+  - **Phase 0.5 Modest vs. Ambitious Goal Cards in the Browser:** Immediately after measuring the initial baseline (before RL begins), Gemini studies the app's current architecture and renders side-by-side **Modest Goal** and **Ambitious Goal** cards showing exact improvement in native units (e.g., `+16.7 fps` / `-320 ms` / `-450 ns`) **and** `%` improvement, plus rough weekly token `%` estimates (explicitly noting actual usage could take far fewer or far more tokens) — letting the user click their chosen goal and automatically stopping early to save tokens when achieved!
+  - Auto-refreshes every 2.5s as the swarm runs — plotting live Clean-Room benchmark trajectories (SVG with baseline & goal target lines), yardstick Kendall's $\tau$ fidelity, Regression-Repair Loop activity, and short **"What Changed & Why"** documentation cards (`document-win`) for every confirmed lossless speedup!
 - **Phase 00 Application Discovery & Tiered Costed Selection Menu (Benchmarkable Only):**
   - Studies the entire application across **three lenses**:
     1. **Codebase** *(always included)* — FPS, playback/render pipelines, file-open-to-ready latency, query speed, startup time, memory, binary/bundle size.
@@ -172,8 +177,10 @@ teamwork-rl-optimize/
 │   ├── rl-workloads-playbook.md                 # Stochastic RL training/rollout variance, held-out seeds & multi-objective SLOs
 │   └── cleanroom-antigaming-spec.md             # Integrity modes, allowlist staging, anti-gaming & Victory Auditor rollback
 └── scripts/
-    ├── dd_campaign.py                           # Zero-dependency Python 3 campaign CLI (16 subcommands)
-    └── test_dd_campaign.py                      # End-to-end & mathematical unit test suite (10 test suites)
+    ├── dd_campaign.py                           # Zero-dependency Python 3 campaign CLI (17 subcommands)
+    ├── pm_server.py                             # Local HTTP server for the visual Project Manager
+    ├── pm_ui.html                               # Flowbite + Tailwind visual Project Manager dashboard
+    └── test_dd_campaign.py                      # End-to-end, HTTP & mathematical unit test suite
 ```
 
 ---
