@@ -5,5 +5,7 @@ __pycache__/
 *$py.class
 .pytest_cache/
 .duodiscover/
+.mcp-data/
+mcp-app/node_modules/
 *.log
 tmp/

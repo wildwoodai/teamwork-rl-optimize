@@ -3,8 +3,9 @@ name: teamwork-rl-optimize-macos
 description: >-
   RL-grounded autonomous optimization for macOS desktop apps (AppKit, SwiftUI
   macOS, Mac Catalyst, Metal, VideoToolbox, native C/C++/Rust/Swift, macOS
-  Electron/Tauri) on Gemini 4 Neon exclusively. Launches a Flowbite + Tailwind
-  Visual Project Manager in Antigravity's browser for benchmarkable discovery,
+  Electron/Tauri) on Gemini 4 Neon exclusively. Opens the native Antigravity
+  MCP App (open_rl_manager) in Midnight Navy Frosted Glassmorphism UI directly
+  in the Side Pane with two-way thread messaging for benchmarkable discovery,
   tiered Option A/B/C Ultra 5x/20x cost estimates, Phase 0.5 Modest vs.
   Ambitious goals, lossless visual/output parity, zero macOS UI/menu/window
   regressions, and an OPT-IN Lean 4 kernel-checked Arm64 assembly tier (always
@@ -24,11 +25,12 @@ Specialized macOS desktop optimization workflow built on the core DuoDiscover + 
 
 ---
 
-## 1. Shared Engine & Visual Project Manager Paths
+## 1. Shared Engine & Native Antigravity MCP App
 
 All scripts & playbooks live in the sibling core directory (`CORE=~/.gemini/config/plugins/teamwork-rl-optimize/skills/teamwork-rl-optimize`):
-- Campaign CLI: `"$CORE/scripts/dd_campaign.py"` (pass `--platform macos`; run `schema` for exact JSON templates & `wait-for-selection` for browser auto-wakeup)
-- Visual Project Manager: `"$CORE/scripts/pm_server.py"` (Flowbite + Tailwind UI inside Antigravity's browser)
+- Native MCP App (Primary UI): `open_rl_manager` & `rlpm_post_steering` (`teamwork-rl-optimize_rlpm` — Midnight Navy · Frosted Glassmorphism UI directly inside Antigravity's Side Pane with two-way `app.sendMessage()` thread interaction)
+- Campaign CLI: `"$CORE/scripts/dd_campaign.py"` (pass `--platform macos`; run `schema` for exact JSON templates)
+- Browser Fallback (only outside MCP host): `"$CORE/scripts/pm_server.py"`
 - Lean 4 Assembly Gate: `"$CORE/scripts/lean_asm_gate.py"` (`probe-env`, `scan-asm`, `check-eligibility`, `check-security`, `verify-proof`, `ab-benchmark`)
 - Playbooks: `"$CORE/references/{discovery-and-budgeting,regression-parity-and-repair,roles-and-prompts,lean-arm64-equivalence,macos-desktop-integration}.md"`
 
@@ -44,16 +46,16 @@ All scripts & playbooks live in the sibling core directory (`CORE=~/.gemini/conf
    - Run ONLY `lean_asm_gate.py probe-env` plus fast source/profile candidate listing (do **NOT** spend multiple turns manually compiling `-O3 -S` and slicing mangled symbols in Stage 1 while Assembly is OFF by default! If a `.s` file already exists, run 1-command `lean_asm_gate.py scan-asm --asm-file <FILE> --demangle`).
    - **Structured Toolchain Status:** Pass `"toolchain_ready": false`, `"prerequisites_missing": ["lean", "lake"]`, and `"install_hint"` in `--assembly-addon` whenever `probe-env` reports `ready_for_lean_arm64: false`, so the Project Manager renders a crisp amber prerequisite banner before the user ever opts in.
    - Pass candidates via `--assembly-addon '<JSON>'` into `dd_campaign.py record-discovery --platform macos` (auto-adds repo-local `--campaign-dir` to `.git/info/exclude`, or use a scratch dir).
-3. **Launch Visual Project Manager in Antigravity Browser (Step 1 — Pick Options to Benchmark):**
-   - Start `PYTHONDONTWRITEBYTECODE=1 python3 "$CORE/scripts/pm_server.py" --campaign-dir "$CAMPAIGN_DIR" --port 0` as a daemon and open its URL in Antigravity's browser (`Model: "inherit"`).
-   - **Do NOT ask the user to confirm a time budget or launch RL optimization yet!** In Step 1, budget sliders and quota commitments stay hidden; the user simply checks which options they want benchmarked (or selects Option A/B/C / **Select All**) and clicks **`Run Baselines & Forecast ROI →`**. (If 0 checkboxes are checked, clicking the button surfaces an amber Blocker Alert Bar with a one-click **`Jump to Project Checkboxes →`** link!)
+3. **Open the Native Antigravity MCP App in Side Pane (Screen 1 — Pick Options to Benchmark):**
+   - Call `open_rl_manager({ "campaignDir": "$CAMPAIGN_DIR", "screen": "projects" })` (fallback to `pm_server.py` only if MCP Apps are unavailable).
+   - **Do NOT ask the user to confirm a time budget or launch RL optimization yet!** In Screen 1, budget sliders and quota commitments stay hidden; the user simply checks which options they want benchmarked (or selects Option A/B/C / **Select All**) and clicks **`Run Baselines & Forecast ROI →`**, which saves `benchmark_scope.json` AND automatically messages this thread via `app.sendMessage()`! (If 0 checkboxes are checked, clicking the button surfaces an amber Blocker Alert Bar with a one-click **`Jump to Targets →`** link!)
 
 ---
 
 ## 3. Stage 2 & 3 (Phase 0, 0.5 & 0.75) — Baselines, Per-Project ROI Forecast & Budget Confirmation
 
-1. **Run Untouched $x_0$ Baselines ONLY on User-Selected Options *(With Live `"Running"` Status in Browser!)*:**
-   - **Live Website Status:** Immediately call `dd_campaign.py baseline-progress --campaign-dir "$CAMPAIGN_DIR" --status running --completed 0 --total <N> --current-project <id> --message "..."` (and update as each target finishes) so the browser tab shows **`Running Untouched Baselines…`** with live progress & per-project chips while measurements execute!
+1. **Run Untouched $x_0$ Baselines ONLY on User-Selected Options *(With Live `"Running"` Status in Side Pane!)*:**
+   - **Live Side-Pane Status:** Immediately call `dd_campaign.py baseline-progress --campaign-dir "$CAMPAIGN_DIR" --status running --completed 0 --total <N> --current-project <id> --message "..."` and call `open_rl_manager({ "campaignDir": "$CAMPAIGN_DIR", "screen": "roi" })` as targets complete so the Side Pane shows **`Running Untouched 4× Clean-Room Baselines…`** live!
    - **Unit & Integration Tests ($C_{\text{unit}}$):** `swift test` / `xcodebuild test` / `cargo test` / `ctest`.
    - **Surrounding macOS Features ($I_{\text{func}}$):** File open/save/export, `NSDocument` multi-window, undo/redo, preferences, sandbox bookmarks, CLI/IPC helpers.
    - **macOS UI & Visual Parity ($I_{\text{UI}}$):** macOS XCUITest + menu/Cmd-shortcut/sheet/resize checks + **`real-world-qa`** 30–60 fps continuous temporal glitch audit (zero black flashes, zero quadrant/scissor blackouts, zero HDR↔SDR tone snaps, zero broken hover/drag/scrub states!).
@@ -61,9 +63,9 @@ All scripts & playbooks live in the sibling core directory (`CORE=~/.gemini/conf
    - **Signing Integrity:** Verify `codesign --verify --deep --strict` on the baseline app bundle.
    - **Statistical Repeat Count:** Run **≥ 4 baseline repeats** when an eval finishes in `< 30s` (or ≥ 2 for slow multi-minute suites) so `df ≥ 3` avoids `15.95×` noise-floor inflation.
 2. **Publish Per-Project Measured ROI Comparison Table & Modest vs. Ambitious Goals (Screen 2):**
-   - Run `dd_campaign.py set-goals --project-forecasts '<JSON>' ...` populating **Screen 2 (`2. Baselines, ROI & Goal`)** with a side-by-side **Measured Baselines & Expected Lossless ROI Table** (explicitly marking already-saturated items as `Low ROI · Skip` with a cumulative Modest/Ambitious summary footer!), calibrated **Modest Goal** / **Ambitious Goal** cards (clicking either auto-sets recommended hours & Neon workers), and the **Plain-English 3-Card Assembly-Level Optimization Explainer** (OFF by default).
+   - Run `dd_campaign.py set-goals --project-forecasts '<JSON>' ...` and call `open_rl_manager({ "campaignDir": "$CAMPAIGN_DIR", "screen": "roi", "note": "Measured baselines and lossless ROI forecasts are ready." })` populating **Screen 2 (`2. ROI & Goals`)** with the side-by-side **Measured Baselines & Expected Lossless ROI Table** (explicitly marking already-saturated items as `Low ROI · Skip` with a cumulative footer!), calibrated **Modest Goal** / **Ambitious Goal** cards (clicking either auto-sets recommended hours & Neon workers), and the **Plain-English 3-Card Assembly-Level Optimization Explainer** (OFF by default).
 3. **Confirm Budget & Launch RL Optimization (Screen 2 + Optional Screen 3 — ONLY After Reviewing Baselines & ROI):**
-   - On Screen 2, the user reviews the ROI comparison table, unchecks low-ROI rows (or clicks **`✓ Keep Recommended Only`**), chooses Modest or Ambitious (auto-configuring budget/workers!), and can immediately click **`Confirm Budget & Launch RL Optimization`** — or optionally open **Screen 3 (`3. Budget & Workers`)** to fine-tune individual `0.25h` budgets, `1–8` Neon workers, or Hard Caps. If any required item is unchecked, the amber Blocker Alert Bar jumps straight across screens to the missing control. Only after confirmation freeze `contract.json` via `dd_campaign.py init` and launch RL search (using Mode B Self-Hosted Fleet automatically if `TypeName="teamwork"` is not registered).
+   - On Screen 2, the user reviews the ROI comparison table, unchecks low-ROI rows (or clicks **`Keep Recommended Only`**), chooses Modest or Ambitious (auto-configuring budget/workers!), and clicks **`Confirm Budget & Launch RL Optimization`** — saving `user_selection.json` AND automatically messaging this thread via `app.sendMessage()`! Users can optionally open **Screen 3 (`3. Budget Tuning`)** to fine-tune individual `0.25h` budgets, `1–8` Neon workers, or Hard Caps. Only after confirmation freeze `contract.json` via `dd_campaign.py init` and launch RL search (using Mode B Self-Hosted Fleet automatically if `TypeName="teamwork"` is not registered).
 
 ---
 

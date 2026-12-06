@@ -2,10 +2,11 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "teamwork-rl-optimize",
   "displayName": "Teamwork RL Optimization Suite",
-  "version": "2.2.0",
-  "description": "RL-grounded autonomous optimization for Antigravity /teamwork (Gemini 4 Neon only) across Backend/Kernels, macOS, Windows, iOS, and Web apps — featuring a 5-screen Flowbite + Tailwind Visual Project Manager (1. Pick Options -> 2. Baselines, ROI Comparison Table with Cumulative Gains & Goal -> 3. Optional Budget & Neon Workers -> 4. Live Benchmarks & Swarm -> 5. Confirmed Wins & Docs), plain-English Lean 4 / Alive2 assembly guide, actionable Jump-to-Checkbox blocker alerts, DuoDiscover (arXiv:2610.17184), and strict lossless quality & zero-regression parity.",
+  "version": "3.0.0",
+  "logo": "assets/logo.svg",
+  "description": "Native Antigravity MCP App Plugin & 5-skill RL optimization suite on Gemini 4 Neon exclusively (Backend/Kernels, macOS, Windows, iOS, and Web). Renders a 5-screen Midnight Navy · Frosted Glassmorphism UI (wildwoodai/midnight-frosted-ui) directly in Antigravity's Side Pane & Sidebar with true two-way thread interaction (app.sendMessage + MEMORY.md sync), benchmark-first ROI tables, Modest vs. Ambitious goals, opt-in Lean 4 / Alive2 assembly proofs, DuoDiscover (arXiv:2610.17184), and strict lossless zero-regression parity.",
   "suggestedPrompts": [
-    "Audit this app and open the visual Project Manager with benchmarkable optimization options and Ultra 5x/20x cost estimates",
+    "Audit this app and open the Teamwork RL MCP App in the Side Pane with benchmarkable optimization options and Ultra 5x/20x cost estimates",
     "Run /teamwork-rl-optimize-macos on our desktop app with lossless visual quality and optional Lean 4 Arm64 assembly pass",
     "Run /teamwork-rl-optimize-web to optimize Core Web Vitals, bundle size, and external API costs with zero UI regressions"
   ],
@@ -18,9 +19,11 @@
   "license": "MIT",
   "keywords": [
     "antigravity",
+    "mcp-app",
     "teamwork",
     "reinforcement-learning",
     "duodiscover",
+    "midnight-frosted-ui",
     "codebase-optimization",
     "zero-regression",
     "lean4",

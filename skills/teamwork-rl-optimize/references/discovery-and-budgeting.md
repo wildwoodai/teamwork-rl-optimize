@@ -1,9 +1,9 @@
 # 3-Stage Benchmark-First Discovery, Expected ROI Forecasting, Lossless Quality & Gemini Ultra Quota Budgeting
 
-Before writing a single optimization edit (and before asking the user to commit a time budget or launch RL optimization), `teamwork-rl-optimize` follows a **3-Stage Benchmark-First Flow** inside the Visual Project Manager:
-1. **Stage 1 (Phase 00 — Pick Options to Benchmark):** Present *everything worthwhile and benchmarkable* across the app (`codebase`, `internal-resource`, `external-provider`) with clear explanations of what will be benchmarked. **Do NOT ask for budget/RL confirmation yet!** The user simply checks which options to benchmark and clicks **`Run Baselines & Forecast ROI →`** (`POST /api/benchmark-scope`).
-2. **Stage 2 (Phase 0 & 0.5 — Measure Baselines & Forecast Expected ROI):** Run untouched $x_0$ baselines (`≥ 4×` repeats for `< 30s` evals so `df ≥ 3` avoids `15.95×` noise-floor blowup) ONLY on the user's selected options, compute honest per-project expected ROI forecasts (`--project-forecasts`, explicitly flagging low-ROI items to skip) + Modest vs. Ambitious goals via `dd_campaign.py set-goals`.
-3. **Stage 3 (Phase 0.75 — Review ROI, Set Budget & Launch RL):** ONLY AFTER seeing real measured baselines and expected ROI does the user tune per-project Time Budgets (`0.25h` steps), Neon Worker sliders, Hard Caps, Lossless Quality policy, and optional Assembly opt-in, choose their Modest/Ambitious/Custom goal, and click **`Confirm Budget & Launch RL Optimization`** (`POST /api/selection`).
+Before writing a single optimization edit (and before asking the user to commit a time budget or launch RL optimization), `teamwork-rl-optimize` follows a **3-Stage Benchmark-First Flow** inside the native **Antigravity MCP App (`open_rl_manager`)**:
+1. **Stage 1 (Phase 00 — Pick Options to Benchmark):** Present *everything worthwhile and benchmarkable* across the app (`codebase`, `internal-resource`, `external-provider`) with clear explanations of what will be benchmarked. **Do NOT ask for budget/RL confirmation yet!** The user simply checks which options to benchmark and clicks **`Run Baselines & Forecast ROI →`** — saving `benchmark_scope.json` AND immediately messaging the active Antigravity thread via `app.sendMessage()`.
+2. **Stage 2 (Phase 0 & 0.5 — Measure Baselines & Forecast Expected ROI):** Run untouched $x_0$ baselines (`≥ 4×` repeats for `< 30s` evals so `df ≥ 3` avoids `15.95×` noise-floor blowup) ONLY on the user's selected options, stream `dd_campaign.py baseline-progress`, compute honest per-project expected ROI forecasts (`--project-forecasts`, explicitly flagging low-ROI items to skip) + Modest vs. Ambitious goals via `dd_campaign.py set-goals`, and refresh `open_rl_manager(screen="roi")`.
+3. **Stage 3 (Phase 0.75 — Review ROI, Set Budget & Launch RL):** ONLY AFTER seeing real measured baselines and expected ROI does the user choose their Modest/Ambitious/Custom goal, optionally tune per-project Time Budgets (`0.25h` steps), Neon Worker sliders, Hard Caps, Lossless Quality policy, and Assembly opt-in on Screen 3, and click **`Confirm Budget & Launch RL Optimization`** — saving `user_selection.json` AND immediately notifying the active Antigravity thread via `app.sendMessage()`.
 
 > **Git Hygiene:** Always place `--campaign-dir` in a scratch/temp folder outside the git repo (e.g. `<scratch>/duodiscover`) OR add `.duodiscover/` to `.git/info/exclude` so campaign artifacts never dirty `git status`.
 
@@ -97,21 +97,24 @@ python3 ~/.gemini/config/plugins/teamwork-rl-optimize/skills/teamwork-rl-optimiz
 
 ---
 
-## 6. Visual Project Manager (Flowbite + Tailwind Inside Antigravity Browser)
+## 6. Native Antigravity MCP App (`open_rl_manager` — Midnight Navy · Frosted Glassmorphism)
 
-To avoid dumping giant walls of text into chat, launch the built-in Flowbite + Tailwind visual Project Manager right after `record-discovery`:
+To avoid dumping giant walls of text into chat and to enable true two-way interaction with your active Antigravity thread, open the native **Midnight Navy · Frosted Glassmorphism MCP App** (`teamwork-rl-optimize_rlpm`) right after `record-discovery`:
 
-```bash
-# Run as a background daemon (IsDaemon: true); prints {"url": "http://127.0.0.1:<PORT>", ...}
-PYTHONDONTWRITEBYTECODE=1 python3 ~/.gemini/config/plugins/teamwork-rl-optimize/skills/teamwork-rl-optimize/scripts/pm_server.py \
-  --campaign-dir "$CAMPAIGN_DIR" --port 0
+```json
+open_rl_manager({
+  "campaignDir": "<CAMPAIGN_DIR>",
+  "screen": "projects",
+  "note": "Discovered benchmarkable targets. Pick which options to benchmark first."
+})
 ```
 
-Then immediately open the returned URL in Antigravity's built-in browser via `invoke_subagent(TypeName="browser", Model="inherit", ...)`:
-- **5-Screen Workflow & Actionable Cross-Screen Blocker Alerts:**
-  - **Screen 1 (`1. Pick Options` — `select_scope` → `running_baselines`):** Clean scope selection with zero budget slider clutter; user checks which benchmarkable projects to benchmark (or uses Option A/B/C / Select All) and clicks **`Run Baselines & Forecast ROI →`** (`POST /api/benchmark-scope`), which immediately switches the banner to **`Starting / Running Untouched Baselines…`** and streams live per-project progress via `dd_campaign.py baseline-progress`.
-  - **Screen 2 (`2. Baselines, ROI & Goal` — Auto-Opens When Baselines Finish):** Once `dd_campaign.py set-goals --project-forecasts ...` completes, opens the **Measured Baselines & Expected Lossless ROI Comparison Table** (`Use` checkbox, `Optimization Target`, `Current Benchmark`, `Modest Expectation`, `Ambitious Expectation`, `ROI Verdict` + **`✓ Keep Recommended Only`** + dynamic **Cumulative Expected Gains** summary footer), **Modest vs. Ambitious Goal** cards (clicking either automatically sets recommended per-project hours & Neon workers so the user can immediately click **`Confirm Budget & Launch RL Optimization`**!), and the **Plain-English 3-Card Assembly-Level Optimization Explainer** (macOS/Windows only, OFF by default).
-  - **Screen 3 (`3. Budget & Workers (Optional)`):** Optional fine-tuning screen — users never have to change anything here unless they want to adjust individual `0.25h`-step Time Budgets, `1–8` Neon Worker counts, Hard Caps (`Max Hours`, `Max Ultra %`), or lossless quality overrides, with one-click Modest/Ambitious preset reset buttons.
-  - **Zero Silent Disabled Buttons:** Clicking the primary CTA when prerequisites are missing (e.g., 0 projects checked, or no Modest/Ambitious/Custom goal selected) opens an amber **Blocker Alert Bar** above the sticky footer listing every missing checkbox/step with a one-click **`Jump to ... →`** button that switches tabs if needed, smooth-scrolls to, focuses, and pulses the exact control.
-- **Screen 4 (`4. Live Benchmarks & Swarm`):** Auto-refreshing KPI cards, active **Goal Progress Banner**, SVG clean-room trajectory chart (with dashed Baseline + Target Goal lines), yardstick Kendall's $\tau$ fidelity cards, bandit directives, and the Regression-Repair Loop tracker.
-- **Screen 5 (`5. Confirmed Wins & Docs`):** Short visual documentation card for every confirmed lossless optimization (recorded via `dd_campaign.py document-win`), confirmed `LESSONS.md`, and a live mid-run steering input that appends directly to `MEMORY.md`.
+*(Optional standalone browser fallback only when running outside an MCP App host: `PYTHONDONTWRITEBYTECODE=1 python3 ~/.gemini/config/plugins/teamwork-rl-optimize/skills/teamwork-rl-optimize/scripts/pm_server.py --campaign-dir "$CAMPAIGN_DIR" --port 0`.)*
+
+- **5-Screen Workflow, Two-Way Thread Messaging & Actionable Cross-Screen Blocker Alerts:**
+  - **Screen 1 (`1. Pick Options` — `select_scope` → `running_baselines`):** Clean scope selection with zero budget slider clutter; user checks which benchmarkable projects to benchmark (or uses Option A/B/C / Select All) and clicks **`Run Baselines & Forecast ROI →`**, which writes `benchmark_scope.json`, switches immediately to live baseline tracking, and directly messages the active Antigravity thread via `app.sendMessage()`.
+  - **Screen 2 (`2. ROI & Goals` — Live Baselines → ROI Table & Goals):** Streams live **`Running Untouched 4× Clean-Room Baselines…`** progress, then renders the **Measured Baselines & Expected Lossless ROI Table** (`Keep` checkbox, `Target & Lossless Mechanism`, `Measured Baseline`, `Expected Lossless Gain`, `ROI Verdict`, `Budget Est.` + **`Keep Recommended Only`** + dynamic **Cumulative Kept Scope** summary footer), **Modest vs. Ambitious Goal** cards (clicking either automatically sets recommended per-project hours & Neon workers so the user can immediately click **`Confirm Budget & Launch RL Optimization`**!), and the **Plain-English 3-Card Assembly-Level Optimization Explainer** (macOS/Windows only, OFF by default).
+  - **Screen 3 (`3. Budget Tuning` — Optional):** Optional fine-tuning screen — users never have to change anything here unless they want to adjust individual `0.25h`-step Time Budgets, `1–8` Neon Worker counts, Hard Caps (`Max Wall-Clock Hours`, `Max Weekly Ultra Quota %`), or lossless quality overrides, with one-click Modest/Ambitious preset reset buttons.
+  - **Zero Silent Disabled Buttons:** Clicking the primary CTA when prerequisites are missing raises an amber **Blocker Alert Bar** above the floating capsule dock listing every missing item with a one-click **`Jump to ... →`** button that switches screens if needed, smooth-scrolls to, and pulses the exact control.
+  - **Screen 4 (`4. Live Benchmarks`):** Active **Goal Progress Banner**, 4-column equal-track KPI cards, clean-room SVG trajectory chart (with dashed Baseline + Target Goal lines), Co-Discovered Yardsticks (`Eq. 1 Kendall's τ`), Bandit Directives, and the Regression-Repair Loop tracker.
+  - **Screen 5 (`5. Wins & Thread`):** Embedded **Live Thread Steering & Antigravity Chat** (messages persist directly to `MEMORY.md` AND call `app.sendMessage()`, plus `Sync Model Context` via `app.updateModelContext()`), documented lossless optimization cards (`dd_campaign.py document-win`), and confirmed `LESSONS.md`.

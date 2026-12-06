@@ -5,10 +5,11 @@ description: >-
   Neon exclusively for backend services, servers, libraries, CLI tools, GPU/TPU
   kernels, and RL pipelines (and routes macOS, Windows, iOS, and Web apps to
   their specialized sibling skills). Combines DuoDiscover (arXiv:2610.17184),
-  autoresearch L1-L4 escalation, a Flowbite + Tailwind Visual Project Manager
-  with Phase 0.5 Modest vs. Ambitious goals and Ultra 5x/20x cost estimates,
-  and strict lossless output-quality & zero-regression parity. Don't use for
-  quick single-file scalar tweaks with second-scale evals (use autoresearch),
+  autoresearch L1-L4 escalation, a native Antigravity MCP App (open_rl_manager)
+  in Midnight Navy Frosted Glassmorphism UI with two-way thread messaging,
+  Phase 0.5 Modest vs. Ambitious goals, Ultra 5x/20x cost estimates, and strict
+  lossless output-quality & zero-regression parity. Don't use for quick
+  single-file scalar tweaks with second-scale evals (use autoresearch),
   non-optimization feature builds (use /teamwork directly), or authoring MuJoCo
   RL envs from scratch (use mujoco-playground-rl).
 ---
@@ -39,15 +40,17 @@ What kind of project are you optimizing?
 ├── Quick <10s single-file scalar tweak (minimal blast radius) → Use `autoresearch`.
 ├── Feature building / refactor / migration (not metric optimization) → Use `/teamwork` directly.
 └── Backend service, server, library, CLI, GPU/TPU kernel, database, or RL pipeline:
-    ├── Screen 1 (Phase 00): Study app → Launch 5-Screen Flowbite + Tailwind Visual Project
-    │     Manager with ONLY benchmarkable items → User checks which options to benchmark
-    │     (NO budget committed yet!) → Clicks "Run Baselines & Forecast ROI".
+    ├── Screen 1 (Phase 00): Study app → Open 5-Screen Midnight Frosted MCP App
+    │     (`open_rl_manager` in Antigravity Side Pane) with ONLY benchmarkable items →
+    │     User checks options to benchmark (NO budget committed yet!) → Clicks
+    │     "Run Baselines & Forecast ROI →" (automatically messages this thread!).
     ├── Stage 2 (Phase 0 & 0.5): Stream live "Running Untouched Baselines…" progress ONLY on
-    │     selected options (≥4× for fast evals) → Populate Screen 2 ROI Comparison Table
-    │     (with cumulative Modest/Ambitious footer) + Modest vs. Ambitious Goals.
+    │     selected options (≥4× for fast evals) → Refresh `open_rl_manager(screen="roi")`
+    │     with ROI Comparison Table (cumulative footer) + Modest vs. Ambitious Goals.
     ├── Screen 2 & Optional Screen 3 (Phase 0.75): User reviews measured table & cumulative
-    │     gains on Screen 2, picks Modest or Ambitious (auto-sets recommended hours & Neon
-    │     workers!), optionally fine-tunes on Screen 3, and clicks "Confirm Budget & Launch RL".
+    │     gains, picks Modest or Ambitious (auto-sets recommended hours & Neon workers!),
+    │     optionally fine-tunes on Screen 3, and clicks "Confirm Budget & Launch RL"
+    │     (automatically messages this thread!).
     ├── Mode A — Native `/teamwork` Launcher (WHEN REGISTERED):
     │     If `TypeName="teamwork"` is available in the host, dispatch brief with `Model="inherit"`.
     └── Mode B — Self-Hosted DuoDiscover Fleet (AUTO-FALLBACK / DIRECT CONTROL):
@@ -90,40 +93,39 @@ Read [references/discovery-and-budgeting.md](./references/discovery-and-budgetin
    - **`internal-resource`**: VRAM/RAM spikes, GPU/CPU/battery/thermal burn, disk I/O thrashing, thread contention.
    - **`external-provider`**: paid API/LLM token spend, redundant external requests, uncached cloud DB/storage/egress, excessive polling/retries.
 2. **Enforce Strict Benchmarkability:** Drop anything that cannot be objectively benchmarked. For every surviving item, write a **brief explanation of what will be benchmarked** (metric, unit, workload, direction).
-3. **Register Discovery Catalog & Launch Visual Project Manager (Flowbite + Tailwind):**
+3. **Register Discovery Catalog & Open the Native Antigravity MCP App (`open_rl_manager`):**
    - Choose a git-clean campaign dir (e.g. `CAMPAIGN_DIR="<scratch>/duodiscover"` or add `.duodiscover/` to `.git/info/exclude`).
    - Run `dd_campaign.py record-discovery --campaign-dir "$CAMPAIGN_DIR" --items '<JSON>' --options '<JSON>'`.
-   - **Immediately launch the Visual Project Manager** in the background (`IsDaemon: true`, `WaitMsBeforeAsync: 2000`):
-     ```bash
-     PYTHONDONTWRITEBYTECODE=1 python3 ~/.gemini/config/plugins/teamwork-rl-optimize/skills/teamwork-rl-optimize/scripts/pm_server.py \
-       --campaign-dir "$CAMPAIGN_DIR" --port 0
+   - **Immediately open the Midnight Navy · Frosted Glassmorphism MCP App inside Antigravity's Side Pane** by calling the plugin MCP tool:
+     ```json
+     open_rl_manager({ "campaignDir": "<CAMPAIGN_DIR>", "screen": "projects" })
      ```
-   - Open the printed `http://127.0.0.1:<PORT>` URL directly inside Antigravity's built-in browser via the **`browser` subagent** (`Model: "inherit"`).
+     *(Fallback ONLY if `open_rl_manager` is unavailable in a non-MCP CLI environment: run `pm_server.py --campaign-dir "$CAMPAIGN_DIR" --port 0` as a daemon and open its localhost URL.)*
 4. **Let the User Choose WHICH Options to Benchmark First *(NEVER Ask for Budget / RL Launch Confirmation Yet!)*:**
-   - In **Stage 1**, the Project Manager hides budget sliders, Ultra quota commitments, and RL launch controls. The user simply checks the options they want benchmarked (or clicks Option A/B/C / **Select All**) and clicks **`Run Baselines & Forecast ROI →`** (which writes `benchmark_scope.json` via `POST /api/benchmark-scope` with zero tokens committed).
-   - **Auto-Wakeup Watcher (Zero Manual Chat Ping):** After opening the browser UI, optionally launch `dd_campaign.py wait-for-selection --campaign-dir "$CAMPAIGN_DIR" --kind scope` as a non-daemon background command (`WaitMsBeforeAsync: 500`) so clicking **`Run Baselines & Forecast ROI →`** automatically wakes you up to start Stage 2! (Use `--kind plan` in Stage 3.)
-   - **Actionable Blocker Alerts:** If anything blocks the button (e.g., zero project checkboxes checked), the button remains clickable and displays an amber alert bar telling the user exactly which checkbox is missing with a one-click **`Jump to ... →`** button that scrolls to and highlights it.
+   - In **Stage 1**, the MCP App hides budget sliders, Ultra quota commitments, and RL launch controls. The user simply checks the options they want benchmarked (or clicks Option A/B/C / **Select All**) and clicks **`Run Baselines & Forecast ROI →`**.
+   - **Direct Two-Way Thread Interaction (Zero Browser Polling Needed):** Clicking **`Run Baselines & Forecast ROI →`** writes `benchmark_scope.json`, switches the Side Pane immediately to live baseline tracking, and calls `app.sendMessage()` to send the selected scope directly into this Antigravity thread! Simply pause your turn and wait for that message (no polling loop needed; `wait-for-selection` is only needed for standalone `pm_server.py` fallback).
+   - **Actionable Blocker Alerts:** If anything blocks the button (e.g., zero project checkboxes checked), the button remains clickable and displays an amber alert bar above the floating capsule dock telling the user exactly what is missing with a one-click **`Jump to ... →`** button that scrolls to and pulses the exact control.
 
 ### Phase 0 & 0.5 (Stage 2) — Run Baselines on Selected Options & Forecast Expected ROI *(BLOCKING)*
 Read [references/regression-parity-and-repair.md](./references/regression-parity-and-repair.md).
-1. **Emit Live `"Running Baselines…"` Status to the Visual Project Manager Immediately:**
-   - The moment Stage 2 begins (and as each selected option starts/finishes), call `dd_campaign.py baseline-progress --campaign-dir "$CAMPAIGN_DIR" --status running --completed <N> --total <M> --current-project <id> --message "<live progress>" --project-statuses '<JSON>'` so the open browser page visibly shows **`Running Untouched Baselines…`** with a live progress bar and per-project `⏳ Running` / `✓ Done` chips (never a static `"Ready to Run"` banner). `set-goals` automatically clears it to `completed`.
+1. **Emit Live `"Running Baselines…"` Status to the Side-Pane MCP App Immediately:**
+   - The moment Stage 2 begins (and as each selected option starts/finishes), call `dd_campaign.py baseline-progress --campaign-dir "$CAMPAIGN_DIR" --status running --completed <N> --total <M> --current-project <id> --message "<live progress>" --project-statuses '<JSON>'` and refresh the open Side Pane with `open_rl_manager({ "campaignDir": "$CAMPAIGN_DIR", "screen": "roi" })` so the user sees live progress & per-project status chips. `set-goals` automatically clears it to `completed`.
 2. **Measure Untouched $x_0$ Baselines ONLY on User-Selected Options:**
    - Run surrounding functionality checks ($I_{\text{func}}$), lossless output-quality hashes/metrics ($I_{\text{qual}}$), and (if `--has-ui`) baseline UI checks into `$CAMPAIGN_DIR/baseline_artifacts/`.
    - **Avoid `df=1` chi-squared UCB blowup:** Run **≥ 4 untouched baseline repeats** whenever a single evaluation takes `< 30s` (or ≥ 2 repeats for multi-minute evals) so `estimate_noise_floor` has `df ≥ 3` (`low_df_warning == null`) and real gains aren't masked by `15.95×` noise inflation.
-2. **Compute Honest Per-Project ROI Forecasts & Modest vs. Ambitious Goals:**
-   - Analyze each selected project's measured baseline, profiler breakdown, and Amdahl/roofline ceiling. Explicitly mark already-saturated or dim-return targets as **`low` / `skip`** so the user never wastes weekly quota chasing 1% noise!
-   - Publish both **per-project ROI cards** (`--project-forecasts '<JSON>'`) and overall **Modest Goal** (L1–L2 high-confidence wins) vs. **Ambitious Goal** (L3–L4 stretch target) with exact native-unit deltas, `%` improvements, and rough Ultra 5×/20× token `%` estimates (explicitly noting actual usage could take far fewer or far more tokens) via `dd_campaign.py set-goals --campaign-dir "$CAMPAIGN_DIR" --project-forecasts '<JSON>' ...`.
+3. **Compute Honest Per-Project ROI Forecasts & Modest vs. Ambitious Goals:**
+   - Analyze each selected project's measured baseline, profiler breakdown, and Amdahl/roofline ceiling. Explicitly mark already-saturated or dim-return targets as **`Low ROI · Skip`** so the user never wastes weekly quota chasing 1% noise!
+   - Publish both **per-project ROI forecasts** (`--project-forecasts '<JSON>'`) and overall **Modest Goal** (L1–L2 high-confidence wins) vs. **Ambitious Goal** (L3–L4 stretch target) with exact native-unit deltas, `%` improvements, and rough Ultra 5×/20× token `%` estimates via `dd_campaign.py set-goals --campaign-dir "$CAMPAIGN_DIR" --project-forecasts '<JSON>' ...`, then call `open_rl_manager({ "campaignDir": "$CAMPAIGN_DIR", "screen": "roi", "note": "Baselines & ROI forecasts ready for review." })`.
 
 ### Phase 0.75 (Screen 2 & Optional Screen 3) — Review ROI Table, Confirm Goal & Launch RL Optimization
-1. Once `goals.json` is written, the 5-Screen Visual Project Manager automatically switches to **Screen 2 — Baselines, ROI & Goal**, displaying:
-   - **Measured Baselines & Expected Lossless ROI Comparison Table** (`Use` checkbox, `Optimization Target`, `Current Benchmark`, `Modest Expectation`, `Ambitious Expectation`, `ROI Verdict` + **`✓ Keep Recommended Only`** button + dynamic **Cumulative Expected Gains** summary footer across checked rows),
+1. Refreshing `open_rl_manager(screen="roi")` displays **Screen 2 — 2. ROI & Goals** live in Antigravity's Side Pane:
+   - **Measured Baselines & Expected Lossless ROI Comparison Table** (`Keep` checkbox, `Target & Lossless Mechanism`, `Measured Baseline`, `Expected Lossless Gain`, `ROI Verdict`, `Budget Est.` + **`Keep Recommended Only`** button + dynamic **Cumulative Kept Scope** summary footer),
    - **Recommended Modest vs. Ambitious Goal Selector** (plus Custom target) — clicking Modest or Ambitious automatically applies recommended per-project hours & Neon workers so the user can launch immediately without touching sliders,
-   - **Plain-English Assembly-Level Optimization Explainer** (macOS & Windows only — OFF by default, explaining what it does, why formal proofs can't break the app, and when to leave it OFF vs. turn it ON).
-2. **Screen 3 — Budget & Workers *(Optional)*:** Users never have to visit Screen 3 unless they want to fine-tune individual `0.25h` Time Budgets, `1–8` Neon Worker counts, Hard Spend Caps, or quality overrides (with one-click Modest/Ambitious preset resets).
-3. The user reviews the table, unchecks any low-ROI rows, picks Modest or Ambitious, and clicks **`Confirm Budget & Launch RL Optimization`** (writing `user_selection.json`). If any prerequisite checkbox or goal is missing, the amber Blocker Alert Bar names it and jumps directly across screens to the exact missing control.
+   - **Plain-English 3-Card Assembly-Level Optimization Explainer** (macOS & Windows only — OFF by default, explaining what it does, why formal proofs can't break the app, and when to leave it OFF vs. turn it ON).
+2. **Screen 3 — 3. Budget Tuning *(Optional)*:** Users never have to visit Screen 3 unless they want to fine-tune individual `0.25h` Time Budgets, `1–8` Neon Worker counts, Hard Spend Caps, or quality overrides (with one-click Modest/Ambitious preset resets).
+3. The user reviews the table, unchecks any low-ROI rows, picks Modest or Ambitious, and clicks **`Confirm Budget & Launch RL Optimization`** — which writes `user_selection.json` AND directly sends the confirmed launch brief into this Antigravity thread via `app.sendMessage()`!
 4. **Only AFTER confirmation**, run `dd_campaign.py init` (freezing `contract.json` with confirmed scope, caps, and lossless policy), `snapshot`, `record-baseline`, and `record-eval --target-id baseline` for the measured baseline runs, then start the RL search fleet!
-   - Keep the Project Manager live throughout Phases 1–4 — Screen 4 auto-updates benchmarks every 2.5s and Screen 5 displays a short documentation card (`dd_campaign.py document-win`) explaining *what changed and why it worked* for every confirmed lossless optimization.
+   - Keep the Side Pane live throughout Phases 1–4 by calling `open_rl_manager(campaignDir="$CAMPAIGN_DIR", screen="benchmarks")` after clean-room evals and `open_rl_manager(campaignDir="$CAMPAIGN_DIR", screen="wins", note=...)` after documenting wins (`dd_campaign.py document-win`). Users can steer mid-run from Screen 5's embedded **Live Thread Steering & Antigravity Chat** (writes `MEMORY.md` + messages this thread directly)!
 
 ### Phase 1–2 — Launch Fleet, Two-Loop Search & Bandit Orchestration
 Read [references/roles-and-prompts.md](./references/roles-and-prompts.md).
@@ -168,8 +170,10 @@ When a **lossless** candidate beats verified best by $> 2\hat{\sigma}$ and passe
 | `select-best` | Evaluator / Auditor | Student-$t$ LCB ranking over lossless zero-regression snapshots only |
 | `cleanroom-audit` | Evaluator / Auditor | Verifies ledger hash chain, allowlist bounds, anti-gaming & anti-quality-downgrade diff rules |
 | `victory-check` | Victory Auditor | Non-bypassable final `CONFIRM` / `REJECT` lossless zero-regression release gate |
-| `document-win` | Evaluator / Orchestrator | Records short "What Changed & Why" documentation for a confirmed win in the Visual Project Manager |
-| `pm_server.py` | Sentinel | Serves the live Flowbite + Tailwind Visual Project Manager web app inside Antigravity's browser |
+| `document-win` | Evaluator / Orchestrator | Records short "What Changed & Why" documentation for a confirmed win in the MCP App |
+| `open_rl_manager` *(MCP)* | Sentinel / Orchestrator | Opens or live-refreshes the Midnight Navy · Frosted Glassmorphism MCP App inside Antigravity's Side Pane |
+| `rlpm_post_steering` *(MCP)* | Sentinel / Orchestrator | Posts a live agent progress update or user steering directive to both `MEMORY.md` and the MCP App thread feed |
+| `pm_server.py` | Sentinel *(fallback)* | Optional local localhost web server fallback if MCP Apps are unavailable in a non-IDE CLI |
 | `status` | Sentinel / Orchestrator | Live JSON dashboard of noise, best LCB, strategy level, cap usage & pending repairs |
 
 ---

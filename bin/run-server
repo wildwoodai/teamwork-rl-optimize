@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PLUGIN_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
+
+export PATH="${HOME}/.local/bin:/opt/homebrew/bin:/usr/local/bin:${PATH}"
+export TEAMWORK_RL_PLUGIN_ROOT="${PLUGIN_ROOT}"
+export TEAMWORK_RL_APP_HTML="${TEAMWORK_RL_APP_HTML:-${PLUGIN_ROOT}/mcp-app/dist/app.html}"
+
+NODE_BIN="$(command -v node || true)"
+if [[ -z "${NODE_BIN}" ]]; then
+  echo "ERROR: Node.js (>=18) is required to run the Teamwork RL MCP App server." >&2
+  exit 1
+fi
+
+SERVER_BUNDLE="${PLUGIN_ROOT}/mcp-app/dist/server.mjs"
+SERVER_SRC="${PLUGIN_ROOT}/mcp-app/src/server.mjs"
+
+if [[ -f "${SERVER_BUNDLE}" ]]; then
+  exec "${NODE_BIN}" "${SERVER_BUNDLE}" "$@"
+elif [[ -f "${SERVER_SRC}" ]]; then
+  exec "${NODE_BIN}" "${SERVER_SRC}" "$@"
+else
+  echo "ERROR: Teamwork RL MCP App server bundle missing at ${SERVER_BUNDLE}" >&2
+  exit 1
+fi

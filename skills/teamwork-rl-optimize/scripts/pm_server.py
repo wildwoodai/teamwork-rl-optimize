@@ -711,7 +711,22 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=0, help="Port to bind (0 = auto-select ephemeral port)")
     parser.add_argument("--demo", action="store_true", help="Launch with a temporary seeded Nova Studio demo campaign")
+    parser.add_argument("--dump-state", action="store_true", help="Print build_dashboard_state JSON to stdout and exit (used by MCP App server)")
+    parser.add_argument("--seed-demo-to", default="", help="Seed an anonymized demo campaign into this directory and exit")
     args = parser.parse_args(argv)
+
+    if args.seed_demo_to:
+        target = Path(args.seed_demo_to).resolve()
+        target.mkdir(parents=True, exist_ok=True)
+        seed_demo_campaign(target)
+        print(json.dumps(build_dashboard_state(target)))
+        return 0
+
+    if args.dump_state:
+        cdir = Path(args.campaign_dir).resolve()
+        cdir.mkdir(parents=True, exist_ok=True)
+        print(json.dumps(build_dashboard_state(cdir)))
+        return 0
 
     tmp_ctx = None
     if args.demo:

@@ -1,12 +1,22 @@
 # Teamwork RL Optimization Suite (`teamwork-rl-optimize`)
 
-> **A 5-skill Google Antigravity plugin for RL-grounded autonomous optimization on Gemini 4 Neon exclusively — combining DuoDiscover (`arXiv:2610.17184`), `/autoresearch` strategy escalation, an interactive Flowbite + Tailwind Visual Project Manager in Antigravity's browser, Phase 0.5 Modest vs. Ambitious goals, lossless quality & zero-regression UI parity, and opt-in Lean 4 / Alive2 desktop assembly verification (inspired by Tacit Research, Dec 2026).**
+> **A native Google Antigravity MCP App Plugin & 5-skill RL optimization suite on Gemini 4 Neon exclusively — combining DuoDiscover (`arXiv:2610.17184`), `/autoresearch` strategy escalation, a 5-screen Midnight Navy · Frosted Glassmorphism UI ([`wildwoodai/midnight-frosted-ui`](https://github.com/wildwoodai/midnight-frosted-ui)) directly inside Antigravity's Side Pane & Sidebar with true two-way thread messaging (`app.sendMessage` + `MEMORY.md`), Phase 0.5 Modest vs. Ambitious goals, lossless quality & zero-regression UI parity, and opt-in Lean 4 / Alive2 desktop assembly verification (inspired by Tacit Research, Dec 2026).**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Zero Dependencies](https://img.shields.io/badge/dependencies-zero%20(Python%203.9%2B)-brightgreen.svg)](skills/teamwork-rl-optimize/scripts/dd_campaign.py)
+[![Antigravity MCP App](https://img.shields.io/badge/Antigravity-MCP%20App%20(SEP--1865)-1f5698.svg)](mcp_config.json)
+[![Midnight Frosted UI](https://img.shields.io/badge/UI-Midnight%20Frosted%20v2027.3-091d38.svg)](https://github.com/wildwoodai/midnight-frosted-ui)
 [![DuoDiscover](https://img.shields.io/badge/research-arXiv%3A2610.17184-b31b1b.svg)](https://arxiv.org/abs/2610.17184)
-[![Tacit Research](https://img.shields.io/badge/assembly%20proofs-Tacit%20Research%20(Dec%202026)-0ea5e9.svg)](https://tacitresearch.com/blog/proved-faster-machine-code/)
-[![Model: Gemini 4 Neon](https://img.shields.io/badge/model-Gemini%204%20Neon%20Only-4285F4.svg)](#installation)
+[![Model: Gemini 4 Neon](https://img.shields.io/badge/model-Gemini%204%20Neon%20Only-153d72.svg)](#installation--quick-start)
+
+---
+
+## Native Antigravity MCP App (`v3.0.0` · Two-Way Thread Interaction)
+
+In `v3.0.0`, the Visual Project Manager transitions from a standalone local browser tab into a **first-class Antigravity MCP App (`teamwork-rl-optimize_rlpm`)** opening directly in Antigravity's **Side Pane (`+` menu & live tool calls)** and **Left Sidebar** — styled strictly with [`wildwoodai/midnight-frosted-ui`](https://github.com/wildwoodai/midnight-frosted-ui) (`v2027.3`) and bundled with zero external CDN dependencies or runtime `npm install` requirements:
+
+- **Direct Two-Way Antigravity Thread Messaging (`app.sendMessage` + `app.updateModelContext`):** Clicking **`Run Baselines & Forecast ROI →`**, **`Confirm Budget & Launch RL Optimization`**, or posting inside the embedded **Live Thread Steering & Antigravity Chat** panel persists structured files (`benchmark_scope.json`, `user_selection.json`, `MEMORY.md`) AND immediately messages your active Antigravity thread so the agent proceeds automatically — no copy-pasting or browser tab switching!
+- **Live Side-Pane Auto-Refresh (`open_rl_manager`):** Every time the agent records discovery, streams `baseline-progress`, publishes measured ROI & goals, logs clean-room evaluations, or documents a win, calling `open_rl_manager` refreshes the already-open Side Pane live.
+- **Zero-Install Portable Bundle:** Ships pre-bundled `mcp-app/dist/app.html` (CSP-safe single-file HTML, ~405 KB) and `mcp-app/dist/server.mjs` (standalone Node ESM server), plus `pm_server.py` as an optional standalone browser fallback.
 
 ---
 
@@ -14,7 +24,7 @@
 
 | Slash Command / Skill | Target Platform | Specialized Tooling, Benchmarks & Parity Gates |
 |---|---|---|
-| **`/teamwork-rl-optimize`** | **Core Router · Backend · Servers · GPU/TPU Kernels · RL Pipelines** | Core DuoDiscover engine, multi-objective SLOs, database/serving/kernel benchmarks, shared Visual Project Manager; routes app repos to the 4 platform skills below |
+| **`/teamwork-rl-optimize`** | **Core Router · Backend · Servers · GPU/TPU Kernels · RL Pipelines** | Core DuoDiscover engine, multi-objective SLOs, database/serving/kernel benchmarks, native `open_rl_manager` MCP App; routes app repos to the 4 platform skills below |
 | **`/teamwork-rl-optimize-macos`** | **macOS Desktop Apps** *(AppKit, SwiftUI, Metal, VideoToolbox, C++/Rust, Electron/Tauri)* | `xctrace`/Instruments/Metal Trace, 4K FPS & file-open latency, macOS XCUITest + `real-world-qa` temporal checks, `codesign`, **+ OPT-IN Lean 4 Arm64 Kernel-Checked Assembly Tier** (build-time `.s` substitution!) |
 | **`/teamwork-rl-optimize-windows`** | **Windows Desktop Apps** *(WinUI 3, WPF, Win32/C++/Rust, DX12/MediaFoundation, Electron/Tauri)* | `wpr`/ETW/PIX/PerfView, DXGI pacing, FlaUI UIA3 + multi-DPI (`100%–200%`) + file-lock parity, **+ OPT-IN Assembly Tier** (Lean 4 on Windows ARM64; Alive2 LLVM-IR + Lean `bv_decide` on x86-64!) |
 | **`/teamwork-rl-optimize-ios`** | **iOS & iPadOS Apps** *(SwiftUI, UIKit, Metal, AVFoundation, CoreML/ANE)* | `CADisplayLink` 60/120 Hz ProMotion hitches, cold/warm launch, **Jetsam memory ceiling**, thermal/battery, IPA size, XCUITest + `simctl` restoration |
@@ -22,48 +32,42 @@
 
 ---
 
-## Visual Project Manager Preview (`v2.2.0` · 5-Screen Architecture)
+## Midnight Navy · Frosted Glassmorphism MCP App Preview (`v3.0.0`)
 
-All screenshots below show an anonymized demo workspace (`Kestrel Analytics (Demo)`) inside Antigravity's browser across all **5 focused screens**:
+All `2×` Retina screenshots below show the anonymized demo campaign (`Kestrel Analytics (Demo)`) across all **5 focused screens**, featuring both **Frost Light** and **Smoked Midnight Navy** rail modes, concentric floating capsule docks with monochrome Convex Squircle refraction, and zero Flowbite/Tailwind dependencies:
 
 ### Screen 1 — Pick Options to Benchmark *(Zero Budget Committed Yet)*
 ![Screen 1: Pick Options to Benchmark](docs/screenshots/01-stage1-scope-selection.png)
 
-### Screen 1 (Live) — Running Untouched Baselines Progress
-![Screen 1 Live: Running Untouched Baselines Progress](docs/screenshots/02-stage2-running-baselines.png)
+### Screen 2 (Live) — Running Untouched 4× Clean-Room Baselines
+![Screen 2 Live: Running Untouched Baselines Progress](docs/screenshots/02-stage2-running-baselines.png)
 
 ### Screen 2 — Measured Baselines & Expected Lossless ROI Table *(Cumulative Footer)*
 ![Screen 2: Measured Baselines & Expected Lossless ROI Comparison Table](docs/screenshots/03-stage3-roi-and-goals.png)
 
-### Screen 2 (Lower) — Modest vs. Ambitious Auto-Configured Goals & Plain-English Assembly Explainer
-![Screen 2 Lower: Modest vs. Ambitious Auto-Configured Goals](docs/screenshots/03b-stage3-modest-vs-ambitious-goals.png)
+### Screen 2 (Lower) — Modest vs. Ambitious Auto-Configured Goals & Plain-English 3-Card Assembly Explainer
+![Screen 2 Lower: Modest vs. Ambitious Goals & Assembly Explainer](docs/screenshots/03b-stage3-goals-and-assembly.png)
 
-![Screen 2 Assembly Explainer: Plain-English 3-Card Guide & Candidate Pure-CPU Loops](docs/screenshots/03c-stage3-assembly-explainer.png)
-
-### Screen 3 — Budget, Gemini 4 Neon Workers & Hard Caps *(Optional Fine-Tuning)*
-![Screen 3: Optional Budget, Neon Workers & Hard Caps Fine-Tuning](docs/screenshots/04-stage3-assembly-and-sliders.png)
+### Screen 3 — Optional Budget, Gemini 4 Neon Workers & Hard Caps
+![Screen 3: Optional Budget, Neon Workers & Hard Caps Fine-Tuning](docs/screenshots/04-stage3-budget-tuning.png)
 
 ### Screen 4 — Live Benchmarks, Clean-Room Trajectory & Yardstick Fidelity
 ![Screen 4: Live Benchmarks & DuoDiscover RL Swarm](docs/screenshots/05-live-benchmarks-swarm.png)
 
-### Screen 5 — Confirmed Lossless Optimizations & Documentation Feed
-![Screen 5: Confirmed Lossless Optimizations & Docs](docs/screenshots/06-confirmed-wins-docs.png)
+### Screen 5 — Two-Way Antigravity Thread Steering & Confirmed Lossless Wins *(Smoked Navy Rail)*
+![Screen 5: Live Thread Steering & Confirmed Lossless Wins](docs/screenshots/06-confirmed-wins-and-thread.png)
 
 ---
 
 ## What It Does
 
-1. **Launches a 5-Screen Benchmark-First Visual Project Manager Inside Antigravity's Browser (`pm_server.py` + `pm_ui.html`):**
-   - Replaces giant chat walls with an interactive dark/light visual dashboard at `http://127.0.0.1:<PORT>` auto-refreshing every 2.5s (without rebuilding DOM while dragging sliders or typing) and automatic reactive wakeup (`dd_campaign.py wait-for-selection`).
-   - **Screen 1 — Pick Options to Benchmark *(Zero Budget Committed Yet!)*:** Displays every discovered **benchmarkable** optimization across **Codebase**, **Internal Resources**, and **External Paid Providers** with a brief explanation of what will be benchmarked, tiered **Option A / Option B / Option C** & **Select All** presets, and `🔒 Lossless Only` badges. Budget sliders and RL launch controls stay off Screen 1 — you simply click **`Run Baselines & Forecast ROI →`**, which immediately streams a live **`Running Untouched Baselines… (completed / total)`** progress bar and per-project `⏳ Running` / `✓ Done` chips (`dd_campaign.py baseline-progress`) while measuring untouched $x_0$ baselines (`≥ 4×` repeats for fast evals) **only on your selected options**.
-   - **Screen 2 — Baselines, ROI Table & Goal *(Auto-Opens When Baselines Finish!)*:**
-     - **Measured Baselines & Expected Lossless ROI Comparison Table:** Side-by-side columns (`Use` checkbox, `Optimization Target`, `Current Benchmark`, `Modest Expectation`, `Ambitious Expectation`, `ROI Verdict`), a one-click **`✓ Keep Recommended Only`** button to uncheck Low-ROI targets, and a dynamic **Cumulative Expected Gains** summary footer summing total Modest and Ambitious gains, hours, and rough Ultra 5×/20× estimates across checked rows.
-     - **Recommended Goal Selector (Modest vs. Ambitious vs. Custom):** Clicking **Modest** or **Ambitious** automatically applies recommended per-project hours & Neon workers so you can click **`Confirm Budget & Launch RL Optimization`** right away — zero manual slider tuning required!
-     - **Plain-English Assembly-Level Optimization Explainer** *(macOS & Windows ONLY — OFF by default)*: A clear 3-card jargon-free guide (*1. What does it actually do?*, *2. Why can't it silently break my app?*, *3. Should I turn it ON or leave it OFF?*), expandable candidate pure-CPU function & build-time `.s` linking panel, prerequisite alert, and explicit opt-in checkbox.
-   - **Screen 3 — Budget & Workers *(Optional Fine-Tuning)*:** Completely optional — you don't need to touch anything here if you're happy with the Modest or Ambitious preset from Screen 2. Expand anytime to tweak per-project **Time Budget (`0.25h` steps)**, **Gemini 4 Neon Workers (`1–8`)**, **Hard Spend Caps (`Max Hours`, `Max Ultra %`)**, or quality policy overrides, plus one-click **`Apply Modest Preset`** / **`Apply Ambitious Preset`** reset buttons.
-   - **Actionable Blocker Alerts + Cross-Screen Jump-to-Checkbox:** The primary CTA button is never silently disabled. If anything blocks clicking **`Run Baselines & Forecast ROI →`** or **`Confirm Budget & Launch RL Optimization`** (such as 0 rows checked or no Modest/Ambitious goal selected), an amber alert bar names every missing item with a one-click **`Jump to ... →`** button that switches to the right screen, scrolls directly to, focuses, and pulses the exact control.
-   - **Screen 4 — Live Benchmarks & Swarm:** Hero KPI strip (Student-$t$ LCB gain, Zero-Regression & Lossless Quality shield, L1–L4 escalation & Bandit phase, Ultra 5×/20× burn vs cap), active Goal Progress Bar, live **SVG Benchmark Trajectory Chart** (with Baseline + Target Goal lines), Yardstick Kendall's $\tau$ fidelity panel, and the **Keep-Gains-Fix-Regressions** tracker.
-   - **Screen 5 — Confirmed Wins & Docs (`document-win`):** Short visual documentation card (**What Changed**, **Why It Worked**, before → after delta pill, 5-gate parity badges, files modified) for every confirmed lossless speedup, plus `LESSONS.md` and a live **Mid-Run Steering** box writing straight to `MEMORY.md`.
+1. **5-Screen Benchmark-First Antigravity MCP App (`open_rl_manager` + `rlpm_post_steering`):**
+   - **Screen 1 — Pick Options to Benchmark *(Zero Budget Committed Yet!)*:** Displays every discovered **benchmarkable** optimization across **Codebase**, **Internal Resources**, and **External Paid Providers**, tiered **Option A / B / C** presets, and `Lossless` badges. Clicking **`Run Baselines & Forecast ROI →`** persists `benchmark_scope.json`, switches immediately to live baseline tracking, and directly notifies your active Antigravity thread via `app.sendMessage()`.
+   - **Screen 2 — Baselines, ROI Table & Goals:** Streams live **`Running Untouched 4× Clean-Room Baselines…`** progress, then renders the **Measured Baselines & Expected Lossless ROI Table** (`Keep` checkboxes, `Keep Recommended Only`, `Low ROI · Skip` flags, and dynamic **Cumulative Kept Scope** footer), side-by-side **Modest vs. Ambitious Goal** cards (auto-configuring recommended per-project budgets & Neon workers!), Custom Target override, and the **Plain-English 3-Card Assembly-Level Optimization Explainer** *(macOS & Windows only, OFF by default)*.
+   - **Screen 3 — Budget, Neon Workers & Hard Caps *(Optional Fine-Tuning)*:** Pre-filled from your chosen goal; adjust individual `0.25h` Time Budgets, `1–8` Gemini 4 Neon workers, Hard Spend Caps (`Max Wall-Clock Hours`, `Max Weekly Ultra Quota %`), or lossless overrides anytime.
+   - **Actionable Blocker Alerts + Cross-Screen Jump:** Primary CTAs are never silently disabled — missing prerequisites raise an amber alert bar above the floating capsule dock with one-click **`Jump to ... →`** links that navigate, scroll to, and highlight the exact missing control.
+   - **Screen 4 — Live Benchmarks & Swarm:** Active Goal Progress Banner, 4-column KPI Strip (Baseline Median + noise $\hat{\sigma}$, Verified Best + Student-$t$ LCB, Swarm Phase & Ultra 5×/20× burn, Hash-Chained Ledger & Safety Gates), clean-room **SVG Benchmark Trajectory Chart**, Co-Discovered Yardsticks (`Eq. 1 Kendall's τ`), Bandit Directives, and the **Keep-Gains-Fix-Regressions** tracker.
+   - **Screen 5 — Two-Way Live Thread Steering & Confirmed Wins:** Send live steering notes directly to your active Antigravity thread + `MEMORY.md`, push live campaign state into model context (`Sync Model Context`), browse documented lossless wins (`What Changed`, `Why It Worked`, 5-gate parity pills, modified files), and review `LESSONS.md`.
 
 2. **Constrained Lossless Zero-Regression RL Reward:**
    $$f(x) = \begin{cases} R_{\text{perf}}(x) & \text{if } C_{\text{unit}}(x)=1 \;\land\; I_{\text{func}}(x)=1 \;\land\; I_{\text{UI}}(x)=1 \;\land\; I_{\text{qual}}(x)=1 \;\land\; A_{\text{cleanroom}}(x)=1 \\ \bot & \text{otherwise (STRICTLY DISQUALIFIED — never promoted, never returned)} \end{cases}$$
@@ -78,7 +82,7 @@ All screenshots below show an anonymized demo workspace (`Kestrel Analytics (Dem
 
 ## Installation & Quick Start
 
-### Install All 5 Skills as One Antigravity Plugin (Recommended)
+### Install the MCP App Plugin & All 5 Skills in One Command (Recommended)
 ```bash
 agy plugin install https://github.com/wildwoodai/teamwork-rl-optimize
 ```
@@ -87,12 +91,16 @@ Or clone directly into your global Antigravity plugins directory:
 git clone https://github.com/wildwoodai/teamwork-rl-optimize.git \
   ~/.gemini/config/plugins/teamwork-rl-optimize
 ```
-Start a new conversation in Antigravity App / IDE (or run `/skills reload` in CLI), select **Gemini 4 Neon**, and invoke the skill matching your app (`/teamwork-rl-optimize-macos`, `/teamwork-rl-optimize-windows`, `/teamwork-rl-optimize-ios`, `/teamwork-rl-optimize-web`, or `/teamwork-rl-optimize`).
+Requirements: **Node.js 18+** and **Python 3.9+** (zero runtime `npm install` or Python `pip install` needed — both `mcp-app/dist/app.html` and `mcp-app/dist/server.mjs` are pre-bundled).
 
-### Preview the Flowbite + Tailwind Project Manager (Anonymized Demo)
+1. Open a new Antigravity conversation, select **Gemini 4 Neon**, and invoke the skill matching your app (`/teamwork-rl-optimize-macos`, `/teamwork-rl-optimize-windows`, `/teamwork-rl-optimize-ios`, `/teamwork-rl-optimize-web`, or `/teamwork-rl-optimize`).
+2. You can also open **Teamwork RL** anytime from Antigravity's **Side Pane `+` menu** (for two-way thread messaging) or **Left Sidebar**, and click **Demo** to explore the anonymized `Kestrel Analytics (Demo)` workspace.
+
+### Optional: Rebuild MCP App UI / Server from Source
 ```bash
-python3 ~/.gemini/config/plugins/teamwork-rl-optimize/skills/teamwork-rl-optimize/scripts/pm_server.py --demo --port 8765
-# Open http://127.0.0.1:8765
+cd ~/.gemini/config/plugins/teamwork-rl-optimize/mcp-app
+npm install
+npm run build
 ```
 
 ### Run All Unit Tests
@@ -107,7 +115,8 @@ python3 ~/.gemini/config/plugins/teamwork-rl-optimize/skills/teamwork-rl-optimiz
 
 Full scholarly attributions live in [NOTICE](NOTICE):
 - **DuoDiscover (`arXiv:2610.17184`):** Shubham Agarwal, Akshat Gupta, Mike Heddes, Dilara Soylu, Rui Meng, Patrick Tser Jern Kon, Jiefeng Chen, Mert Cemri, Shu Liu, Abe Gonzalez, Akanksha Jain, Bhavana Dalvi Mishra, Linfeng Song, Vilobh Meshram, Xiangru Tang, Jinsung Yoon, Aditya Parameswaran, Ion Stoica, Vahab Mirrokni, Burak Gokturk, Parthasarathy Ranganathan, Tomas Pfister, Nanyun Peng, and Chun-Liang Li ([arXiv:2610.17184](https://arxiv.org/abs/2610.17184), Oct 12, 2026).
-- **Google Antigravity & Google Research:** *Autonomous Codebase Optimization with Antigravity & Gemini* ([Blog, Dec 3, 2026](https://antigravity.google/blog/autonomous-codebase-optimization-with-teamwork/)) & Antigravity `/teamwork` docs.
+- **Google Antigravity & Google Research:** *Autonomous Codebase Optimization with Antigravity & Gemini* ([Blog, Dec 3, 2026](https://antigravity.google/blog/autonomous-codebase-optimization-with-teamwork/)) & Antigravity `/teamwork` + MCP Apps docs.
+- **Design System:** [`wildwoodai/midnight-frosted-ui`](https://github.com/wildwoodai/midnight-frosted-ui) (Midnight Navy · Frosted Glassmorphism `v2027.3`).
 - **Tacit Research:** *Optimizing beyond the compiler with kernel-checked equivalence proofs* ([Dec 4, 2026](https://tacitresearch.com/blog/proved-faster-machine-code/)), building on **Google DeepMind & AWS Lean 4 Arm64 / LNSym**, **Lean 4 (Lean FRO)**, and **Alive2**.
 - **`AndrewK404/autoresearch-v2` (MIT):** Strategy escalation ladder (L1–L4), numeric falsifiers, and cold-startable `MEMORY.md` / `LESSONS.md`.
 
