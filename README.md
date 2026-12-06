@@ -22,12 +22,38 @@
 
 ---
 
+## Visual Project Manager Preview (`v2.1.1`)
+
+All screenshots below show an anonymized demo workspace (`Kestrel Analytics (Demo)`) inside Antigravity's browser:
+
+### 1. Stage 1 — Pick Options to Benchmark *(Zero Budget Committed Yet)*
+![Stage 1: Scope Selection](docs/screenshots/01-stage1-scope-selection.png)
+
+### 2. Stage 2 — Live Running Baselines Progress *(New in v2.1.1)*
+![Stage 2: Live Running Baselines Progress](docs/screenshots/02-stage2-running-baselines.png)
+
+### 3. Stage 3 — Measured Per-Project Expected ROI & Modest vs. Ambitious Goals
+![Stage 3: Measured Baselines & Per-Project Expected Lossless ROI](docs/screenshots/03-stage3-roi-and-goals.png)
+
+![Stage 3: Modest vs. Ambitious Goals & Ultra 5x/20x Estimates](docs/screenshots/03b-stage3-modest-vs-ambitious-goals.png)
+
+### 4. Stage 3 — Opt-In Lean 4 Arm64 Assembly Tier & Per-Project Resource Sliders
+![Stage 3: Opt-In Lean 4 Assembly Tier & 0.25h Sliders](docs/screenshots/04-stage3-assembly-and-sliders.png)
+
+### 5. Live Benchmarks, Clean-Room Trajectory & Yardstick Fidelity (Tab 2)
+![Tab 2: Live Benchmarks & DuoDiscover RL Swarm](docs/screenshots/05-live-benchmarks-swarm.png)
+
+### 6. Confirmed Lossless Optimizations & Documentation Feed (Tab 3)
+![Tab 3: Confirmed Lossless Optimizations & Docs](docs/screenshots/06-confirmed-wins-docs.png)
+
+---
+
 ## What It Does
 
 1. **Launches a 3-Stage Benchmark-First Visual Project Manager Inside Antigravity's Browser (`pm_server.py` + `pm_ui.html`):**
-   - Replaces giant chat walls with an interactive dark/light visual dashboard at `http://127.0.0.1:<PORT>` auto-refreshing every 2.5s (without rebuilding DOM while dragging sliders or typing).
+   - Replaces giant chat walls with an interactive dark/light visual dashboard at `http://127.0.0.1:<PORT>` auto-refreshing every 2.5s (without rebuilding DOM while dragging sliders or typing) and automatic reactive wakeup (`dd_campaign.py wait-for-selection`).
    - **Step 1 — Pick Options to Benchmark (Zero Budget Committed Yet!):** Displays every discovered **benchmarkable** optimization across **Codebase**, **Internal Resources**, and **External Paid Providers** with a brief explanation of what will be benchmarked, tiered **Option A / Option B / Option C** & **Select All** presets, and `🔒 Lossless Only` badges. Budget sliders, quota commitments, and RL launch controls stay hidden until real baselines are measured — you only click **`Run Baselines & Forecast ROI →`**.
-   - **Step 2 — Measured Baselines & Per-Project Expected ROI:** Runs untouched baselines (`≥ 4×` repeats for fast evals) **only on the options you selected**, then populates per-project **Measured Baseline → Modest / Ambitious Expected ROI** cards (explicitly flagging `Low ROI / Skip` items!) plus side-by-side **🎯 Modest Goal** and **🚀 Ambitious Goal** cards with exact native-unit deltas (`+16.7 fps`, `-320 ms`, `-450 ns`), `%` improvements, rationale, and rough weekly token `%` estimates (noting actual usage could take **far fewer or far more** tokens).
+   - **Step 2 — Live Running Baselines Progress & Per-Project Expected ROI:** Streams a live **`Running Untouched Baselines… (completed / total)`** progress bar and per-card **`⏳ Running Baseline…` / `✓ Baselined`** badges (`dd_campaign.py baseline-progress`) while running untouched baselines (`≥ 4×` repeats for fast evals) **only on the options you selected**, then populates per-project **Measured Baseline → Modest / Ambitious Expected ROI** cards (explicitly flagging `Low ROI · Skip` items!) plus side-by-side **🎯 Modest Goal** and **🚀 Ambitious Goal** cards with exact native-unit deltas (`+540 qps`, `-320 ms`, `-450 ns`), `%` improvements, rationale, and rough weekly token `%` estimates (noting actual usage could take **far fewer or far more** tokens).
    - **Step 3 — Confirm Budget & Launch RL Optimization:** ONLY AFTER reviewing measured baselines and expected ROI do per-project **Time Budget (`0.25h` steps)** & **Gemini 4 Neon Worker** sliders, live single-line **Gemini Ultra 5× & 20× weekly quota %** meters, optional **Hard Cap** inputs, and the **Opt-In Assembly-Level Optimization Add-On** (macOS & Windows ONLY — OFF by default) unlock for final launch confirmation.
    - **Actionable Blocker Alerts + One-Click Jump-to-Checkbox:** The primary CTA button is never silently disabled. If anything blocks clicking **`Run Baselines & Forecast ROI →`** or **`Confirm Budget & Launch RL Optimization`** (such as forgetting to check a project checkbox or pick a Modest/Ambitious goal), an amber alert bar explicitly names every missing checkbox/step and provides a one-click **`Jump to ... →`** button that scrolls directly to, focuses, and highlights it.
    - **Tab 2 — Live Benchmarks & Swarm:** Hero KPI strip (Student-$t$ LCB gain, Zero-Regression & Lossless Quality shield, L1–L4 escalation & Bandit phase, Ultra 5×/20× burn vs cap), active Goal Progress Bar, live **SVG Benchmark Trajectory Chart** (with Baseline + Target Goal lines), Yardstick Kendall's $\tau$ fidelity panel, and the **Keep-Gains-Fix-Regressions** tracker.
@@ -57,7 +83,7 @@ git clone https://github.com/wildwoodai/teamwork-rl-optimize.git \
 ```
 Start a new conversation in Antigravity App / IDE (or run `/skills reload` in CLI), select **Gemini 4 Neon**, and invoke the skill matching your app (`/teamwork-rl-optimize-macos`, `/teamwork-rl-optimize-windows`, `/teamwork-rl-optimize-ios`, `/teamwork-rl-optimize-web`, or `/teamwork-rl-optimize`).
 
-### Preview the Flowbite + Tailwind Project Manager (Framecraft macOS Demo)
+### Preview the Flowbite + Tailwind Project Manager (Anonymized Demo)
 ```bash
 python3 ~/.gemini/config/plugins/teamwork-rl-optimize/skills/teamwork-rl-optimize/scripts/pm_server.py --demo --port 8765
 # Open http://127.0.0.1:8765

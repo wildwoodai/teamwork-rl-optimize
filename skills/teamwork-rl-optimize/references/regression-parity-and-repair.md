@@ -53,7 +53,7 @@ For any web app, desktop app, or mobile UI, capture objective baseline artifacts
 
 ### Step 0.3b — Capture & Verify Lossless Output-Quality Baseline ($I_{\text{qual}}$) *(Default: Strictly Lossless)*
 Unless the user **explicitly approved** a controlled quality trade-off during Phase 00 (`--allow-quality-degradation`), capture objective baseline output-quality references on untouched $x_0$:
-- **Video / Image / Graphics / Desktop Rendering (e.g., Framecraft):** Rendered frame pixel SHA-256 hashes (bit-exact) or lossless PSNR/SSIM = ∞/1.000 + exact color-space/HDR metadata + zero dropped frames across canonical test clips.
+- **Video / Image / Graphics / Desktop Rendering:** Rendered frame pixel SHA-256 hashes (bit-exact) or lossless PSNR/SSIM = ∞/1.000 + exact color-space/HDR metadata + zero dropped frames across canonical test clips.
 - **Audio / DSP:** Exact PCM waveform hash or lossless bit-depth/sample-rate parity.
 - **Data / Export / Compression / Parsers / Compilers:** Byte-identical output hashes (e.g., DuoDiscover's zstd byte-identical gate & SQLite hidden result hashes).
 - **AI / ML / External Provider Prompts:** Held-out eval accuracy / rubric score / greedy output equivalence gate (e.g., DuoDiscover's vLLM & FreeToken byte-exact greedy output gate).

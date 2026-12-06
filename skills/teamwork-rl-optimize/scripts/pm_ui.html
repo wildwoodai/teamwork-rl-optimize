@@ -1368,7 +1368,7 @@
           <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${H-padB}" stroke="#334155" stroke-width="1"/>
           <line x1="${padL}" y1="${H-padB}" x2="${W-padR}" y2="${H-padB}" stroke="#334155" stroke-width="1"/>
           ${baseLineY != null ? `<line x1="${padL}" y1="${baseLineY.toFixed(1)}" x2="${W-padR}" y2="${baseLineY.toFixed(1)}" stroke="#64748b" stroke-dasharray="4,4" stroke-width="1.2"/><text x="${padL+4}" y="${(baseLineY-4).toFixed(1)}" fill="#94a3b8" font-size="10">Baseline (${Number(baseline).toFixed(2)}${esc(uSuffix)})</text>` : ''}
-          ${goalLineY != null ? `<line x1="${padL}" y1="${goalLineY.toFixed(1)}" x2="${W-padR}" y2="${goalLineY.toFixed(1)}" stroke="#38bdf8" stroke-dasharray="6,3" stroke-width="1.5"/><text x="${W-padR-4}" y="${(goalLineY-4).toFixed(1)}" fill="#38bdf8" font-size="10" text-anchor="end">${esc(goalLabel)}</text>` : ''}
+          ${goalLineY != null ? `<line x1="${padL}" y1="${goalLineY.toFixed(1)}" x2="${W-padR}" y2="${goalLineY.toFixed(1)}" stroke="#38bdf8" stroke-dasharray="6,3" stroke-width="1.5"/><text x="${padL+4}" y="${(goalLineY-5).toFixed(1)}" fill="#38bdf8" font-size="10" font-weight="600" text-anchor="start">${esc(goalLabel)}</text>` : ''}
           ${pathD ? `<path d="${pathD}" fill="none" stroke="#34d399" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
           ${circles}
           <text x="6" y="${padT+8}" fill="#94a3b8" font-size="10">${maxV.toFixed(1)}</text>

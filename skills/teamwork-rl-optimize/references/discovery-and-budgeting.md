@@ -31,7 +31,7 @@ Study the full repository, runtime configs, dependencies, build scripts, and ext
 - **NEVER list anything that cannot be objectively benchmarked** with a repeatable, automated scalar (or multi-objective geometric mean) command.
 - Skip vague hygiene items ("cleaner code", "better readability", "general refactoring") unless they directly move a measurable benchmark.
 - Every listed item MUST include a **brief, plain-English explanation of what will be benchmarked** (exact metric, unit, direction, workload/fixture, and how it is measured):
-  - *Example (Framecraft desktop video app):*
+  - *Example (desktop video app):*
     1. **Video Playback FPS** (`codebase`) — *Benchmarked on:* median sustained FPS and 1% low frame-pacing jitter playing canonical 4K/60 test clips under strict bit-exact / lossless visual frame parity.
     2. **File-Open to Playback-Ready Time** (`internal-resource`) — *Benchmarked on:* elapsed milliseconds from file-open trigger to first decoded playable frame rendered on cold & warm cache.
 
@@ -88,7 +88,7 @@ python3 ~/.gemini/config/plugins/teamwork-rl-optimize/skills/teamwork-rl-optimiz
 ## 5. Strict Zero-Output-Quality-Degradation Policy (Lossless by Default)
 
 - **Default Rule = ALWAYS NO** to any optimization that degrades output quality — visual fidelity, rendered frames, color/HDR accuracy, audio quality, model/LLM output quality, compression quality, or numerical precision.
-- For example, when optimizing video playback FPS on Framecraft:
+- For example, when optimizing video playback FPS on a desktop video editor:
   - **ALLOWED:** Zero-copy GPU texture uploads, better decode queue pipelining, hardware decoder reuse, reduced mutex contention, smarter frame prefetching, SIMD/memory-layout optimizations that produce **identical visual output**.
   - **STRICTLY FORBIDDEN (unless explicitly approved by the user):** Dropping frames, lowering decode resolution/bitrate, disabling HDR/tone-mapping/anti-aliasing, aggressive chroma subsampling, or loosening visual quality tolerances.
 - During the Phase 00 selection prompt, **flag any discovered item where `may_affect_output_quality=true`** and state:

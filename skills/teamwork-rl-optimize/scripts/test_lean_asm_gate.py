@@ -136,7 +136,7 @@ __ZNSt3__120__throw_length_errorEPKc:
         bl _abort
         .cfi_endproc
 
-__ZN10framecraft14UtVideoDecoderD1Ev:
+__ZN10novastudio14SampleDecoderD1Ev:
         .cfi_startproc
         add x0, x0, #1
         add x0, x0, #1

@@ -262,7 +262,7 @@ class TestEndToEndCLIAndRepairLoop(unittest.TestCase):
             r = self._run_cli(
                 "init",
                 "--campaign-dir", str(cdir),
-                "--project-name", "framecraft-demo",
+                "--project-name", "nova-studio-demo",
                 "--repo-root", str(repo),
                 "--metric-name", "playback_fps_ratio",
                 "--true-eval-cmd", "python3 bench_fps.py",

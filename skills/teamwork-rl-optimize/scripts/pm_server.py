@@ -541,7 +541,7 @@ def make_handler(campaign_dir: Path):
 
 
 def seed_demo_campaign(cdir: Path) -> None:
-    """Populate a realistic Framecraft-inspired demo campaign for UI verification."""
+    """Populate a realistic anonymized demo campaign (Nova Studio) for UI verification."""
     import contextlib, io
     with contextlib.redirect_stdout(io.StringIO()):
         _seed_demo_campaign_inner(cdir)
@@ -630,7 +630,7 @@ def _seed_demo_campaign_inner(cdir: Path) -> None:
              "--items", json.dumps(items), "--options", json.dumps(options),
              "--assembly-addon", json.dumps(asm_addon)])
     dd.main([
-        "init", "--campaign-dir", str(cdir), "--project-name", "Framecraft (Demo)",
+        "init", "--campaign-dir", str(cdir), "--project-name", "Nova Studio (Demo)",
         "--platform", "macos",
         "--repo-root", str(repo), "--metric-name", "sustained_playback_fps",
         "--true-eval-cmd", "bench/fps.sh", "--correctness-cmd", "swift test",
@@ -710,7 +710,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--campaign-dir", default=".duodiscover", help="Path to .duodiscover campaign directory")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=0, help="Port to bind (0 = auto-select ephemeral port)")
-    parser.add_argument("--demo", action="store_true", help="Launch with a temporary seeded Framecraft demo campaign")
+    parser.add_argument("--demo", action="store_true", help="Launch with a temporary seeded Nova Studio demo campaign")
     args = parser.parse_args(argv)
 
     tmp_ctx = None
