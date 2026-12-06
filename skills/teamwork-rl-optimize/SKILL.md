@@ -104,7 +104,9 @@ Read [references/discovery-and-budgeting.md](./references/discovery-and-budgetin
 
 ### Phase 0 & 0.5 (Stage 2) — Run Baselines on Selected Options & Forecast Expected ROI *(BLOCKING)*
 Read [references/regression-parity-and-repair.md](./references/regression-parity-and-repair.md).
-1. **Measure Untouched $x_0$ Baselines ONLY on User-Selected Options:**
+1. **Emit Live `"Running Baselines…"` Status to the Visual Project Manager Immediately:**
+   - The moment Stage 2 begins (and as each selected option starts/finishes), call `dd_campaign.py baseline-progress --campaign-dir "$CAMPAIGN_DIR" --status running --completed <N> --total <M> --current-project <id> --message "<live progress>" --project-statuses '<JSON>'` so the open browser page visibly shows **`Running Untouched Baselines…`** with a live progress bar and per-project `⏳ Running` / `✓ Done` chips (never a static `"Ready to Run"` banner). `set-goals` automatically clears it to `completed`.
+2. **Measure Untouched $x_0$ Baselines ONLY on User-Selected Options:**
    - Run surrounding functionality checks ($I_{\text{func}}$), lossless output-quality hashes/metrics ($I_{\text{qual}}$), and (if `--has-ui`) baseline UI checks into `$CAMPAIGN_DIR/baseline_artifacts/`.
    - **Avoid `df=1` chi-squared UCB blowup:** Run **≥ 4 untouched baseline repeats** whenever a single evaluation takes `< 30s` (or ≥ 2 repeats for multi-minute evals) so `estimate_noise_floor` has `df ≥ 3` (`low_df_warning == null`) and real gains aren't masked by `15.95×` noise inflation.
 2. **Compute Honest Per-Project ROI Forecasts & Modest vs. Ambitious Goals:**
@@ -148,6 +150,7 @@ When a **lossless** candidate beats verified best by $> 2\hat{\sigma}$ and passe
 | `record-discovery` | Sentinel | Validates benchmarkable-only Phase 00 items + Option A/B/C Ultra 5×/20× cost table (auto-adds repo-local dir to `.git/info/exclude`) |
 | `schema` | Sentinel | Prints copy-pasteable JSON schemas for `record-discovery`, `set-goals`, `record-baseline`, `document-win` (zero source grepping) |
 | `wait-for-selection` | Sentinel | Blocks until user submits Stage 1 `scope`, Phase 0.5 `goal`, or Stage 3 `plan` in browser (enables automatic reactive wakeup) |
+| `baseline-progress` | Sentinel | Updates live Stage 2 **`Running Untouched Baselines…`** progress bar & per-project status chips in the Visual Project Manager |
 | `estimate-budget` | Sentinel | Estimates wall hours & Gemini Ultra 5× / 20× weekly quota % on Gemini 4 Neon |
 | `init` | Sentinel | Freezes `contract.json` (Neon-only, lossless quality, caps) & scaffolds `MEMORY.md` / `LESSONS.md` |
 | `record-baseline` | Sentinel | Freezes Phase 0 verified surrounding features, UI & lossless quality baseline on $x_0$ |

@@ -349,6 +349,7 @@ def campaign_paths(campaign_dir: Path) -> Dict[str, Path]:
         "log_dir": campaign_dir / "log",
         "win_docs": campaign_dir / "win_docs.json",
         "benchmark_scope": campaign_dir / "benchmark_scope.json",
+        "baseline_progress": campaign_dir / "baseline_progress.json",
         "user_selection": campaign_dir / "user_selection.json",
         "goals": campaign_dir / "goals.json",
     }
@@ -2544,6 +2545,16 @@ def cmd_set_goals(args: argparse.Namespace) -> int:
         "project_forecasts": project_forecasts,
     }
     save_json(paths["goals"], goals)
+    if paths["baseline_progress"].exists():
+        bp = load_json(paths["baseline_progress"], default={}) or {}
+        bp["status"] = "completed"
+        bp["updated_at"] = utc_now()
+        bp["message"] = "Baselines complete — review measured ROI & confirm budget below."
+        if bp.get("total"):
+            bp["completed"] = bp["total"]
+        if isinstance(bp.get("project_statuses"), dict):
+            bp["project_statuses"] = {k: "done" for k in bp["project_statuses"]}
+        save_json(paths["baseline_progress"], bp)
     print(json.dumps(goals, indent=2))
     return 0
 
@@ -2568,6 +2579,16 @@ def cmd_select_goal(args: argparse.Namespace) -> int:
     goals["selected_goal"] = args.choice
     goals["selected_at"] = utc_now()
     save_json(paths["goals"], goals)
+    if paths["baseline_progress"].exists():
+        bp = load_json(paths["baseline_progress"], default={}) or {}
+        bp["status"] = "completed"
+        bp["updated_at"] = utc_now()
+        bp["message"] = "Baselines complete — review measured ROI & confirm budget below."
+        if bp.get("total"):
+            bp["completed"] = bp["total"]
+        if isinstance(bp.get("project_statuses"), dict):
+            bp["project_statuses"] = {k: "done" for k in bp["project_statuses"]}
+        save_json(paths["baseline_progress"], bp)
     print(json.dumps(goals, indent=2))
     return 0
 
@@ -2686,6 +2707,36 @@ def cmd_victory_check(args: argparse.Namespace) -> int:
     )
     print(json.dumps(report, indent=2))
     return 0 if report["safe_to_publish"] else 2
+
+
+def cmd_baseline_progress(args: argparse.Namespace) -> int:
+    cdir = Path(args.campaign_dir).resolve()
+    paths = campaign_paths(cdir)
+    paths["root"].mkdir(parents=True, exist_ok=True)
+    prev = load_json(paths["baseline_progress"], default={}) or {}
+    proj_statuses = dict(prev.get("project_statuses") or {})
+    if args.project_statuses:
+        raw_ps = json.loads(args.project_statuses)
+        if isinstance(raw_ps, dict):
+            proj_statuses.update({str(k): str(v) for k, v in raw_ps.items()})
+    if args.current_project and args.status == "running":
+        proj_statuses[args.current_project] = "running"
+
+    total = args.total if args.total is not None else int(prev.get("total") or len(proj_statuses) or 0)
+    completed = args.completed if args.completed is not None else int(prev.get("completed") or sum(1 for v in proj_statuses.values() if v == "done"))
+    rec = {
+        "status": args.status,
+        "updated_at": utc_now(),
+        "started_at": prev.get("started_at") or utc_now(),
+        "completed": completed,
+        "total": total,
+        "current_project": args.current_project or prev.get("current_project") or "",
+        "message": args.message or prev.get("message") or ("Running untouched baseline benchmarks…" if args.status == "running" else ""),
+        "project_statuses": proj_statuses,
+    }
+    save_json(paths["baseline_progress"], rec)
+    print(json.dumps(rec, indent=2))
+    return 0
 
 
 def cmd_worker_status(args: argparse.Namespace) -> int:
@@ -2975,6 +3026,20 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--min-reevals", type=int, default=2)
     sp.add_argument("--confidence", type=float, default=0.95)
     sp.set_defaults(func=cmd_victory_check)
+
+    # baseline-progress (live Stage 2 running indicator in Visual Project Manager)
+    sp = sub.add_parser(
+        "baseline-progress",
+        help="Update live Stage 2 baseline benchmark progress shown in the Visual Project Manager (starting|running|completed|idle)",
+    )
+    sp.add_argument("--campaign-dir", required=True)
+    sp.add_argument("--status", choices=["starting", "running", "completed", "idle"], required=True)
+    sp.add_argument("--completed", type=int, default=None, help="Number of benchmark targets completed so far")
+    sp.add_argument("--total", type=int, default=None, help="Total number of selected benchmark targets")
+    sp.add_argument("--current-project", default="", help="Project ID currently being benchmarked")
+    sp.add_argument("--message", default="", help="Human-readable live status message shown in the banner")
+    sp.add_argument("--project-statuses", default="", help='Optional JSON object mapping project_id -> "pending"|"running"|"done"')
+    sp.set_defaults(func=cmd_baseline_progress)
 
     # worker-status
     sp = sub.add_parser("worker-status", help="Update a worker's lifecycle status (active|retired|mid-rewrite|mid-eval|repairing)")

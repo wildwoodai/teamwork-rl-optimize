@@ -48,6 +48,7 @@ def build_dashboard_state(campaign_dir: Path) -> Dict[str, Any]:
     paths = dd.campaign_paths(campaign_dir)
     discovery = dd.load_json(paths["discovery"], default={"items": [], "options": []})
     benchmark_scope = dd.load_json(paths["benchmark_scope"], default=None)
+    baseline_progress = dd.load_json(paths["baseline_progress"], default=None)
     selection = dd.load_json(paths["user_selection"], default=None)
     contract = dd.load_json(paths["contract"], default=None)
     baseline_manifest = dd.load_json(paths["baseline_manifest"], default=None)
@@ -224,11 +225,24 @@ def build_dashboard_state(campaign_dir: Path) -> Dict[str, Any]:
     # Attach live benchmark status onto each discovered project item
     projects: List[Dict[str, Any]] = []
     seen_proj_ids: set[str] = set()
+    bp_proj_statuses = (baseline_progress or {}).get("project_statuses") or {}
+    bp_active = bool(baseline_progress and baseline_progress.get("status") in ("starting", "running"))
     for item in discovery.get("items", []):
         iid = item["id"]
         seen_proj_ids.add(iid)
         tbest = per_target_best.get(iid)
         arm = next((a for a in alloc.get("arms", []) if a["target_id"] == iid), None)
+        bp_st = bp_proj_statuses.get(iid)
+        if tbest and baseline_med and tbest["true_score"] > baseline_med * 1.01:
+            p_status = "OPTIMIZED"
+        elif arm and (arm["active_workers"] or arm["true_evals"] > 0):
+            p_status = "RUNNING"
+        elif bp_active and bp_st == "running":
+            p_status = "BENCHMARKING"
+        elif bp_st == "done":
+            p_status = "BASELINED"
+        else:
+            p_status = "READY"
         projects.append({
             **item,
             "live_baseline": baseline_raw_med,
@@ -238,10 +252,7 @@ def build_dashboard_state(campaign_dir: Path) -> Dict[str, Any]:
             "true_evals": arm["true_evals"] if arm else 0,
             "validated_yardsticks": arm["validated_yardsticks"] if arm else 0,
             "active_workers": arm["active_workers"] if arm else [],
-            "status": (
-                "OPTIMIZED" if (tbest and baseline_med and tbest["true_score"] > baseline_med * 1.01)
-                else ("RUNNING" if (arm and (arm["active_workers"] or arm["true_evals"] > 0)) else "READY")
-            ),
+            "status": p_status,
         })
 
     # Also surface any live targets in ledger not yet in discovery catalog
@@ -276,9 +287,17 @@ def build_dashboard_state(campaign_dir: Path) -> Dict[str, Any]:
 
     has_baselines_and_roi = bool(goals and (goals.get("modest") or goals.get("project_forecasts")))
     non_base_evals = int(alloc.get("total_non_baseline_true_evals", 0))
+    baselines_running = bool(
+        not has_baselines_and_roi
+        and baseline_progress
+        and baseline_progress.get("status") in ("starting", "running")
+    )
     workflow_stage = (
         "optimizing" if non_base_evals > 0
-        else ("review_baselines_and_confirm_budget" if has_baselines_and_roi else "select_scope")
+        else (
+            "review_baselines_and_confirm_budget" if has_baselines_and_roi
+            else ("running_baselines" if baselines_running else "select_scope")
+        )
     )
 
     return {
@@ -290,6 +309,7 @@ def build_dashboard_state(campaign_dir: Path) -> Dict[str, Any]:
         "has_baselines_and_roi": has_baselines_and_roi,
         "discovery": discovery,
         "benchmark_scope": benchmark_scope,
+        "baseline_progress": baseline_progress,
         "selection": selection,
         "contract": contract,
         "baseline_manifest": baseline_manifest,
@@ -428,6 +448,17 @@ def make_handler(campaign_dir: Path):
                     "notes": body.get("notes", ""),
                 }
                 dd.save_json(paths["benchmark_scope"], scope_record)
+                init_statuses = {str(p.get("id")): "pending" for p in selected_projects if p.get("id")}
+                dd.save_json(paths["baseline_progress"], {
+                    "status": "starting",
+                    "started_at": dd.utc_now(),
+                    "updated_at": dd.utc_now(),
+                    "completed": 0,
+                    "total": len(selected_projects),
+                    "current_project": selected_projects[0].get("id", "") if selected_projects else "",
+                    "message": f"Starting untouched baseline benchmarks on {len(selected_projects)} selected project(s)…",
+                    "project_statuses": init_statuses,
+                })
                 (campaign_dir / "benchmark_scope_ready.flag").write_text(dd.utc_now() + "\n", encoding="utf-8")
                 self._send_json({"saved": True, "benchmark_scope": scope_record})
                 return

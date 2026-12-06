@@ -94,16 +94,26 @@
   </nav>
 
   <main class="max-w-7xl mx-auto px-4 sm:px-6 pt-6 space-y-6">
-    <!-- Selection Saved Toast Banner -->
-    <div id="selection-banner" class="hidden p-4 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-200 flex items-center justify-between gap-4">
-      <div class="flex items-center gap-3">
-        <svg class="w-6 h-6 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-        <div>
-          <div class="font-semibold text-sm">Optimization Plan Saved to <code class="text-emerald-300">.duodiscover/user_selection.json</code></div>
-          <div class="text-xs text-emerald-300/80" id="selection-banner-detail">Return to Antigravity chat or confirm launch — the agent will execute your selected projects and caps.</div>
+    <!-- Live Stage / Selection Status Banner (reflects Running Baselines, ROI Ready, or Plan Saved) -->
+    <div id="selection-banner" class="hidden p-4 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-200 flex flex-col gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div id="selection-banner-icon" class="shrink-0">
+            <svg class="w-6 h-6 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          </div>
+          <div>
+            <div class="font-semibold text-sm flex items-center gap-2 flex-wrap" id="selection-banner-title">Optimization Plan Saved</div>
+            <div class="text-xs opacity-90 mt-0.5" id="selection-banner-detail">Status updates automatically every 2.5s.</div>
+          </div>
         </div>
+        <button id="selection-banner-action" onclick="switchTab('benchmarks')" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white shrink-0">View Live Benchmarks →</button>
       </div>
-      <button onclick="switchTab('benchmarks')" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white shrink-0">View Live Benchmarks →</button>
+      <div id="baseline-progress-wrap" class="hidden space-y-2 pt-1 border-t border-cyan-500/25">
+        <div class="w-full bg-slate-900/80 rounded-full h-2 overflow-hidden">
+          <div id="baseline-progress-bar" class="bg-gradient-to-r from-cyan-400 to-indigo-400 h-2 rounded-full transition-all duration-500" style="width:12%"></div>
+        </div>
+        <div id="baseline-progress-chips" class="flex flex-wrap gap-1.5 text-[11px]"></div>
+      </div>
     </div>
 
     <!-- =================================================================== -->
@@ -396,19 +406,19 @@
         <div id="dock-step1-note" class="text-xs text-cyan-200/90 bg-cyan-500/10 border border-cyan-500/30 rounded-lg px-3 py-1.5 max-w-md">
           <strong>Step 1 of 3 · Benchmark Preview:</strong> No RL tokens committed yet — we'll measure real baselines on your checked options first.
         </div>
-        <div id="dock-budget-meters" class="hidden flex flex-wrap items-center gap-3.5">
-          <div class="w-36">
-            <div class="flex justify-between gap-1.5 text-[11px] whitespace-nowrap">
-              <span class="text-slate-400">Ultra 5×</span>
+        <div id="dock-budget-meters" class="hidden flex flex-wrap items-center gap-3">
+          <div class="w-40">
+            <div class="flex justify-between gap-1 text-[11px] whitespace-nowrap">
+              <span class="text-slate-400">U5×</span>
               <span id="dock-u5-text" class="font-bold text-indigo-300 whitespace-nowrap">0%</span>
             </div>
             <div class="w-full bg-slate-800 rounded-full h-2 mt-1">
               <div id="dock-u5-bar" class="bg-indigo-500 h-2 rounded-full transition-all duration-300" style="width:0%"></div>
             </div>
           </div>
-          <div class="w-36">
-            <div class="flex justify-between gap-1.5 text-[11px] whitespace-nowrap">
-              <span class="text-slate-400">Ultra 20×</span>
+          <div class="w-40">
+            <div class="flex justify-between gap-1 text-[11px] whitespace-nowrap">
+              <span class="text-slate-400">U20×</span>
               <span id="dock-u20-text" class="font-bold text-cyan-300 whitespace-nowrap">0%</span>
             </div>
             <div class="w-full bg-slate-800 rounded-full h-2 mt-1">
@@ -416,10 +426,10 @@
             </div>
           </div>
           <div class="flex items-center gap-1.5">
-            <label class="text-[11px] text-slate-400 whitespace-nowrap" title="Hard Cap (hours)">Cap (h):</label>
-            <input id="cap-hours" type="number" step="0.5" min="0.5" placeholder="None" class="w-14 text-xs rounded-lg bg-slate-900 border border-slate-700 px-1.5 py-1 text-slate-100" />
-            <label class="text-[11px] text-slate-400 whitespace-nowrap" title="Hard Cap (% of Ultra weekly quota)">Cap %:</label>
-            <input id="cap-ultra-pct" type="number" step="1" min="1" max="100" placeholder="None" class="w-14 text-xs rounded-lg bg-slate-900 border border-slate-700 px-1.5 py-1 text-slate-100" />
+            <label class="text-[11px] text-slate-400 whitespace-nowrap" title="Hard Cap (hours)">Cap(h):</label>
+            <input id="cap-hours" type="number" step="0.5" min="0.5" placeholder="—" class="w-14 text-xs rounded-lg bg-slate-900 border border-slate-700 px-1.5 py-1 text-slate-100" />
+            <label class="text-[11px] text-slate-400 whitespace-nowrap" title="Hard Cap (% of Ultra weekly quota)">Cap%:</label>
+            <input id="cap-ultra-pct" type="number" step="1" min="1" max="100" placeholder="—" class="w-14 text-xs rounded-lg bg-slate-900 border border-slate-700 px-1.5 py-1 text-slate-100" />
           </div>
         </div>
       </div>
@@ -544,10 +554,90 @@
       document.getElementById('blocker-alert-bar').classList.add('hidden');
     });
 
+    function isBaselinesRunning() {
+      const st = STATE.data?.baseline_progress?.status;
+      return !isBudgetStage() && (STATE.data?.workflow_stage === 'running_baselines' || st === 'starting' || st === 'running');
+    }
+
+    function renderStatusBanner() {
+      const d = STATE.data;
+      if (!d) return;
+      const banner = document.getElementById('selection-banner');
+      const icon = document.getElementById('selection-banner-icon');
+      const title = document.getElementById('selection-banner-title');
+      const detail = document.getElementById('selection-banner-detail');
+      const actionBtn = document.getElementById('selection-banner-action');
+      const progWrap = document.getElementById('baseline-progress-wrap');
+      const progBar = document.getElementById('baseline-progress-bar');
+      const progChips = document.getElementById('baseline-progress-chips');
+      const bp = d.baseline_progress;
+
+      if (isBaselinesRunning()) {
+        const isStarting = bp?.status === 'starting';
+        const comp = Number(bp?.completed || 0);
+        const tot = Math.max(1, Number(bp?.total || d.benchmark_scope?.selected_projects?.length || 1));
+        const pct = isStarting ? 8 : Math.min(96, Math.max(12, Math.round((comp / tot) * 100)));
+        banner.className = 'p-4 rounded-xl bg-cyan-500/15 border border-cyan-400/50 text-cyan-100 flex flex-col gap-3 shadow-lg shadow-cyan-950/30';
+        icon.innerHTML = `<svg class="w-6 h-6 text-cyan-300 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle><path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"></path></svg>`;
+        title.innerHTML = isStarting
+          ? `<span>Starting Untouched Baselines…</span> <span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-cyan-400/20 text-cyan-200 border border-cyan-400/40 animate-pulse">RUNNING</span>`
+          : `<span>Running Untouched Baselines… (${comp} / ${tot} measured)</span> <span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-cyan-400/20 text-cyan-200 border border-cyan-400/40 animate-pulse">LIVE</span>`;
+        detail.textContent = bp?.message || `Measuring untouched baseline performance on ${tot} selected option(s) before forecasting ROI…`;
+        actionBtn.classList.add('hidden');
+        progWrap.classList.remove('hidden');
+        progBar.style.width = `${pct}%`;
+
+        const statuses = bp?.project_statuses || {};
+        const projById = Object.fromEntries((d.projects || []).map(p => [p.id, p]));
+        const chipIds = Object.keys(statuses).length
+          ? Object.keys(statuses)
+          : (d.benchmark_scope?.selected_projects || []).map(p => p.id);
+        progChips.innerHTML = chipIds.map(id => {
+          const st = statuses[id] || (bp?.current_project === id ? 'running' : 'pending');
+          const lbl = projById[id]?.title || id;
+          if (st === 'done') {
+            return `<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/40">✓ ${esc(lbl)}</span>`;
+          }
+          if (st === 'running') {
+            return `<span class="px-2 py-0.5 rounded-full bg-cyan-500/25 text-cyan-100 border border-cyan-300/60 font-semibold animate-pulse">⏳ Running: ${esc(lbl)}</span>`;
+          }
+          return `<span class="px-2 py-0.5 rounded-full bg-slate-900/70 text-slate-400 border border-slate-700">Queued: ${esc(lbl)}</span>`;
+        }).join('');
+        return;
+      }
+
+      if (d.workflow_stage === 'review_baselines_and_confirm_budget' && !d.selection) {
+        banner.className = 'p-4 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-100 flex flex-col gap-2';
+        icon.innerHTML = `<svg class="w-6 h-6 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`;
+        title.innerHTML = `<span>Baselines Complete · Expected ROI Forecast Ready</span>`;
+        detail.textContent = 'Review the measured baselines & per-project ROI below, pick your Modest or Ambitious goal, tune your time/worker budget, and click Confirm Budget & Launch RL Optimization.';
+        actionBtn.classList.add('hidden');
+        progWrap.classList.add('hidden');
+        return;
+      }
+
+      if (d.selection) {
+        banner.className = 'p-4 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-200 flex flex-col gap-2';
+        icon.innerHTML = `<svg class="w-6 h-6 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`;
+        title.innerHTML = d.workflow_stage === 'optimizing'
+          ? `<span>RL Optimization Running (<code class="text-emerald-300">user_selection.json</code>)</span>`
+          : `<span>Budget &amp; Launch Plan Saved (<code class="text-emerald-300">user_selection.json</code>)</span>`;
+        const cnt = d.selection.selected_projects?.length || 0;
+        const hrs = d.selection.totals?.total_wall_hours ?? '?';
+        detail.textContent = `Confirmed ${cnt} project(s) · ${hrs}h budget. Watch live progress in Tab 2.`;
+        actionBtn.classList.remove('hidden');
+        progWrap.classList.add('hidden');
+        return;
+      }
+
+      banner.classList.add('hidden');
+    }
+
     function renderWorkflowStepper() {
       const budgetStage = isBudgetStage();
+      const baselinesRunning = isBaselinesRunning();
       const running = STATE.data?.workflow_stage === 'optimizing';
-      const activeStep = running ? 3 : (budgetStage ? 2 : 1);
+      const activeStep = running ? 3 : ((budgetStage || baselinesRunning) ? 2 : 1);
       const pillDefs = [
         [1, 'step-pill-1'],
         [2, 'step-pill-2'],
@@ -558,19 +648,24 @@
         if (!el) return;
         const done = num < activeStep || (running && num <= 3);
         const cur = num === activeStep;
+        const pulsingBench = cur && num === 2 && baselinesRunning;
         el.className = done
           ? 'flex items-center gap-2.5 rounded-xl px-3 py-2 border border-emerald-500/40 bg-emerald-500/15'
-          : (cur
-            ? 'flex items-center gap-2.5 rounded-xl px-3 py-2 border border-indigo-400/50 bg-indigo-500/15'
-            : 'flex items-center gap-2.5 rounded-xl px-3 py-2 border border-slate-800 bg-slate-900/50');
+          : (pulsingBench
+            ? 'flex items-center gap-2.5 rounded-xl px-3 py-2 border border-cyan-400/60 bg-cyan-500/15'
+            : (cur
+              ? 'flex items-center gap-2.5 rounded-xl px-3 py-2 border border-indigo-400/50 bg-indigo-500/15'
+              : 'flex items-center gap-2.5 rounded-xl px-3 py-2 border border-slate-800 bg-slate-900/50'));
         const badge = el.querySelector('span');
         if (badge) {
           badge.className = done
             ? 'w-6 h-6 rounded-full bg-emerald-500 text-slate-950 font-bold flex items-center justify-center shrink-0'
-            : (cur
-              ? 'w-6 h-6 rounded-full bg-indigo-500 text-white font-bold flex items-center justify-center shrink-0'
-              : 'w-6 h-6 rounded-full bg-slate-700 text-slate-300 font-bold flex items-center justify-center shrink-0');
-          badge.textContent = done ? '✓' : String(num);
+            : (pulsingBench
+              ? 'w-6 h-6 rounded-full bg-cyan-400 text-slate-950 font-bold flex items-center justify-center shrink-0 animate-pulse'
+              : (cur
+                ? 'w-6 h-6 rounded-full bg-indigo-500 text-white font-bold flex items-center justify-center shrink-0'
+                : 'w-6 h-6 rounded-full bg-slate-700 text-slate-300 font-bold flex items-center justify-center shrink-0'));
+          badge.textContent = done ? '✓' : (pulsingBench ? '⏳' : String(num));
         }
       });
 
@@ -582,11 +677,22 @@
       const hrsWrap = document.getElementById('dock-hours-wrap');
       const launchBtn = document.getElementById('btn-launch');
 
-      if (!budgetStage) {
+      if (baselinesRunning) {
+        const bp = STATE.data?.baseline_progress || {};
+        heading.textContent = 'Step 2 · Running Untouched Baselines on Your Selected Options…';
+        subtext.textContent = bp.message || 'Measuring real baseline performance before computing per-project expected ROI. Budget & RL controls will unlock automatically when baselines finish.';
+        optAllBtn.textContent = '⚡ Select All to Benchmark';
+        step1Note.classList.remove('hidden');
+        step1Note.innerHTML = `<strong>⏳ Running Baselines:</strong> ${esc(bp.message || 'Measuring untouched baselines — ROI cards will appear automatically.')}`;
+        budgetMeters.classList.add('hidden');
+        hrsWrap.classList.add('hidden');
+        launchBtn.textContent = '⏳ Running Baselines…';
+      } else if (!budgetStage) {
         heading.textContent = 'Step 1 · Choose Which Options to Benchmark First';
         subtext.textContent = 'Select a package or individual projects below. We will measure untouched baselines and show expected lossless gains BEFORE asking you to commit time or weekly tokens.';
         optAllBtn.textContent = '⚡ Select All to Benchmark';
         step1Note.classList.remove('hidden');
+        step1Note.innerHTML = '<strong>Step 1 of 3 · Benchmark Preview:</strong> No RL tokens committed yet — we\'ll measure real baselines on your checked options first.';
         budgetMeters.classList.add('hidden');
         hrsWrap.classList.add('hidden');
         launchBtn.textContent = 'Run Baselines & Forecast ROI →';
@@ -793,13 +899,19 @@
           method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(scopePayload)
         }).then(r => r.json());
         if (res.saved) {
-          const banner = document.getElementById('selection-banner');
-          banner.classList.remove('hidden');
-          banner.querySelector('.font-semibold.text-sm').innerHTML =
-            'Step 1 Saved · Ready to Run Baselines (<code class="text-emerald-300">benchmark_scope.json</code>)';
-          document.getElementById('selection-banner-detail').textContent =
-            `Selected ${selected.length} project${selected.length === 1 ? '' : 's'} for baseline benchmarking & ROI forecast (no RL budget committed yet). Antigravity auto-watcher will resume automatically (or reply in chat anytime)!`;
-          banner.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          STATE.data.benchmark_scope = res.benchmark_scope;
+          STATE.data.workflow_stage = 'running_baselines';
+          STATE.data.baseline_progress = {
+            status: 'starting',
+            completed: 0,
+            total: selected.length,
+            current_project: selected[0]?.id || '',
+            message: `Starting untouched baseline benchmarks on ${selected.length} selected option${selected.length === 1 ? '' : 's'} (no RL budget committed yet)…`,
+            project_statuses: Object.fromEntries(selected.map(s => [s.id, 'pending'])),
+          };
+          renderStatusBanner();
+          renderWorkflowStepper();
+          document.getElementById('selection-banner').scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
         return;
       }
@@ -947,7 +1059,11 @@
           ? '<span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Optimized ✓</span>'
           : (p.status === 'RUNNING'
             ? '<span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/30">Swarm Running</span>'
-            : '<span class="px-2 py-0.5 text-[11px] font-medium rounded-full bg-slate-800 text-slate-300">Ready</span>');
+            : (p.status === 'BENCHMARKING'
+              ? '<span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-cyan-500/25 text-cyan-200 border border-cyan-400/50 animate-pulse">⏳ Running Baseline…</span>'
+              : (p.status === 'BASELINED'
+                ? '<span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Baselined ✓</span>'
+                : '<span class="px-2 py-0.5 text-[11px] font-medium rounded-full bg-slate-800 text-slate-300">Ready</span>')));
 
         return `
           <div class="glass-card rounded-2xl p-5 flex flex-col justify-between gap-4 transition-all ${checked ? 'ring-2 ring-indigo-500/70' : ''}">
@@ -1450,6 +1566,10 @@
             data.selection.selected_projects.forEach(s => {
               STATE.allocations[s.id] = { hours: s.hours, fleet_size: s.fleet_size, allow_quality_degradation: !!s.allow_quality_degradation };
             });
+          } else if (data.benchmark_scope?.selected_projects?.length) {
+            STATE.selectedIds = new Set(data.benchmark_scope.selected_projects.map(s => s.id));
+            STATE.activePreset = data.benchmark_scope.preset_id || 'custom';
+            data.projects.forEach(p => ensureProjectAllocation(p));
           } else if (data.discovery?.options?.length) {
             applyOptionPreset(data.discovery.options[0]);
           } else {
@@ -1463,11 +1583,14 @@
         const tab1Sig = JSON.stringify({
           stage: data.workflow_stage,
           has_roi: data.has_baselines_and_roi,
+          bp: data.baseline_progress || null,
+          sel: Boolean(data.selection),
           options: data.discovery?.options || [],
           asm: data.discovery?.assembly_addon || null,
           goals: data.goals || null,
           projects: (data.projects || []).map(p => ({ id: p.id, status: p.status, base: p.live_baseline, best: p.live_best_raw, lift: p.live_lift_pct, evals: p.true_evals })),
         });
+        renderStatusBanner();
         if (!userEditingTab1 && tab1Sig !== STATE.lastTab1Signature) {
           STATE.lastTab1Signature = tab1Sig;
           renderWorkflowStepper();

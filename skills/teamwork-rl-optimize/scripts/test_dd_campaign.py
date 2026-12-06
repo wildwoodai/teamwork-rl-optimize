@@ -583,6 +583,24 @@ class TestEndToEndCLIAndRepairLoop(unittest.TestCase):
                 self.assertTrue((cdir / "benchmark_scope.json").exists())
                 self.assertFalse((cdir / "user_selection.json").exists())
 
+                # Immediately after Step 1 submission, state shows running_baselines (status=starting)
+                st_start = json.loads(urllib.request.urlopen(base + "/api/state").read().decode("utf-8"))
+                self.assertEqual(st_start["workflow_stage"], "running_baselines")
+                self.assertEqual(st_start["baseline_progress"]["status"], "starting")
+
+                # Live Stage 2 baseline-progress CLI updates UI state to running + BENCHMARKING card
+                bp_rc = self._run_cli(
+                    "baseline-progress", "--campaign-dir", str(cdir),
+                    "--status", "running", "--completed", "0", "--total", "1",
+                    "--current-project", "open_latency",
+                    "--message", "Measuring 4x untouched cold-open repeats…",
+                )
+                self.assertEqual(bp_rc.returncode, 0, bp_rc.stderr)
+                st_run = json.loads(urllib.request.urlopen(base + "/api/state").read().decode("utf-8"))
+                self.assertEqual(st_run["workflow_stage"], "running_baselines")
+                self.assertEqual(st_run["baseline_progress"]["status"], "running")
+                self.assertEqual(st_run["projects"][0]["status"], "BENCHMARKING")
+
                 # Stage 2 -> Stage 3: publishing set-goals with --project-forecasts unlocks budget review
                 pf = json.dumps([{
                     "id": "open_latency",
@@ -611,6 +629,7 @@ class TestEndToEndCLIAndRepairLoop(unittest.TestCase):
                 st2 = json.loads(urllib.request.urlopen(base + "/api/state").read().decode("utf-8"))
                 self.assertEqual(st2["workflow_stage"], "review_baselines_and_confirm_budget")
                 self.assertTrue(st2["has_baselines_and_roi"])
+                self.assertEqual(st2["baseline_progress"]["status"], "completed")
                 self.assertEqual(len(st2["goals"]["project_forecasts"]), 1)
                 self.assertEqual(st2["goals"]["project_forecasts"][0]["roi_verdict"], "high")
                 self.assertIn("modest_budget", st2["goals"]["project_forecasts"][0])
