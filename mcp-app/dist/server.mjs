@@ -29503,7 +29503,7 @@ function seedKestrelDemo(demoDir) {
   setActiveCampaign(demoDir, "Kestrel Analytics (Demo)");
 }
 var server = new McpServer(
-  { name: "teamwork-rl-optimize-rlpm", version: "3.0.0" },
+  { name: "teamwork-rl-optimize-rlpm", version: "3.1.0" },
   { capabilities: { resources: {}, tools: {} } }
 );
 N3(
@@ -29511,7 +29511,7 @@ N3(
   "Teamwork RL Optimization Manager UI",
   APP_URI,
   {
-    description: "Midnight Navy \xB7 Frosted Glassmorphism (v2027.3) 5-Screen Interactive MCP App for Teamwork RL Optimization",
+    description: "Wildwood Design System (v2027.4) Desktop + Mobile 5-Screen Interactive MCP App for Teamwork RL Optimization",
     _meta: { ui: { prefersBorder: false } }
   },
   async () => {

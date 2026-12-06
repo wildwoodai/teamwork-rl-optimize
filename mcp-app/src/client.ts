@@ -300,7 +300,7 @@ declare global {
 }
 
 const app = new App(
-  { name: "Teamwork RL Optimization Manager", version: "3.0.0" },
+  { name: "Teamwork RL Optimization Manager", version: "3.1.0" },
   {},
   { autoResize: false }
 );
@@ -329,35 +329,40 @@ const UI = {
   refractHandle: null as FrostedRefractionHandle | null,
 };
 
-const NAV_ITEMS: Array<{ id: ScreenId; label: string; shortLabel: string; icon: string }> = [
+const NAV_ITEMS: Array<{ id: ScreenId; label: string; shortLabel: string; mobileLabel: string; icon: string }> = [
   {
     id: "projects",
     label: "1. Pick Options",
     shortLabel: "1. Scope",
+    mobileLabel: "Scope",
     icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 12l2 2 4-4"/></svg>`,
   },
   {
     id: "roi",
     label: "2. ROI & Goals",
     shortLabel: "2. ROI",
+    mobileLabel: "ROI",
     icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 19h16"/><path d="M7 15l4-4 3 3 5-6"/><path d="M16 8h3v3"/></svg>`,
   },
   {
     id: "tuning",
     label: "3. Budget Tuning",
     shortLabel: "3. Budget",
+    mobileLabel: "Budget",
     icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 7h16"/><circle cx="9" cy="7" r="2"/><path d="M4 17h16"/><circle cx="15" cy="17" r="2"/></svg>`,
   },
   {
     id: "benchmarks",
     label: "4. Live Benchmarks",
     shortLabel: "4. Live",
+    mobileLabel: "Live",
     icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>`,
   },
   {
     id: "wins",
     label: "5. Wins & Thread",
     shortLabel: "5. Wins",
+    mobileLabel: "Wins",
     icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M8 21h8"/><path d="M12 17v4"/><path d="M7 4h10v6a5 5 0 0 1-10 0V4z"/></svg>`,
   },
 ];
@@ -968,7 +973,7 @@ function renderEmptyState(): string {
         <strong>Kestrel Analytics (Demo)</strong> campaign to preview all 5 screens, lossless ROI
         comparisons, live clean-room trajectory charts, and two-way thread steering.
       </p>
-      <div class="mf-toolbar-group" style="justify-content:center;margin-top:4px;">
+      <div class="mf-action-grid" style="justify-content:center;margin-top:4px;">
         <button class="mf-btn mf-btn-primary" id="btn-empty-start-thread" type="button">
           Start Discovery in Thread
         </button>
@@ -1041,7 +1046,7 @@ function renderScreenProjects(): string {
             <h2 class="mf-section-title">Quick Scope Presets (Option A / B / C)</h2>
             <p class="mf-section-sub">Choose which targets get untouched 4× baseline benchmarks first. You will pick your goal and budget after seeing real numbers.</p>
           </div>
-          <div class="mf-toolbar-group">
+          <div class="mf-action-grid">
             <button class="mf-btn mf-btn-frosted" type="button" id="btn-select-all">Select All</button>
             <button class="mf-btn mf-btn-frosted" type="button" id="btn-clear-all">Clear</button>
           </div>
@@ -1123,18 +1128,20 @@ function renderScreenProjects(): string {
           <h2 class="mf-section-title">Discovered Benchmarkable Targets (${items.length})</h2>
           <p class="mf-section-sub">Check every target you want measured on untouched baseline code. Budget sliders stay hidden until baselines &amp; ROI are measured.</p>
         </div>
-        <div class="mf-pill-track" data-soft-refract="true" data-radius="9999" data-disp="6" data-bevel="8" data-blur="16" role="tablist">
-          ${[
-            ["all", "All"],
-            ["codebase", "Codebase"],
-            ["internal-resource", "Internal"],
-            ["external-provider", "External"],
-          ]
-            .map(
-              ([id, label]) =>
-                `<button class="mf-pill-item" type="button" data-cat-filter="${id}" data-active="${UI.categoryFilter === id}">${label}</button>`
-            )
-            .join("")}
+        <div class="mf-subnav-scroll" data-scroll-subnav="true" role="tablist" style="width:auto;max-width:100%;border-bottom:none;padding-bottom:0;">
+          <div class="mf-pill-track" data-soft-refract="true" data-radius="9999" data-disp="6" data-bevel="8" data-blur="16">
+            ${[
+              ["all", "All"],
+              ["codebase", "Codebase"],
+              ["internal-resource", "Internal"],
+              ["external-provider", "External"],
+            ]
+              .map(
+                ([id, label]) =>
+                  `<button class="mf-pill-item" type="button" data-cat-filter="${id}" data-active="${UI.categoryFilter === id}">${label}</button>`
+              )
+              .join("")}
+          </div>
         </div>
       </div>
       <div class="mf-card-grid-2" id="scope-projects-grid">
@@ -1382,6 +1389,41 @@ function renderScreenRoi(): string {
     })
     .join("");
 
+  const mobileCardsHtml = forecasts
+    .map((f) => {
+      const cfg = UI.projectConfigs[f.id] || {
+        selected: f.recommended !== false,
+        hours: f.modest_hours || 1.25,
+        fleet_size: f.fleet_size || 2,
+        allow_quality_degradation: false,
+      };
+      const est = estimateNeonBudget(cfg.hours, cfg.fleet_size);
+      return `
+        <label class="mf-card mf-card-clickable ${cfg.selected ? "mf-card-selected" : "mf-row-dim"}">
+          <div class="mf-section-head" style="align-items:flex-start;">
+            <div style="display:flex;align-items:flex-start;gap:10px;min-width:0;flex:1;">
+              <input class="mf-checkbox" type="checkbox" style="margin-top:2px;" data-toggle-project="${esc(f.id)}" ${cfg.selected ? "checked" : ""} />
+              <div style="min-width:0;">
+                <div style="font-weight:700;font-size:13.5px;color:var(--mf-ink-strong);">${esc(f.title || itemMap[f.id]?.title || f.id)}</div>
+                <div style="font-size:12px;color:var(--mf-ink-secondary);margin-top:3px;">${esc(f.expected_gain_summary || "")}</div>
+              </div>
+            </div>
+            ${roiBadge(f.roi_verdict)}
+          </div>
+          <div class="mf-card-subtle" style="padding:10px 12px;display:flex;flex-direction:column;gap:4px;">
+            <div class="mf-mono" style="font-size:11.5px;color:var(--mf-ink-muted);">Baseline: ${esc(f.baseline_display || "—")}</div>
+            <div class="mf-mono" style="font-size:12px;font-weight:700;color:var(--mf-success);">Modest: ${esc(f.modest_display || "—")}</div>
+            <div class="mf-mono" style="font-size:11.5px;color:var(--mf-royal-600);">Ambitious: ${esc(f.ambitious_display || "—")}</div>
+          </div>
+          <div class="mf-card-footer">
+            <span class="mf-mono" style="color:var(--mf-ink-muted);">${fmtNum(cfg.hours, 2)}h · ${cfg.fleet_size}w</span>
+            <span class="mf-status-pill mf-pill-royal">~${est.u5}% U5×</span>
+          </div>
+        </label>
+      `;
+    })
+    .join("");
+
   return `
     ${renderWorkflowStepper()}
     <div>
@@ -1390,9 +1432,11 @@ function renderScreenRoi(): string {
           <h2 class="mf-section-title">Measured Baselines &amp; Expected Lossless ROI</h2>
           <p class="mf-section-sub">Compare measured 4× baseline numbers side-by-side and uncheck any low-ROI target before committing RL tokens.</p>
         </div>
-        <button class="mf-btn mf-btn-frosted" type="button" id="btn-keep-recommended">Keep Recommended Only</button>
+        <div class="mf-action-grid">
+          <button class="mf-btn mf-btn-frosted" type="button" id="btn-keep-recommended">Keep Recommended Only</button>
+        </div>
       </div>
-      <div class="mf-table-wrap" id="roi-comparison-table">
+      <div class="mf-table-wrap mf-table-desktop" id="roi-comparison-table">
         <table class="mf-table">
           <thead>
             <tr>
@@ -1416,6 +1460,13 @@ function renderScreenRoi(): string {
           </tfoot>
         </table>
       </div>
+      <div class="mf-roi-mobile-cards">
+        ${mobileCardsHtml}
+        <div class="mf-banner mf-banner-royal">
+          <strong>Cumulative Kept Scope (${totals.selectedCount} target${totals.selectedCount === 1 ? "" : "s"}${UI.assemblyEnabled ? " + Assembly Pass" : ""})</strong>
+          <div class="mf-mono">${totals.totalHours}h · ~${totals.u5}% U5× / ~${totals.u20}% U20× · Strict Lossless Parity</div>
+        </div>
+      </div>
     </div>
 
     <div>
@@ -1435,7 +1486,7 @@ function renderScreenRoi(): string {
             <strong style="font-size:12.5px;">Or Specify a Custom Target (${esc(unit || "native units")})</strong>
             <div style="font-size:11.5px;color:var(--mf-ink-muted);">Optionally override Modest/Ambitious with your own numeric benchmark target.</div>
           </div>
-          <div class="mf-toolbar-group">
+          <div class="mf-toolbar-group mf-custom-goal-row">
             <input class="mf-input mf-input-compact" id="input-custom-target" type="number" step="any" style="width:150px;" placeholder="e.g. ${fmtNum(goals.ambitious?.target_value, 0)}" value="${esc(UI.customTargetInput)}" />
             <button class="mf-btn mf-btn-frosted" type="button" id="btn-apply-custom-goal">Set Custom Goal</button>
           </div>
@@ -1511,7 +1562,7 @@ function renderScreenTuning(): string {
         <h2 class="mf-section-title">Optional Budget &amp; Worker Fine-Tuning</h2>
         <p class="mf-section-sub">Recommended budgets are already pre-filled from your selected goal (${esc(UI.selectedGoal || "default")}). Override hours, workers, or hard caps below if needed.</p>
       </div>
-      <div class="mf-toolbar-group">
+      <div class="mf-action-grid">
         ${s.goals?.modest ? `<button class="mf-btn mf-btn-frosted" type="button" id="btn-preset-modest">Apply Modest</button>` : ""}
         ${s.goals?.ambitious ? `<button class="mf-btn mf-btn-frosted" type="button" id="btn-preset-ambitious">Apply Ambitious</button>` : ""}
         <button class="mf-btn mf-btn-frosted" type="button" id="btn-reset-lossless">Reset All Lossless</button>
@@ -1718,7 +1769,7 @@ function renderScreenBenchmarks(): string {
         : ""
     }
 
-    <div class="mf-card-grid-4">
+    <div class="mf-kpi-grid">
       <div class="mf-card">
         <div class="mf-kpi-label">Baseline Median</div>
         <div class="mf-kpi-value">${fmtNum(base, 1)} <span style="font-size:13px;font-weight:600;color:var(--mf-ink-muted);">${esc(unit)}</span></div>
@@ -1976,9 +2027,11 @@ function renderScreenWins(): string {
         <textarea class="mf-textarea" id="input-steering" placeholder="Example: Focus the next 2 workers on SIMD vector indexing and skip external API batching until tomorrow…">${esc(UI.steeringDraft)}</textarea>
         <div class="mf-section-head">
           <span style="font-size:11.5px;color:var(--mf-ink-muted);">Persists immediately to <code>MEMORY.md</code> + sends directly to the thread.</span>
-          <button class="mf-btn mf-btn-primary" type="button" id="btn-send-steering" ${UI.busy ? "disabled" : ""}>
-            Send to Thread &amp; MEMORY.md
-          </button>
+          <div class="mf-action-grid">
+            <button class="mf-btn mf-btn-primary" type="button" id="btn-send-steering" ${UI.busy ? "disabled" : ""}>
+              Send to Thread &amp; MEMORY.md
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -2051,9 +2104,9 @@ function renderFloatingDock(): string {
 
   if (UI.activeScreen === "projects") {
     dockContent = `
-      <span class="mf-dock-stat">${totals.selectedCount} Option${totals.selectedCount === 1 ? "" : "s"} Selected</span>
+      <span class="mf-dock-stat mf-hide-xs">${totals.selectedCount} Option${totals.selectedCount === 1 ? "" : "s"} Selected</span>
       <span class="mf-dock-divider"></span>
-      <span class="mf-dock-stat">Stage 1 · Baselines Only</span>
+      <span class="mf-dock-stat mf-hide-xs">Stage 1 · Baselines Only</span>
       <button class="mf-btn mf-btn-primary" type="button" id="btn-dock-run-baselines" ${UI.busy ? "disabled" : ""}>
         Run Baselines &amp; Forecast ROI →
       </button>
@@ -2061,35 +2114,44 @@ function renderFloatingDock(): string {
   } else if (UI.activeScreen === "roi" && s.workflow_stage === "running_baselines" && !s.has_baselines_and_roi) {
     const bp = s.baseline_progress;
     dockContent = `
-      <span class="mf-dock-stat">Baselines: ${bp?.completed || 0} / ${bp?.total || 0} Complete</span>
+      <span class="mf-dock-stat mf-hide-xs">Baselines: ${bp?.completed || 0} / ${bp?.total || 0} Complete</span>
       <span class="mf-dock-divider"></span>
-      <button class="mf-btn mf-btn-frosted" type="button" data-nav="projects">← Back to Scope</button>
-      <button class="mf-btn mf-btn-primary" type="button" id="btn-dock-refresh">Refresh Baseline Progress</button>
+      <button class="mf-btn mf-btn-frosted mf-hide-xs" type="button" data-nav="projects">← Back to Scope</button>
+      <button class="mf-btn mf-btn-primary" type="button" id="btn-dock-refresh">Refresh Progress (${bp?.completed || 0}/${bp?.total || 0})</button>
     `;
   } else if (UI.activeScreen === "roi" || UI.activeScreen === "tuning") {
     dockContent = `
-      <span class="mf-dock-stat">${totals.selectedCount} Kept · ${totals.totalHours}h</span>
-      <span class="mf-dock-stat">~${totals.u5}% U5× / ~${totals.u20}% U20×</span>
+      <span class="mf-dock-stat mf-hide-xs">${totals.selectedCount} Kept · ${totals.totalHours}h</span>
+      <span class="mf-dock-stat mf-hide-xs">~${totals.u5}% U5× / ~${totals.u20}% U20×</span>
       ${
         UI.activeScreen === "roi"
-          ? `<button class="mf-btn mf-btn-frosted" type="button" data-nav="tuning">Adjust Budgets</button>`
-          : `<button class="mf-btn mf-btn-frosted" type="button" data-nav="roi">Back to ROI</button>`
+          ? `<button class="mf-btn mf-btn-frosted mf-hide-xs" type="button" data-nav="tuning">Adjust Budgets</button>`
+          : `<button class="mf-btn mf-btn-frosted mf-hide-xs" type="button" data-nav="roi">Back to ROI</button>`
       }
       <button class="mf-btn mf-btn-primary" type="button" id="btn-dock-launch" ${UI.busy ? "disabled" : ""}>
-        Confirm Budget &amp; Launch RL Optimization
+        Confirm Budget &amp; Launch RL
       </button>
+    `;
+  } else if (UI.activeScreen === "wins") {
+    dockContent = `
+      <span class="mf-dock-stat mf-hide-xs">${esc(s.contract?.project_name || "Campaign")}</span>
+      <span class="mf-dock-stat mf-hide-xs">${shownWinsCount} Documented Win${shownWinsCount === 1 ? "" : "s"}</span>
+      <button class="mf-btn mf-btn-frosted mf-hide-xs" type="button" data-nav="benchmarks">← Live Benchmarks</button>
+      <button class="mf-btn mf-btn-primary mf-hide-xs" type="button" id="btn-dock-refresh">Refresh Live Data</button>
     `;
   } else {
     dockContent = `
-      <span class="mf-dock-stat">${esc(s.contract?.project_name || "Campaign")}</span>
-      <span class="mf-dock-stat">${shownWinsCount} Documented Win${shownWinsCount === 1 ? "" : "s"}</span>
-      <button class="mf-btn mf-btn-frosted" type="button" id="btn-dock-refresh">Refresh Live Data</button>
+      <span class="mf-dock-stat mf-hide-xs">${esc(s.contract?.project_name || "Campaign")}</span>
+      <span class="mf-dock-stat mf-hide-xs">${shownWinsCount} Documented Win${shownWinsCount === 1 ? "" : "s"}</span>
+      <button class="mf-btn mf-btn-frosted mf-hide-xs" type="button" id="btn-dock-refresh">Refresh Live Data</button>
       <button class="mf-btn mf-btn-primary" type="button" data-nav="wins">Steer Thread →</button>
     `;
   }
 
+  const wrapCls = UI.activeScreen === "wins" && blockers.length === 0 ? "mf-floating-dock-wrap mf-hide-xs" : "mf-floating-dock-wrap";
+
   return `
-    <div class="mf-floating-dock-wrap">
+    <div class="${wrapCls}">
       ${blockerBanner}
       <div class="mf-floating-dock" data-soft-refract="true" data-radius="9999" data-disp="7" data-bevel="9" data-blur="18">
         ${dockContent}
@@ -2139,14 +2201,14 @@ function render(): void {
   const recentCampaigns = s?.recent_campaigns || [];
 
   root.innerHTML = `
-    <div class="mf-stage" data-chrome="${UI.chromeMode}">
+    <div class="mf-stage mf-stage--app" data-chrome="${UI.chromeMode}">
       <div class="mf-ambient-stage" aria-hidden="true">
         <div class="mf-ambient-orb mf-orb-1"></div>
         <div class="mf-ambient-orb mf-orb-2"></div>
         <div class="mf-ambient-orb mf-orb-3"></div>
       </div>
 
-      <div class="mf-shell">
+      <div class="mf-shell mf-shell--app">
         <aside class="mf-sidebar" aria-label="Primary navigation">
           <div class="mf-sidebar-inner">
             <div>
@@ -2198,10 +2260,10 @@ function render(): void {
 
             <div class="mf-sidebar-footer">
               <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;">
-                <button class="mf-btn mf-btn-frosted" type="button" id="btn-toggle-chrome" style="padding:0 8px;font-size:11.5px;">
+                <button class="mf-btn mf-btn-frosted" type="button" data-toggle-chrome="true" style="padding:0 8px;font-size:11.5px;">
                   ${UI.chromeMode === "frost" ? "Navy Rail" : "Frost Rail"}
                 </button>
-                <button class="mf-btn mf-btn-frosted" type="button" id="btn-toggle-refract" style="padding:0 8px;font-size:11.5px;">
+                <button class="mf-btn mf-btn-frosted" type="button" data-toggle-refract="true" style="padding:0 8px;font-size:11.5px;">
                   ${UI.refractMode === "low" ? "Pure Frost" : "Low Refract"}
                 </button>
               </div>
@@ -2214,6 +2276,23 @@ function render(): void {
         </aside>
 
         <div class="mf-workspace-col">
+          <header class="mf-mobile-header" aria-label="Mobile header">
+            <div class="mf-mobile-header-left">
+              <button class="mf-icon-btn" type="button" id="btn-open-drawer" aria-label="Open navigation menu">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/>
+                </svg>
+              </button>
+              <span class="mf-mobile-header-title">${esc(activeNav.label)}</span>
+              <span class="mf-status-pill mf-pill-royal">${esc(platformLabel)}</span>
+            </div>
+            <button class="mf-icon-btn" type="button" id="btn-mobile-refresh" aria-label="Refresh campaign state">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/>
+              </svg>
+            </button>
+          </header>
+
           <header class="mf-topbar">
             <div class="mf-topbar-left">
               <h1 class="mf-page-title">${esc(activeNav.label)}</h1>
@@ -2227,11 +2306,13 @@ function render(): void {
           </header>
 
           <div class="mf-mobile-nav-wrap">
-            <div class="mf-pill-track" data-soft-refract="true" data-radius="9999" data-disp="6" data-bevel="8" data-blur="16" role="tablist">
-              ${NAV_ITEMS.map(
-                (item) =>
-                  `<button class="mf-pill-item" type="button" data-nav="${item.id}" data-active="${UI.activeScreen === item.id}">${esc(item.shortLabel)}</button>`
-              ).join("")}
+            <div class="mf-subnav-scroll" data-scroll-subnav="true" role="tablist" style="justify-content:center;border-bottom:none;padding-bottom:0;">
+              <div class="mf-pill-track" data-soft-refract="true" data-radius="9999" data-disp="6" data-bevel="8" data-blur="16">
+                ${NAV_ITEMS.map(
+                  (item) =>
+                    `<button class="mf-pill-item" type="button" data-nav="${item.id}" data-active="${UI.activeScreen === item.id}">${esc(item.shortLabel)}</button>`
+                ).join("")}
+              </div>
             </div>
           </div>
 
@@ -2244,10 +2325,96 @@ function render(): void {
       </div>
 
       ${renderFloatingDock()}
+
+      <nav class="mf-bottom-nav" aria-label="Mobile workflow navigation">
+        ${NAV_ITEMS.map(
+          (item) => `
+          <button class="mf-bottom-nav-item" type="button" data-nav="${item.id}" data-active="${UI.activeScreen === item.id}">
+            ${item.icon}
+            <span>${esc(item.mobileLabel)}</span>
+          </button>
+        `
+        ).join("")}
+      </nav>
+
+      <dialog class="mf-mobile-drawer" id="mf-mobile-drawer" data-chrome="${UI.chromeMode}" aria-label="Navigation drawer">
+        <div class="mf-mobile-drawer-inner">
+          <div>
+            <div class="mf-brand" style="justify-content:space-between;">
+              <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+                <div class="mf-brand-mark">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1">
+                    <path d="M4 18l5-6 4 3 7-9"/>
+                    <path d="M16 6h4v4"/>
+                  </svg>
+                </div>
+                <div style="min-width:0;">
+                  <div class="mf-brand-title">Teamwork RL</div>
+                  <div class="mf-brand-sub">${esc(projectName)}</div>
+                </div>
+              </div>
+              <button class="mf-icon-btn" type="button" id="btn-close-drawer" aria-label="Close navigation menu">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M18 6L6 18"/><path d="M6 6l12 12"/>
+                </svg>
+              </button>
+            </div>
+
+            <div class="mf-nav-group">
+              <div class="mf-nav-label">Workflow</div>
+              ${NAV_ITEMS.map((item) => {
+                const badge = badgeCount(item.id);
+                return `
+                  <button class="mf-nav-item" type="button" data-nav="${item.id}" data-active="${UI.activeScreen === item.id}">
+                    <span class="mf-nav-item-left">
+                      ${item.icon}
+                      <span>${esc(item.label)}</span>
+                    </span>
+                    ${badge ? `<span class="mf-nav-badge">${badge}</span>` : ""}
+                  </button>
+                `;
+              }).join("")}
+            </div>
+
+            ${
+              recentCampaigns.length > 1
+                ? `<div class="mf-nav-group" style="margin-top:14px;">
+                    <div class="mf-nav-label">Campaign</div>
+                    <select class="mf-select" id="select-campaign-mobile">
+                      ${recentCampaigns
+                        .map(
+                          (c) =>
+                            `<option value="${esc(c.dir)}" ${c.dir === s?.campaign_dir ? "selected" : ""}>${esc(c.label || c.dir)}</option>`
+                        )
+                        .join("")}
+                    </select>
+                  </div>`
+                : ""
+            }
+          </div>
+
+          <div class="mf-sidebar-footer">
+            <div class="mf-action-grid">
+              <button class="mf-btn mf-btn-frosted" type="button" data-toggle-chrome="true">
+                ${UI.chromeMode === "frost" ? "Navy Rail" : "Frost Rail"}
+              </button>
+              <button class="mf-btn mf-btn-frosted" type="button" data-toggle-refract="true">
+                ${UI.refractMode === "low" ? "Pure Frost" : "Low Refract"}
+              </button>
+              <button class="mf-btn mf-btn-frosted" type="button" id="btn-drawer-demo">Load Demo</button>
+            </div>
+            <div class="mf-sidebar-meta">
+              <span>Model: <strong>${esc(s?.required_model || "Gemini 4 Neon")}</strong></span>
+              <span>Thread: ${UI.canMessage ? "Connected (Two-Way)" : "Standalone View"}</span>
+            </div>
+          </div>
+        </div>
+      </dialog>
     </div>
   `;
 
   bindEvents();
+  syncScrollableSubnavs();
 
   if (!UI.refractHandle) {
     UI.refractHandle = initFrostedRefraction({ mode: UI.refractMode });
@@ -2256,9 +2423,41 @@ function render(): void {
   }
 }
 
+/* Mobile Law 5 — Auto-center active horizontal tab via scrollLeft + dynamic overflow edge fades */
+function syncScrollableSubnavs(): void {
+  document.querySelectorAll<HTMLElement>("[data-scroll-subnav='true']").forEach((track) => {
+    const updateEdges = () => {
+      const hasStart = track.scrollLeft > 4;
+      const hasEnd = track.scrollLeft + track.clientWidth < track.scrollWidth - 4;
+      track.dataset.overflowStart = hasStart ? "true" : "false";
+      track.dataset.overflowEnd = hasEnd ? "true" : "false";
+    };
+    const active = track.querySelector<HTMLElement>('[data-active="true"]');
+    if (active && track.scrollWidth > track.clientWidth + 4) {
+      const targetLeft =
+        active.offsetLeft - track.clientWidth / 2 + active.offsetWidth / 2;
+      track.scrollLeft = Math.max(0, Math.min(targetLeft, track.scrollWidth - track.clientWidth));
+    }
+    updateEdges();
+    track.addEventListener("scroll", updateEdges, { passive: true });
+  });
+}
+
 function bindEvents(): void {
+  const drawer = document.getElementById("mf-mobile-drawer") as HTMLDialogElement | null;
+  document.getElementById("btn-open-drawer")?.addEventListener("click", () => {
+    if (drawer && !drawer.open) drawer.showModal();
+  });
+  document.getElementById("btn-close-drawer")?.addEventListener("click", () => {
+    drawer?.close();
+  });
+  drawer?.addEventListener("click", (e) => {
+    if (e.target === drawer) drawer.close();
+  });
+
   document.querySelectorAll<HTMLElement>("[data-nav]").forEach((btn) => {
     btn.addEventListener("click", () => {
+      drawer?.close();
       const next = btn.dataset.nav as ScreenId | undefined;
       if (next && next !== UI.activeScreen) {
         UI.activeScreen = next;
@@ -2268,15 +2467,19 @@ function bindEvents(): void {
     });
   });
 
-  document.getElementById("btn-toggle-chrome")?.addEventListener("click", () => {
-    UI.chromeMode = UI.chromeMode === "frost" ? "navy" : "frost";
-    render();
+  document.querySelectorAll<HTMLElement>("[data-toggle-chrome='true']").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      UI.chromeMode = UI.chromeMode === "frost" ? "navy" : "frost";
+      render();
+    });
   });
 
-  document.getElementById("btn-toggle-refract")?.addEventListener("click", () => {
-    UI.refractMode = UI.refractMode === "low" ? "off" : "low";
-    UI.refractHandle?.setMode(UI.refractMode);
-    render();
+  document.querySelectorAll<HTMLElement>("[data-toggle-refract='true']").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      UI.refractMode = UI.refractMode === "low" ? "off" : "low";
+      UI.refractHandle?.setMode(UI.refractMode);
+      render();
+    });
   });
 
   const doRefresh = () => {
@@ -2284,12 +2487,15 @@ function bindEvents(): void {
     showToast("Synced live campaign state");
   };
   document.getElementById("btn-topbar-refresh")?.addEventListener("click", doRefresh);
+  document.getElementById("btn-mobile-refresh")?.addEventListener("click", doRefresh);
   document.getElementById("btn-dock-refresh")?.addEventListener("click", doRefresh);
 
   const doDemo = () => {
+    drawer?.close();
     void callServer("rlpm_load_demo", {}).then(() => showToast("Loaded Kestrel Analytics (Demo)"));
   };
   document.getElementById("btn-topbar-demo")?.addEventListener("click", doDemo);
+  document.getElementById("btn-drawer-demo")?.addEventListener("click", doDemo);
   document.getElementById("btn-empty-load-demo")?.addEventListener("click", doDemo);
 
   document.getElementById("btn-empty-start-thread")?.addEventListener("click", () => {
@@ -2299,10 +2505,13 @@ function bindEvents(): void {
     );
   });
 
-  document.getElementById("select-campaign")?.addEventListener("change", (e) => {
+  const onCampaignChange = (e: Event) => {
+    drawer?.close();
     const dir = (e.target as HTMLSelectElement).value;
     if (dir) void callServer("rlpm_switch_campaign", { campaignDir: dir });
-  });
+  };
+  document.getElementById("select-campaign")?.addEventListener("change", onCampaignChange);
+  document.getElementById("select-campaign-mobile")?.addEventListener("change", onCampaignChange);
 
   document.querySelectorAll<HTMLElement>("[data-option-preset]").forEach((el) => {
     el.addEventListener("click", () => {
@@ -2504,4 +2713,5 @@ async function bootstrap(): Promise<void> {
   }
 }
 
+window.addEventListener("resize", () => syncScrollableSubnavs(), { passive: true });
 void bootstrap();

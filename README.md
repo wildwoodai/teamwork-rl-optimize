@@ -1,18 +1,20 @@
 # Teamwork RL Optimization Suite (`teamwork-rl-optimize`)
 
-> **A native Google Antigravity MCP App Plugin & 5-skill RL optimization suite on Gemini 4 Neon exclusively — combining DuoDiscover (`arXiv:2610.17184`), `/autoresearch` strategy escalation, a 5-screen Midnight Navy · Frosted Glassmorphism UI ([`wildwoodai/midnight-frosted-ui`](https://github.com/wildwoodai/midnight-frosted-ui)) directly inside Antigravity's Side Pane & Sidebar with true two-way thread messaging (`app.sendMessage` + `MEMORY.md`), Phase 0.5 Modest vs. Ambitious goals, lossless quality & zero-regression UI parity, and opt-in Lean 4 / Alive2 desktop assembly verification (inspired by Tacit Research, Dec 2026).**
+> **A native Google Antigravity MCP App Plugin & 5-skill RL optimization suite on Gemini 4 Neon exclusively — combining DuoDiscover (`arXiv:2610.17184`), `/autoresearch` strategy escalation, a 5-screen Wildwood Design System UI ([`wildwoodai/wildwood-design-system`](https://github.com/wildwoodai/wildwood-design-system) `v2027.4` Desktop, Side-Pane & Edge-to-Edge Mobile layouts) directly inside Antigravity's Side Pane & Sidebar with true two-way thread messaging (`app.sendMessage` + `MEMORY.md`), Phase 0.5 Modest vs. Ambitious goals, lossless quality & zero-regression UI parity, and opt-in Lean 4 / Alive2 desktop assembly verification (inspired by Tacit Research, Dec 2026).**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Antigravity MCP App](https://img.shields.io/badge/Antigravity-MCP%20App%20(SEP--1865)-1f5698.svg)](mcp_config.json)
-[![Midnight Frosted UI](https://img.shields.io/badge/UI-Midnight%20Frosted%20v2027.3-091d38.svg)](https://github.com/wildwoodai/midnight-frosted-ui)
+[![Wildwood Design System](https://img.shields.io/badge/UI-Wildwood%20Design%20System%20v2027.4-091d38.svg)](https://github.com/wildwoodai/wildwood-design-system)
 [![DuoDiscover](https://img.shields.io/badge/research-arXiv%3A2610.17184-b31b1b.svg)](https://arxiv.org/abs/2610.17184)
 [![Model: Gemini 4 Neon](https://img.shields.io/badge/model-Gemini%204%20Neon%20Only-153d72.svg)](#installation--quick-start)
 
 ---
 
-## Native Antigravity MCP App (`v3.0.0` · Two-Way Thread Interaction)
+## Native Antigravity MCP App (`v3.1.0` · Desktop, Side-Pane & Mobile Layouts)
 
-In `v3.0.0`, the Visual Project Manager transitions from a standalone local browser tab into a **first-class Antigravity MCP App (`teamwork-rl-optimize_rlpm`)** opening directly in Antigravity's **Side Pane (`+` menu & live tool calls)** and **Left Sidebar** — styled strictly with [`wildwoodai/midnight-frosted-ui`](https://github.com/wildwoodai/midnight-frosted-ui) (`v2027.3`) and bundled with zero external CDN dependencies or runtime `npm install` requirements:
+The Visual Project Manager runs as a **first-class Antigravity MCP App (`teamwork-rl-optimize_rlpm`)** opening directly in Antigravity's **Side Pane (`+` menu & live tool calls)** and **Left Sidebar** — styled strictly with [`wildwoodai/wildwood-design-system`](https://github.com/wildwoodai/wildwood-design-system) (`v2027.4`), audited with `0` static and `0` live computed-DOM violations across Desktop (`1440×900`), Narrow Side-Pane (`900×900`), and Mobile (`390×844`):
+
+- **Wildwood Mobile Architecture (`<= 768px`, Mobile Laws 1–8):** Edge-to-edge chrome collapse (91.8% usable width on `390px`), sticky `56px` frosted mobile header, fixed 5-tab thumb-zone bottom navigation bar and opaque-frosted / Smoked Navy slide-out `<dialog>` drawer mounted outside `.mf-shell`, universal `44px` touch floor & `16px` iOS anti-zoom input floor, anti-crush SVG guard, auto-centered snap-scroll subnavs with dynamic edge fades, compact `2×2` KPI grids, symmetric 2-column action bars, and full-width mobile ROI cards.
 
 - **Direct Two-Way Antigravity Thread Messaging (`app.sendMessage` + `app.updateModelContext`):** Clicking **`Run Baselines & Forecast ROI →`**, **`Confirm Budget & Launch RL Optimization`**, or posting inside the embedded **Live Thread Steering & Antigravity Chat** panel persists structured files (`benchmark_scope.json`, `user_selection.json`, `MEMORY.md`) AND immediately messages your active Antigravity thread so the agent proceeds automatically — no copy-pasting or browser tab switching!
 - **Live Side-Pane Auto-Refresh (`open_rl_manager`):** Every time the agent records discovery, streams `baseline-progress`, publishes measured ROI & goals, logs clean-room evaluations, or documents a win, calling `open_rl_manager` refreshes the already-open Side Pane live.
@@ -56,6 +58,12 @@ All `2×` Retina screenshots below show the anonymized demo campaign (`Kestrel A
 
 ### Screen 5 — Two-Way Antigravity Thread Steering & Confirmed Lossless Wins *(Smoked Navy Rail)*
 ![Screen 5: Live Thread Steering & Confirmed Lossless Wins](docs/screenshots/06-confirmed-wins-and-thread.png)
+
+### Mobile & Compact Side-Pane Layouts (`390×844` @ `2×` Retina · Wildwood Mobile Laws 1–8)
+
+| Scope & Thumb-Zone Nav | Mobile ROI Cards | Compact `2×2` KPI Grid | Smoked Navy Slide-Out Drawer |
+|---|---|---|---|
+| ![Mobile Scope & Bottom Nav](docs/screenshots/07-mobile-scope-and-bottom-nav.png) | ![Mobile ROI Cards](docs/screenshots/08-mobile-roi-cards.png) | ![Mobile 2x2 KPIs](docs/screenshots/09-mobile-benchmarks-2x2-kpi.png) | ![Mobile Smoked Navy Drawer](docs/screenshots/10-mobile-navy-drawer.png) |
 
 ---
 
@@ -116,7 +124,7 @@ python3 ~/.gemini/config/plugins/teamwork-rl-optimize/skills/teamwork-rl-optimiz
 Full scholarly attributions live in [NOTICE](NOTICE):
 - **DuoDiscover (`arXiv:2610.17184`):** Shubham Agarwal, Akshat Gupta, Mike Heddes, Dilara Soylu, Rui Meng, Patrick Tser Jern Kon, Jiefeng Chen, Mert Cemri, Shu Liu, Abe Gonzalez, Akanksha Jain, Bhavana Dalvi Mishra, Linfeng Song, Vilobh Meshram, Xiangru Tang, Jinsung Yoon, Aditya Parameswaran, Ion Stoica, Vahab Mirrokni, Burak Gokturk, Parthasarathy Ranganathan, Tomas Pfister, Nanyun Peng, and Chun-Liang Li ([arXiv:2610.17184](https://arxiv.org/abs/2610.17184), Oct 12, 2026).
 - **Google Antigravity & Google Research:** *Autonomous Codebase Optimization with Antigravity & Gemini* ([Blog, Dec 3, 2026](https://antigravity.google/blog/autonomous-codebase-optimization-with-teamwork/)) & Antigravity `/teamwork` + MCP Apps docs.
-- **Design System:** [`wildwoodai/midnight-frosted-ui`](https://github.com/wildwoodai/midnight-frosted-ui) (Midnight Navy · Frosted Glassmorphism `v2027.3`).
+- **Design System:** [`wildwoodai/wildwood-design-system`](https://github.com/wildwoodai/wildwood-design-system) (Wildwood Design System `v2027.4` — Midnight Navy · Frosted Glassmorphism Desktop + Mobile Architecture).
 - **Tacit Research:** *Optimizing beyond the compiler with kernel-checked equivalence proofs* ([Dec 4, 2026](https://tacitresearch.com/blog/proved-faster-machine-code/)), building on **Google DeepMind & AWS Lean 4 Arm64 / LNSym**, **Lean 4 (Lean FRO)**, and **Alive2**.
 - **`AndrewK404/autoresearch-v2` (MIT):** Strategy escalation ladder (L1–L4), numeric falsifiers, and cold-startable `MEMORY.md` / `LESSONS.md`.
 

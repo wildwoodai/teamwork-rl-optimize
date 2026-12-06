@@ -1,7 +1,8 @@
 /**
- * Teamwork RL Optimization Manager — Midnight Navy · Frosted Glassmorphism (v2027.3)
+ * Teamwork RL Optimization Manager — Wildwood Design System (`v2027.4`)
+ * Midnight Navy · Frosted Glassmorphism + Edge-to-Edge Mobile Architecture
  *
- * Strictly implements wildwoodai/midnight-frosted-ui:
+ * Strictly implements wildwoodai/wildwood-design-system:
  * 1. Three-Layer Material Stack: Midnight Navy Stage -> Frosted Alabaster Chrome -> Solid #ffffff Content
  * 2. Concentric Corner Parity:
  *    - Family A Architectural: 14px (Shell/Modal) -> 10px (Pane/Cards) -> 8px (Buttons/Inputs/Nav) -> 7px (Chips) -> 5px (Swatches)
@@ -9,7 +10,10 @@
  * 3. Paper-Thin 1px Diagonal Specular Rims (mask-composite: exclude) — ZERO thick bevels
  * 4. Strict Bilateral Symmetry & Equal-Track Grids (repeat(N, minmax(0, 1fr)), align-items: stretch)
  * 5. overflow: clip on .mf-shell + responsive 13px topbar clipping when sidebar collapses
- * 6. Complete prefers-reduced-transparency & prefers-reduced-motion accessibility fallbacks
+ * 6. Wildwood Mobile Laws 1–8 (<= 768px): Edge-to-Edge Chrome Collapse, Fixed Thumb-Zone Bottom Nav & Opaque Drawer
+ *    outside .mf-shell, 44px Touch Floor, 16px Input Anti-Zoom Floor, Anti-Crush SVG Guard, Auto-Centered Subnavs,
+ *    2x2 KPI Grid with Odd-Last Full-Span, and Symmetric Mobile Action Grids
+ * 7. Complete prefers-reduced-transparency & prefers-reduced-motion accessibility fallbacks
  */
 
 :root {
@@ -73,6 +77,15 @@
 
 *, *::before, *::after {
   box-sizing: border-box;
+}
+
+/* Mobile Law 4 — Universal anti-crush SVG guard inside flex containers */
+.mf-shell svg,
+.mf-mobile-header svg,
+.mf-mobile-drawer svg,
+.mf-bottom-nav svg,
+.mf-floating-dock svg {
+  flex-shrink: 0;
 }
 
 html, body {
@@ -498,11 +511,25 @@ html, body {
   align-items: stretch;
 }
 
-.mf-card-grid-4 {
+.mf-card-grid-4,
+.mf-kpi-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--mf-grid-gap);
   align-items: stretch;
+}
+
+.mf-action-grid {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.mf-roi-mobile-cards {
+  display: none;
+  flex-direction: column;
+  gap: 12px;
 }
 
 .mf-card {
@@ -777,6 +804,7 @@ html, body {
 .mf-status-pill {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 5px;
   height: 24px;
   padding: 0 10px;
@@ -787,6 +815,8 @@ html, body {
   color: var(--mf-ink-primary);
   border: 1px solid var(--mf-border-hairline);
   white-space: nowrap;
+  flex-shrink: 0;
+  width: fit-content;
 }
 
 .mf-pill-royal {
@@ -1253,12 +1283,241 @@ details.mf-accordion[open] > summary {
 }
 
 /* ============================================================================
-   9. RESPONSIVE SYMMETRY & ANTI-POINTED-CORNER GUARDRAILS (Side Pane + Mobile)
+   9. WILDWOOD MOBILE & TABLET ARCHITECTURE (Mobile Laws 1–8)
    ============================================================================ */
+
+/* Sticky Frosted Mobile Header (hidden desktop; full-bleed sticky 56px on <= 768px) */
+.mf-mobile-header {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 56px;
+  padding: 6px 12px;
+  border-radius: var(--mf-r-pane);
+  background: linear-gradient(180deg, rgba(247, 250, 254, 0.94) 0%, rgba(232, 240, 249, 0.92) 100%);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+  backdrop-filter: blur(22px) saturate(140%);
+  border: 1px solid rgba(15, 36, 66, 0.10);
+  color: var(--mf-ink-strong);
+  box-shadow: 0 2px 10px rgba(8, 24, 46, 0.06);
+}
+
+.mf-mobile-header-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.mf-mobile-header-title {
+  margin: 0;
+  font-family: var(--mf-font-display);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--mf-ink-strong);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mf-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--mf-h-touch);
+  height: var(--mf-h-touch);
+  min-width: var(--mf-h-touch);
+  min-height: var(--mf-h-touch);
+  padding: 0;
+  border-radius: var(--mf-r-control);
+  border: 1px solid var(--mf-border-control);
+  background: rgba(255, 255, 255, 0.88);
+  color: var(--mf-ink-strong);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+/* Fixed Frosted Bottom Tab Bar — MUST mount outside .mf-shell (Mobile Law 2) */
+.mf-bottom-nav {
+  display: none;
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  width: 100%;
+  z-index: 45;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 2px;
+  padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, rgba(247, 250, 254, 0.94) 0%, rgba(232, 240, 249, 0.92) 100%);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+  backdrop-filter: blur(22px) saturate(140%);
+  border-top: 1px solid rgba(15, 36, 66, 0.12);
+  box-shadow: 0 -6px 20px -8px rgba(5, 17, 34, 0.16);
+}
+
+.mf-bottom-nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 48px;
+  padding: 4px 2px;
+  border: none;
+  border-radius: var(--mf-r-control);
+  background: transparent;
+  font-family: var(--mf-font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--mf-ink-secondary);
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.mf-bottom-nav-item svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.8;
+}
+
+.mf-bottom-nav-item[data-active="true"] {
+  color: var(--mf-royal-600);
+  background: rgba(31, 86, 152, 0.12);
+}
+
+/* Opaque-Frosted Slide-Out Mobile Drawer — MUST mount outside .mf-shell (Mobile Law 8) */
+.mf-mobile-drawer {
+  position: fixed;
+  inset: 0 auto 0 0;
+  margin: 0;
+  width: min(312px, 86vw);
+  max-width: none;
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 16px 14px calc(24px + env(safe-area-inset-bottom));
+  border: none;
+  border-right: 1px solid rgba(15, 36, 66, 0.14);
+  border-radius: 0 14px 14px 0;
+  background: linear-gradient(160deg, rgba(247, 250, 254, 0.985) 0%, rgba(235, 242, 251, 0.98) 100%);
+  color: var(--mf-ink-strong);
+  box-shadow: 0 28px 60px -14px rgba(2, 8, 20, 0.45);
+}
+
+.mf-mobile-drawer[data-chrome="navy"] {
+  background: linear-gradient(180deg, rgba(10, 27, 54, 0.98) 0%, rgba(6, 18, 38, 0.99) 100%);
+  border-right-color: rgba(255, 255, 255, 0.14);
+  color: var(--mf-ink-inverse);
+}
+
+.mf-mobile-drawer::backdrop {
+  background: rgba(5, 17, 34, 0.56);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+.mf-mobile-drawer-inner {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 100%;
+  gap: 16px;
+}
+
+.mf-mobile-drawer .mf-nav-item {
+  min-height: var(--mf-h-touch);
+  height: var(--mf-h-touch);
+  font-size: 14px;
+}
+
+.mf-mobile-drawer .mf-select {
+  height: var(--mf-h-touch);
+  min-height: var(--mf-h-touch);
+  padding: 0 40px 0 12px;
+  font-size: 16px;
+}
+
+.mf-mobile-drawer[data-chrome="navy"] .mf-icon-btn {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.22);
+  color: var(--mf-ink-inverse);
+}
+
+/* Auto-Centered Snap-Scroll Horizontal Subnav with Dynamic Edge-Fade Cues (Mobile Law 5) */
+.mf-subnav-scroll {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 16px;
+  padding: 2px 0;
+}
+
+.mf-subnav-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.mf-subnav-scroll[data-overflow-end="true"]:not([data-overflow-start="true"]) {
+  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 26px), transparent 100%);
+  mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 26px), transparent 100%);
+}
+
+.mf-subnav-scroll[data-overflow-start="true"]:not([data-overflow-end="true"]) {
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 26px, #000 100%);
+  mask-image: linear-gradient(to right, transparent 0%, #000 26px, #000 100%);
+}
+
+.mf-subnav-scroll[data-overflow-start="true"][data-overflow-end="true"] {
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 22px, #000 calc(100% - 26px), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0%, #000 22px, #000 calc(100% - 26px), transparent 100%);
+}
+
+.mf-subnav-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: var(--mf-h-toolbar);
+  padding: 0 12px;
+  border-radius: var(--mf-r-control);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--mf-ink-secondary);
+  font-family: var(--mf-font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  flex-shrink: 0;
+  scroll-snap-align: center;
+  cursor: pointer;
+}
+
+.mf-subnav-tab[data-active="true"] {
+  background: var(--mf-solid-white);
+  border-color: var(--mf-border-control);
+  color: var(--mf-royal-600);
+  font-weight: 600;
+}
+
+/* Tablet / Narrow Antigravity Side-Pane (769px – 1024px) */
 @media (max-width: 1024px) {
   .mf-stage {
     padding: 12px;
-    padding-bottom: 100px;
+    padding-bottom: 96px;
   }
   .mf-sidebar {
     display: none;
@@ -1274,7 +1533,8 @@ details.mf-accordion[open] > summary {
   .mf-content-pane {
     padding: 16px;
   }
-  .mf-card-grid-4 {
+  .mf-card-grid-4,
+  .mf-kpi-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .mf-card-grid-3 {
@@ -1304,28 +1564,161 @@ details.mf-accordion[open] > summary {
   }
 }
 
+/* Phone / Compact Side-Pane Edge-to-Edge Collapse (<= 768px — Wildwood Mobile Laws 1–8) */
 @media (max-width: 768px) {
+  /* Mobile Law 1: Edge-to-edge chrome collapse (zero triple-bezel width crush) */
+  .mf-stage.mf-stage--app {
+    padding: 0;
+    background: var(--mf-solid-white);
+  }
+  .mf-ambient-stage {
+    display: none;
+  }
+  .mf-shell.mf-shell--app {
+    min-height: 100dvh;
+    border-radius: 0;
+    border: none;
+    box-shadow: none;
+    overflow: visible;
+    background: var(--mf-solid-white);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .mf-shell.mf-shell--app::after {
+    display: none;
+  }
+  .mf-shell.mf-shell--app .mf-topbar,
+  .mf-shell.mf-shell--app .mf-mobile-nav-wrap {
+    display: none;
+  }
+  .mf-shell.mf-shell--app .mf-content-moat {
+    padding: 0;
+  }
+  .mf-shell.mf-shell--app .mf-content-pane {
+    border-radius: 0;
+    border: none;
+    box-shadow: none;
+    padding: 16px 16px calc(156px + env(safe-area-inset-bottom));
+    gap: 16px;
+  }
+
+  /* Sticky 56px frosted mobile header + fixed thumb-zone bottom nav */
+  .mf-mobile-header {
+    display: flex;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    border-radius: 0;
+    border-top: none;
+    border-left: none;
+    border-right: none;
+  }
+  .mf-bottom-nav {
+    display: grid;
+  }
+
+  /* Mobile Law 2 + Concentric Family B: Floating CTA capsule sits cleanly above bottom nav */
+  .mf-floating-dock-wrap {
+    bottom: calc(68px + env(safe-area-inset-bottom));
+    padding: 0 12px;
+  }
+  .mf-floating-dock {
+    border-radius: var(--mf-r-pill);
+    padding: 4px;
+    gap: 6px;
+    flex-wrap: nowrap;
+    max-width: 100%;
+  }
+  .mf-dock-divider,
+  .mf-hide-xs {
+    display: none !important;
+  }
+  .mf-floating-dock .mf-btn {
+    min-height: var(--mf-h-touch);
+    height: var(--mf-h-touch);
+    padding: 0 16px;
+    font-size: 13.5px;
+    border-radius: var(--mf-r-pill);
+  }
+  .mf-dock-stat {
+    height: 36px;
+    padding: 0 10px;
+    font-size: 11.5px;
+  }
+
+  /* Mobile Law 3: Universal 44px touch target floor & 16px iOS anti-zoom input floor */
   .mf-btn,
   .mf-input,
-  .mf-select {
+  .mf-select,
+  .mf-subnav-tab,
+  .mf-pill-item {
+    min-height: var(--mf-h-touch);
     height: var(--mf-h-touch);
-    font-size: 15px;
+  }
+  .mf-input,
+  .mf-select,
+  .mf-textarea {
+    font-size: 16px;
+  }
+
+  /* Mobile Law 6: Compact 2x2 KPI grid + odd-last full-span */
+  .mf-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .mf-kpi-grid > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  .mf-kpi-grid > .mf-card {
+    padding: 12px 14px;
+  }
+  .mf-kpi-grid .mf-kpi-value {
+    font-size: 20px;
+  }
+
+  /* Mobile Law 7: Symmetric 2-column action grid with primary/odd full-width span */
+  .mf-action-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    gap: 8px;
+  }
+  .mf-action-grid > .mf-btn {
+    width: 100%;
+    padding: 0 10px;
+    white-space: normal;
+    text-align: center;
+  }
+  .mf-action-grid > .mf-btn-primary:first-child:nth-last-child(odd),
+  .mf-action-grid > .mf-btn-primary:only-child,
+  .mf-action-grid:not(:has(> .mf-btn-primary:first-child)) > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  /* Responsive ROI mobile cards & single-column grids */
+  .mf-table-desktop {
+    display: none;
+  }
+  .mf-roi-mobile-cards {
+    display: flex;
   }
   .mf-card-grid-2,
   .mf-card-grid-3,
   .mf-card-grid-4 {
     grid-template-columns: minmax(0, 1fr);
   }
-  .mf-floating-dock {
-    border-radius: var(--mf-r-shell);
-    padding: 8px;
+  .mf-row-nowrap {
+    flex-wrap: wrap;
   }
-  .mf-dock-divider {
-    display: none;
+  .mf-custom-goal-row {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
   }
-  .mf-floating-dock .mf-btn {
-    height: 38px;
-    font-size: 13px;
+  .mf-custom-goal-row .mf-input,
+  .mf-custom-goal-row .mf-btn {
+    width: 100% !important;
   }
 }
 
@@ -1336,6 +1729,10 @@ details.mf-accordion[open] > summary {
   .mf-shell,
   .mf-sidebar,
   .mf-topbar,
+  .mf-mobile-header,
+  .mf-mobile-drawer,
+  .mf-mobile-drawer::backdrop,
+  .mf-bottom-nav,
   .mf-pill-track,
   .mf-floating-dock,
   .mf-btn-primary,
@@ -1344,11 +1741,15 @@ details.mf-accordion[open] > summary {
     backdrop-filter: none !important;
   }
   .mf-shell,
-  .mf-topbar {
+  .mf-topbar,
+  .mf-mobile-header,
+  .mf-mobile-drawer,
+  .mf-bottom-nav {
     background: var(--mf-alabaster-50) !important;
     border-color: var(--mf-border-control) !important;
   }
-  [data-chrome="navy"] .mf-sidebar {
+  [data-chrome="navy"] .mf-sidebar,
+  .mf-mobile-drawer[data-chrome="navy"] {
     background: var(--mf-navy-850) !important;
   }
   .mf-pill-track,

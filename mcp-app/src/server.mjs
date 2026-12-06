@@ -606,7 +606,7 @@ function seedKestrelDemo(demoDir) {
 // MCP Server Registration (SEP-1865 + Antigravity aux_pane & global)
 // ---------------------------------------------------------------------------
 const server = new McpServer(
-  { name: "teamwork-rl-optimize-rlpm", version: "3.0.0" },
+  { name: "teamwork-rl-optimize-rlpm", version: "3.1.0" },
   { capabilities: { resources: {}, tools: {} } }
 );
 
@@ -616,7 +616,7 @@ registerAppResource(
   "Teamwork RL Optimization Manager UI",
   APP_URI,
   {
-    description: "Midnight Navy · Frosted Glassmorphism (v2027.3) 5-Screen Interactive MCP App for Teamwork RL Optimization",
+    description: "Wildwood Design System (v2027.4) Desktop + Mobile 5-Screen Interactive MCP App for Teamwork RL Optimization",
     _meta: { ui: { prefersBorder: false } },
   },
   async () => {

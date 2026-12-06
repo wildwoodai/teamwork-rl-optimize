@@ -1,7 +1,7 @@
 /**
  * Midnight Navy · Frosted Glassmorphism — Low Monochrome Convex Squircle Refraction Engine
  *
- * Ported directly from wildwoodai/midnight-frosted-ui/src/convex-squircle-refract.js:
+ * Ported directly from wildwoodai/wildwood-design-system/src/convex-squircle-refract.js:
  * - Surface Height Profile: kube.io Convex Squircle y = (1 - (1 - x)^4)^(1/4)
  * - Chained Filter Pipeline: blur(2px) -> url(#filter) -> blur(postPx) saturate(140%) brightness(1.02)
  * - Optical Invariant: Single monochrome <feDisplacementMap> pass (scale 6-8px max).
